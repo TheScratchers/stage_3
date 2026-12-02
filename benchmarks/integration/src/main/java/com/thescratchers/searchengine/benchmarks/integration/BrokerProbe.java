@@ -2,7 +2,7 @@ package com.thescratchers.searchengine.benchmarks.integration;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.thescratchers.searchengine.common.Sqlite;
+import com.thescratchers.searchengine.common.infrastructure.Sqlite;
 import jakarta.jms.Connection;
 import jakarta.jms.DeliveryMode;
 import jakarta.jms.JMSException;
@@ -30,12 +30,12 @@ import java.util.concurrent.atomic.AtomicInteger;
  *   <li>It subscribes to the {@code books.indexed} topic, like a Search replica, and records when
  *       each {@code BookIndexed} event arrives.</li>
  *   <li>It can send {@code BookDownloaded} events to the {@code books.downloaded} queue, exactly as
- *       the Ingestion Service does, to load the Indexing Service without involving Ingestion.</li>
+ *       the Crawler Service does, to load the Indexer Service without involving Ingestion.</li>
  * </ul>
  */
 public final class BrokerProbe implements AutoCloseable {
 
-    /** A book announced as available, with the paths recorded by the Ingestion Service. */
+    /** A book announced as available, with the paths recorded by the Crawler Service. */
     public record AvailableBook(int bookId, String headerPath, String bodyPath) {
     }
 
@@ -76,7 +76,7 @@ public final class BrokerProbe implements AutoCloseable {
         return lastIndexedNanos.get(bookId);
     }
 
-    /** Sends one {@code BookDownloaded} event, as the Ingestion Service publishes it. */
+    /** Sends one {@code BookDownloaded} event, as the Crawler Service publishes it. */
     public synchronized void sendDownloaded(AvailableBook book) throws JMSException {
         JsonObject event = new JsonObject();
         event.addProperty("event", "BookDownloaded");
@@ -114,7 +114,7 @@ public final class BrokerProbe implements AutoCloseable {
         }
     }
 
-    /** Reads the available books from the ingestion log, read-only, as the Indexing Service does. */
+    /** Reads the available books from the ingestion log, read-only, as the Indexer Service does. */
     public static List<AvailableBook> availableBooks(Path ingestionDb) throws SQLException {
         List<AvailableBook> books = new ArrayList<>();
         try (var conn = Sqlite.openReadOnly(ingestionDb);

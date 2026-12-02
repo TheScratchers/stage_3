@@ -1,0 +1,122 @@
+package com.thescratchers.searchengine.crawler.architecture.operations;
+
+import com.thescratchers.searchengine.common.domain.StorageException;
+import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
+import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
+import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
+import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
+import com.thescratchers.searchengine.crawler.architecture.model.IngestionRecord;
+import com.thescratchers.searchengine.crawler.architecture.model.StoredBook;
+import com.thescratchers.searchengine.crawler.architecture.ports.BookDownloadedPublisher;
+import com.thescratchers.searchengine.crawler.architecture.ports.IngestionLog;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Ingestion use cases of the Crawler Service: ingest a book, report its status and list the
+ * available books.
+ *
+ * <p>Ingesting a book is idempotent: a book already recorded as available in the
+ * {@link IngestionLog} is not downloaded again, but its {@link BookDownloadedEvent} is published
+ * again so that indexing is guaranteed to happen. Otherwise the book is downloaded and stored by
+ * {@link BookDownloader}, recorded as available, and announced through the
+ * {@link BookDownloadedPublisher} port. Depends only on ports, never on adapters.
+ */
+public final class IngestionService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(IngestionService.class);
+    private static final String HEADER_SUFFIX = ".header.txt";
+
+    private final BookDownloader downloader;
+    private final IngestionLog log;
+    private final BookDownloadedPublisher publisher;
+
+    public IngestionService(BookDownloader downloader, IngestionLog log, BookDownloadedPublisher publisher) {
+        this.downloader = Objects.requireNonNull(downloader, "downloader");
+        this.log = Objects.requireNonNull(log, "log");
+        this.publisher = Objects.requireNonNull(publisher, "publisher");
+    }
+
+    /**
+     * Makes {@code bookId} available in the datalake and announces it to the Indexer Service.
+     *
+     * @param bookId Project Gutenberg book id
+     * @return {@code downloaded}, or {@code already_available} if no download was needed
+     * @throws IllegalArgumentException  if {@code bookId <= 0}
+     * @throws DownloadException         if downloading or splitting the book fails (recorded as failed)
+     * @throws IOException               if the documents cannot be stored
+     * @throws StorageException          if the ingestion log cannot be read or written
+     * @throws EventPublicationException if the event cannot be published; the book stays available
+     */
+    public IngestResult ingest(int bookId)
+            throws DownloadException, IOException, StorageException, EventPublicationException {
+        requireValidId(bookId);
+        Optional<IngestionRecord> existing = log.findById(bookId);
+        if (existing.isPresent() && existing.get().isAvailable()) {
+            return announceAgain(existing.get());
+        }
+        return downloadAndAnnounce(bookId);
+    }
+
+    /** Returns the ingestion status ({@code available} or {@code failed}) of {@code bookId}, if any. */
+    public Optional<String> getStatus(int bookId) throws StorageException {
+        requireValidId(bookId);
+        return log.findById(bookId).map(IngestionRecord::status);
+    }
+
+    /** Returns the ids of every book available in the datalake, in ascending order. */
+    public List<Integer> listAvailable() throws StorageException {
+        return log.listAvailable();
+    }
+
+    private IngestResult announceAgain(IngestionRecord record) throws EventPublicationException {
+        int bookId = record.bookId();
+        LOG.info("Book {} is already available in the datalake; skipping download and publishing event", bookId);
+        publisher.publish(BookDownloadedEvent.of(bookId, record.headerPath(), record.bodyPath(), record.ingestedAt()));
+        return new IngestResult(bookId, IngestResult.STATUS_ALREADY_AVAILABLE, prefixOf(record.headerPath(), bookId));
+    }
+
+    private IngestResult downloadAndAnnounce(int bookId)
+            throws DownloadException, IOException, StorageException, EventPublicationException {
+        StoredBook stored;
+        try {
+            stored = downloader.download(bookId);
+        } catch (DownloadException e) {
+            recordFailure(bookId, e);
+            throw e;
+        }
+        String headerPath = stored.headerFile().toAbsolutePath().normalize().toString();
+        String bodyPath = stored.bodyFile().toAbsolutePath().normalize().toString();
+        log.recordAvailable(bookId, headerPath, bodyPath, stored.ingestedAt());
+        publisher.publish(BookDownloadedEvent.of(bookId, headerPath, bodyPath, stored.ingestedAt()));
+        String prefix = stored.directory().resolve(String.valueOf(bookId)).toAbsolutePath().normalize().toString();
+        return new IngestResult(bookId, IngestResult.STATUS_DOWNLOADED, prefix);
+    }
+
+    private void recordFailure(int bookId, DownloadException cause) throws StorageException {
+        LOG.warn("Failed to download book {}: {}", bookId, cause.getMessage());
+        if (!log.recordFailed(bookId, Instant.now())) {
+            LOG.info("Book {} stays available: a concurrent attempt has already stored it", bookId);
+        }
+    }
+
+    private static void requireValidId(int bookId) {
+        if (bookId <= 0) {
+            throw new IllegalArgumentException("book_id must be a positive integer but was " + bookId);
+        }
+    }
+
+    /** Datalake prefix of a book's documents: the header path without {@value #HEADER_SUFFIX}. */
+    private static String prefixOf(String headerPath, int bookId) {
+        if (headerPath != null && headerPath.endsWith(HEADER_SUFFIX)) {
+            return headerPath.substring(0, headerPath.length() - HEADER_SUFFIX.length());
+        }
+        return "datalake/" + bookId;
+    }
+}

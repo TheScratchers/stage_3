@@ -2,8 +2,8 @@ package com.thescratchers.searchengine.benchmarks.load;
 
 import com.thescratchers.searchengine.apitests.FixtureDatamart;
 import com.thescratchers.searchengine.search.SearchApp;
-import com.thescratchers.searchengine.search.cache.FilterValuesCache;
-import com.thescratchers.searchengine.search.store.DatamartReader;
+import com.thescratchers.searchengine.search.architecture.operations.FilterValuesCache;
+import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteDatamartReader;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class LoadClientSmokeTest {
 
     @Test
     void writesRawResultsSummaryCommandAndHost() throws Exception {
-        DatamartReader reader = new DatamartReader(FixtureDatamart.create(tempDir.resolve("data")));
+        SqliteDatamartReader reader = new SqliteDatamartReader(FixtureDatamart.create(tempDir.resolve("data")));
         app = SearchApp.start(0, reader, new FilterValuesCache(reader));
         Path words = Files.write(tempDir.resolve("words.txt"), List.of("# fixture words", "adventure", "river", "moor"));
         Path out = tempDir.resolve("results");

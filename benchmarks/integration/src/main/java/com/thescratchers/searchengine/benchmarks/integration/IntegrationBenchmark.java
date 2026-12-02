@@ -3,8 +3,8 @@ package com.thescratchers.searchengine.benchmarks.integration;
 import com.google.gson.JsonParser;
 import com.thescratchers.searchengine.apitests.ApiCheck;
 import com.thescratchers.searchengine.apitests.pipeline.LocalGutenberg;
-import com.thescratchers.searchengine.apitests.pipeline.Pipeline;
 import com.thescratchers.searchengine.apitests.pipeline.Pipeline.Topology;
+import com.thescratchers.searchengine.apitests.pipeline.Pipeline;
 import com.thescratchers.searchengine.benchmarks.integration.BrokerProbe.AvailableBook;
 import com.thescratchers.searchengine.benchmarks.load.LevelSummary;
 import com.thescratchers.searchengine.benchmarks.load.LoadOptions;
@@ -164,7 +164,7 @@ public final class IntegrationBenchmark {
         Path dir = directory(name);
         int[][] configurations = {{1, 1}, {1, 2}, {1, 4}, {2, 2}};
         int events = settings.indexingRounds() * bookIds.size();
-        writeCommand(dir, name, null, "For each configuration (Indexing replicas x INDEXING_WORKERS) and repetition: a fresh "
+        writeCommand(dir, name, null, "For each configuration (Indexing replicas x INDEXER_WORKERS) and repetition: a fresh "
                 + "system loads the corpus (which also warms the JVMs), then " + events + " BookDownloaded events ("
                 + settings.indexingRounds() + " rounds of the " + bookIds.size() + " corpus books) are sent straight to the "
                 + "books.downloaded queue and timed until all " + events + " BookIndexed events have arrived. Re-indexing a "
