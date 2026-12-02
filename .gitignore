@@ -1,0 +1,31 @@
+# Maven build output
+target/
+*.jar
+
+# IDEs and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+desktop.ini
+Thumbs.db
+
+# Data generated at runtime (datalake, datamarts, broker store, logs)
+data/
+activemq-data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.log
+
+# Team working documents kept next to the repo root (assignment, guides, screenshots,
+# the client projects handed out in class). The final report IS versioned under its own folder.
+/*.pdf
+/*.png
+/*.jpeg
+/*.jpg
+/search-engine-client-*/
+
+# Throw-away results of a trial benchmark run (benchmarks/README.md)
+trial-results/
