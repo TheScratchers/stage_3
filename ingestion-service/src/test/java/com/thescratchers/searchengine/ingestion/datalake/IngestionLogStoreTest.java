@@ -92,5 +92,31 @@ class IngestionLogStoreTest {
 
         assertEquals(List.of(11, 1342, 2701), store.listAvailable());
     }
-}
 
+    @Test
+    void aFailedAttemptDoesNotEraseAnAvailableBook(@TempDir Path tempDir) throws Exception {
+        IngestionLogStore store = new IngestionLogStore(tempDir.resolve("datalake/ingestion.db"));
+        Instant ingested = Instant.parse("2026-10-26T12:00:00Z");
+        store.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", ingested);
+
+        assertFalse(store.recordFailed(1342, ingested.plusSeconds(5)));
+
+        IngestionRecord record = store.findById(1342).orElseThrow();
+        assertTrue(record.isAvailable());
+        assertEquals("/dl/1342.header.txt", record.headerPath());
+        assertEquals(ingested, record.ingestedAt());
+        assertEquals(List.of(1342), store.listAvailable());
+    }
+
+    @Test
+    void aSuccessfulAttemptReplacesAnEarlierFailure(@TempDir Path tempDir) throws Exception {
+        IngestionLogStore store = new IngestionLogStore(tempDir.resolve("datalake/ingestion.db"));
+        Instant failed = Instant.parse("2026-10-26T12:00:00Z");
+
+        assertTrue(store.recordFailed(1342, failed));
+        assertTrue(store.recordFailed(1342, failed.plusSeconds(1)));
+        store.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", failed.plusSeconds(2));
+
+        assertTrue(store.findById(1342).orElseThrow().isAvailable());
+    }
+}

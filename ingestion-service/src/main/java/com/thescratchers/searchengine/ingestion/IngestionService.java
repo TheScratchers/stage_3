@@ -79,7 +79,9 @@ public final class IngestionService {
             return new IngestResult(bookId, IngestResult.STATUS_DOWNLOADED, prefixPath);
         } catch (DownloadException e) {
             LOG.warn("Failed to download book {}: {}", bookId, e.getMessage());
-            store.recordFailed(bookId, Instant.now());
+            if (!store.recordFailed(bookId, Instant.now())) {
+                LOG.info("Book {} stays available: a concurrent attempt has already stored it", bookId);
+            }
             throw e;
         }
     }
