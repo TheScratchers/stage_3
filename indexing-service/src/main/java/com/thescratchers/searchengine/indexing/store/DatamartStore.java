@@ -59,7 +59,13 @@ public final class DatamartStore {
     private static final String COUNT_BOOKS = "SELECT COUNT(*) FROM books";
     private static final String COUNT_POSTINGS = "SELECT COUNT(*) FROM postings WHERE book_id = ?";
     private static final String SELECT_BOOK_IDS = "SELECT book_id FROM books ORDER BY book_id";
-    private static final String DELETE_BOOK = "DELETE FROM books WHERE book_id = ?";
+    /**
+     * Deletes the book row only if it was indexed strictly before the cutoff. Both sides are
+     * compared as instants (milliseconds), not as strings, because {@link Instant#toString()} omits
+     * trailing zero fractions and would not sort lexicographically.
+     */
+    private static final String DELETE_BOOK_INDEXED_BEFORE = "DELETE FROM books WHERE book_id = ? "
+            + "AND unixepoch(indexed_at, 'subsec') < unixepoch(?, 'subsec')";
     private static final String SELECT_LAST_UPDATE = "SELECT value FROM index_meta WHERE key = 'last_update'";
     private static final String WAL_SUFFIX = "-wal";
 
@@ -135,28 +141,36 @@ public final class DatamartStore {
     }
 
     /**
-     * Removes a book and its postings in a single transaction and updates
-     * {@code index_meta.last_update}. Removing a book that is not indexed changes nothing else.
+     * Removes a book and its postings in a single transaction, but only if the book was last indexed
+     * strictly before {@code cutoff}; {@code index_meta.last_update} is updated when it is removed.
      *
-     * @return {@code true} if the book was indexed and has been removed
+     * <p>The condition is checked by the same statement that takes SQLite's write lock, so a
+     * concurrent {@link #indexBook} either commits before it (and its newer {@code indexed_at} keeps
+     * the book) or after it (and simply indexes the book again). A rebuild uses its start time as the
+     * cutoff, so it can never remove an update that was completed while it was running.
+     *
+     * @return {@code true} if the book was indexed before {@code cutoff} and has been removed
      * @throws SQLException if the transaction fails; it has been rolled back
      */
-    public boolean deleteBook(int bookId) throws SQLException {
+    public boolean deleteBookIndexedBefore(int bookId, Instant cutoff) throws SQLException {
         try (Connection conn = Sqlite.open(dbFile)) {
             conn.setAutoCommit(false);
             try {
-                try (PreparedStatement delete = conn.prepareStatement(DELETE_POSTINGS)) {
-                    delete.setInt(1, bookId);
-                    delete.executeUpdate();
-                }
                 int removed;
-                try (PreparedStatement delete = conn.prepareStatement(DELETE_BOOK)) {
+                try (PreparedStatement delete = conn.prepareStatement(DELETE_BOOK_INDEXED_BEFORE)) {
                     delete.setInt(1, bookId);
+                    delete.setString(2, cutoff.toString());
                     removed = delete.executeUpdate();
                 }
-                try (PreparedStatement meta = conn.prepareStatement(UPSERT_LAST_UPDATE)) {
-                    meta.setString(1, Instant.now().toString());
-                    meta.executeUpdate();
+                if (removed > 0) {
+                    try (PreparedStatement delete = conn.prepareStatement(DELETE_POSTINGS)) {
+                        delete.setInt(1, bookId);
+                        delete.executeUpdate();
+                    }
+                    try (PreparedStatement meta = conn.prepareStatement(UPSERT_LAST_UPDATE)) {
+                        meta.setString(1, Instant.now().toString());
+                        meta.executeUpdate();
+                    }
                 }
                 conn.commit();
                 return removed > 0;

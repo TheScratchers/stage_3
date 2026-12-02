@@ -32,7 +32,10 @@ public final class LoadClient {
         LoadRunner runner = new LoadRunner(options);
         int errors = 0;
         for (int clients : options.clientLevels()) {
+            // Covers the warm-up and the measurement window of the level.
+            ClientResources resources = ClientResources.start(clients);
             List<Sample> samples = runner.run(clients);
+            writer.appendClientResources(resources.csvRow());
             LevelSummary summary = LevelSummary.of(clients, samples, options.duration().toMillis() / 1000.0);
             writer.append(samples, summary);
             errors += summary.errors();

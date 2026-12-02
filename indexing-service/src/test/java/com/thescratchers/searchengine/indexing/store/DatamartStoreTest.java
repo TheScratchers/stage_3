@@ -11,6 +11,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -152,7 +153,7 @@ class DatamartStoreTest {
         store.indexBook(BOOK, Map.of("darcy", 3, "love", 2));
         store.indexBook(new BookRecord(11, "Alice", "Lewis Carroll", "en", 2008), Map.of("love", 1));
 
-        assertTrue(store.deleteBook(1342));
+        assertTrue(store.deleteBookIndexedBefore(1342, Instant.now().plusSeconds(1)));
 
         assertEquals(List.of(11), store.bookIds());
         assertEquals(0, store.countPostings(1342));
@@ -163,7 +164,33 @@ class DatamartStoreTest {
     void deletingAnUnknownBookReportsFalse() throws SQLException {
         DatamartStore store = new DatamartStore(tempDir.resolve("datamart.db"));
 
-        assertFalse(store.deleteBook(1342));
+        assertFalse(store.deleteBookIndexedBefore(1342, Instant.now()));
+    }
+
+    @Test
+    void aBookIndexedAfterTheCutoffIsNotDeleted() throws SQLException {
+        DatamartStore store = new DatamartStore(tempDir.resolve("datamart.db"));
+        Instant cutoff = Instant.now().minusSeconds(60);
+        store.indexBook(BOOK, Map.of("darcy", 3));
+
+        assertFalse(store.deleteBookIndexedBefore(1342, cutoff));
+
+        assertEquals(List.of(1342), store.bookIds());
+        assertEquals(1, store.countPostings(1342));
+    }
+
+    @Test
+    void theCutoffIsComparedAsAnInstantNotAsText() throws SQLException {
+        Path dbFile = tempDir.resolve("datamart.db");
+        DatamartStore store = new DatamartStore(dbFile);
+        store.indexBook(BOOK, Map.of("darcy", 3));
+        // As text "...:00Z" sorts after "...:00.500Z", but as an instant it is earlier.
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile.toAbsolutePath());
+             Statement stmt = conn.createStatement()) {
+            stmt.executeUpdate("UPDATE books SET indexed_at = '2026-01-01T00:00:00Z'");
+        }
+
+        assertTrue(store.deleteBookIndexedBefore(1342, Instant.parse("2026-01-01T00:00:00.500Z")));
     }
 
     @Test

@@ -32,9 +32,21 @@ public final class IngestionLogStore {
             + "body_path TEXT, "
             + "ingested_at TEXT NOT NULL)";
 
-    private static final String UPSERT_RECORD =
+    private static final String UPSERT_AVAILABLE =
             "INSERT OR REPLACE INTO ingestion_log(book_id, status, header_path, body_path, ingested_at) "
-            + "VALUES (?, ?, ?, ?, ?)";
+            + "VALUES (?, 'available', ?, ?, ?)";
+
+    /**
+     * Records a failure unless the book is already available: a failed attempt never hides files
+     * that another attempt has completed. The check and the write are one statement, so it holds
+     * even when both attempts run concurrently in different threads or processes.
+     */
+    private static final String UPSERT_FAILED =
+            "INSERT INTO ingestion_log(book_id, status, header_path, body_path, ingested_at) "
+            + "VALUES (?, 'failed', NULL, NULL, ?) "
+            + "ON CONFLICT(book_id) DO UPDATE SET status = excluded.status, header_path = NULL, "
+            + "body_path = NULL, ingested_at = excluded.ingested_at "
+            + "WHERE ingestion_log.status <> 'available'";
 
     private static final String SELECT_BY_ID =
             "SELECT book_id, status, header_path, body_path, ingested_at FROM ingestion_log WHERE book_id = ?";
@@ -74,32 +86,31 @@ public final class IngestionLogStore {
      */
     public void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt) throws SQLException {
         try (Connection conn = Sqlite.open(dbFile);
-             PreparedStatement ps = conn.prepareStatement(UPSERT_RECORD)) {
+             PreparedStatement ps = conn.prepareStatement(UPSERT_AVAILABLE)) {
             ps.setInt(1, bookId);
-            ps.setString(2, IngestionRecord.STATUS_AVAILABLE);
-            ps.setString(3, headerPath);
-            ps.setString(4, bodyPath);
-            ps.setString(5, ingestedAt.toString());
+            ps.setString(2, headerPath);
+            ps.setString(3, bodyPath);
+            ps.setString(4, ingestedAt.toString());
             ps.executeUpdate();
         }
     }
 
     /**
-     * Records or updates a book as {@code 'failed'}.
+     * Records a book as {@code 'failed'}, unless it is already {@code 'available'}: a failed attempt
+     * that overlaps a successful one (another request, thread or replica) must not erase the
+     * availability that the successful one recorded.
      *
      * @param bookId     Project Gutenberg book id
      * @param ingestedAt timestamp of failed ingestion attempt
+     * @return {@code true} if the failure was recorded, {@code false} if the book stays available
      * @throws SQLException if the database write fails
      */
-    public void recordFailed(int bookId, Instant ingestedAt) throws SQLException {
+    public boolean recordFailed(int bookId, Instant ingestedAt) throws SQLException {
         try (Connection conn = Sqlite.open(dbFile);
-             PreparedStatement ps = conn.prepareStatement(UPSERT_RECORD)) {
+             PreparedStatement ps = conn.prepareStatement(UPSERT_FAILED)) {
             ps.setInt(1, bookId);
-            ps.setString(2, IngestionRecord.STATUS_FAILED);
-            ps.setNull(3, java.sql.Types.VARCHAR);
-            ps.setNull(4, java.sql.Types.VARCHAR);
-            ps.setString(5, ingestedAt.toString());
-            ps.executeUpdate();
+            ps.setString(2, ingestedAt.toString());
+            return ps.executeUpdate() > 0;
         }
     }
 

@@ -15,21 +15,35 @@ import java.util.concurrent.TimeUnit;
 /**
  * Writes the files of one run into its results directory, as agreed for every benchmark:
  * {@code raw.csv} (one row per request), {@code summary.csv} (one row per concurrency level),
- * {@code command.txt} (exact command and settings) and {@code host.txt} (machine description).
+ * {@code client-resources.csv} (CPU and heap of the load client itself, one row per level, see
+ * {@link ClientResources}), {@code command.txt} (exact command and settings) and {@code host.txt}
+ * (machine description).
  */
 public final class ResultWriter {
 
     static final String RAW_HEADER = "clients,client,target,query,status,start_us,latency_us,total";
     static final String SUMMARY_HEADER = "clients,requests,errors,throughput_rps,mean_ms,p50_ms,p95_ms,p99_ms,max_ms";
 
+    private static final String CLIENT_RESOURCES_FILE = "client-resources.csv";
+
     private final Path dir;
 
-    /** Creates {@code dir} if needed and starts {@code raw.csv} and {@code summary.csv} with their headers. */
+    /**
+     * Creates {@code dir} if needed and starts {@code raw.csv}, {@code summary.csv} and
+     * {@code client-resources.csv} with their headers.
+     */
     public ResultWriter(Path dir) throws IOException {
         this.dir = dir;
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("raw.csv"), RAW_HEADER + "\n", StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("summary.csv"), SUMMARY_HEADER + "\n", StandardCharsets.UTF_8);
+        Files.writeString(dir.resolve(CLIENT_RESOURCES_FILE), ClientResources.CSV_HEADER + "\n", StandardCharsets.UTF_8);
+    }
+
+    /** Appends one row of {@code client-resources.csv}, as returned by {@link ClientResources#csvRow()}. */
+    public void appendClientResources(String row) throws IOException {
+        Files.writeString(dir.resolve(CLIENT_RESOURCES_FILE), row + "\n", StandardCharsets.UTF_8,
+                StandardOpenOption.APPEND);
     }
 
     /** Appends the samples and the summary of one level. */

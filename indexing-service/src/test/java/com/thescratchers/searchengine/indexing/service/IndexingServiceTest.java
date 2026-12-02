@@ -101,6 +101,70 @@ class IndexingServiceTest {
     }
 
     @Test
+    void rebuildKeepsABookIndexedWhileItWasRunning() throws Exception {
+        log.available(1342);
+        IngestionLogReader reader = new IngestionLogReader(tempDir.resolve("ingestion.db"));
+        BookIndexer indexer = new BookIndexer(store);
+        // The rebuild lists the available books; right after that, book 11 is ingested and indexed
+        // through the event path, so it is missing from the rebuild's snapshot.
+        BookSource racingSource = new BookSource() {
+            @Override
+            public Optional<BookFiles> find(int bookId) throws java.sql.SQLException {
+                return reader.find(bookId);
+            }
+
+            @Override
+            public List<BookFiles> listAvailable() throws java.sql.SQLException {
+                List<BookFiles> snapshot = reader.listAvailable();
+                try {
+                    log.available(11);
+                    BookFiles alice = reader.find(11).orElseThrow();
+                    indexer.index(11, alice.headerFile(), alice.bodyFile());
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                return snapshot;
+            }
+        };
+        IndexingService racing = new IndexingService(racingSource, indexer, store, IndexListener.NONE);
+
+        RebuildResult result = racing.rebuild();
+
+        assertEquals(0, result.booksRemoved());
+        assertEquals(List.of(11, 1342), store.bookIds());
+    }
+
+    @Test
+    void rebuildKeepsABookUpdatedAfterItStartedEvenIfTheSourceNoLongerListsIt() throws Exception {
+        BookIndexer indexer = new BookIndexer(store);
+        log.available(11);
+        IngestionLogReader reader = new IngestionLogReader(tempDir.resolve("ingestion.db"));
+        BookFiles alice = reader.find(11).orElseThrow();
+        BookSource emptySource = new BookSource() {
+            @Override
+            public Optional<BookFiles> find(int bookId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public List<BookFiles> listAvailable() throws java.sql.SQLException {
+                try {
+                    // A newer update of book 11 completes after the rebuild has started.
+                    indexer.index(11, alice.headerFile(), alice.bodyFile());
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException(e);
+                }
+                return List.of();
+            }
+        };
+
+        RebuildResult result = new IndexingService(emptySource, indexer, store, IndexListener.NONE).rebuild();
+
+        assertEquals(0, result.booksRemoved());
+        assertEquals(List.of(11), store.bookIds());
+    }
+
+    @Test
     void aSecondRebuildIsRejectedWhileOneIsRunning() throws Exception {
         CountDownLatch listing = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);

@@ -54,6 +54,11 @@ class IngestionServiceTest {
         fakeGutenberg = Javalin.create()
                 .get("/cache/epub/1342/pg1342.txt", ctx -> ctx.result(pride))
                 .get("/cache/epub/5/pg5.txt", ctx -> ctx.status(500))
+                .get("/cache/epub/77/pg77.txt", ctx -> {
+                    // A concurrent attempt for the same book completes while this one is failing.
+                    store.recordAvailable(77, "/dl/77.header.txt", "/dl/77.body.txt", NOW);
+                    ctx.status(500);
+                })
                 .start(0);
 
         GutenbergClient client = new GutenbergClient("http://localhost:" + fakeGutenberg.port(), Duration.ofSeconds(2));
@@ -181,5 +186,12 @@ class IngestionServiceTest {
         assertEquals(Optional.of("failed"), service.getStatus(5));
         assertTrue(service.listAvailable().isEmpty());
     }
-}
 
+    @Test
+    void aFailedAttemptDoesNotEraseAConcurrentSuccess() throws Exception {
+        assertThrows(DownloadException.class, () -> service.ingest(77));
+
+        assertEquals(Optional.of("available"), service.getStatus(77));
+        assertEquals(List.of(77), service.listAvailable());
+    }
+}

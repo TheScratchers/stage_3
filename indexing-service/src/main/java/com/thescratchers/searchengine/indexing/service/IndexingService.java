@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -70,6 +71,12 @@ public final class IndexingService {
      * state equals an index built from scratch, but Search never sees an empty index meanwhile. A
      * book that fails is logged, reported and keeps its previous version; the others go on.
      *
+     * <p>The list of available books is a snapshot taken at the start, so books ingested and indexed
+     * while the rebuild runs are missing from it. The clean-up therefore removes a book only if it is
+     * still unavailable when it is about to be removed <em>and</em> it was last indexed before the
+     * rebuild started (checked atomically by {@link DatamartStore#deleteBookIndexedBefore}); a
+     * concurrent, newer update is never undone.
+     *
      * @throws RebuildInProgressException if this process is already rebuilding
      * @throws SQLException               if the list of books cannot be read or a book cannot be removed
      */
@@ -79,6 +86,7 @@ public final class IndexingService {
         }
         try {
             long start = System.nanoTime();
+            Instant startedAt = Instant.now();
             List<BookFiles> available = source.listAvailable();
             Set<Integer> availableIds = new HashSet<>();
             List<Integer> failed = new ArrayList<>();
@@ -91,12 +99,7 @@ public final class IndexingService {
                     failed.add(files.bookId());
                 }
             }
-            int removed = 0;
-            for (int bookId : store.bookIds()) {
-                if (!availableIds.contains(bookId) && store.deleteBook(bookId)) {
-                    removed++;
-                }
-            }
+            int removed = removeUnavailableBooks(availableIds, startedAt);
             RebuildResult result = new RebuildResult(available.size() - failed.size(), List.copyOf(failed),
                     removed, Duration.ofNanos(System.nanoTime() - start));
             LOG.info("Rebuild finished: {} books indexed, {} failed, {} removed in {} ms", result.booksProcessed(),
@@ -105,6 +108,21 @@ public final class IndexingService {
         } finally {
             rebuilding.set(false);
         }
+    }
+
+    /**
+     * Removes the indexed books that were not in the snapshot, are still not available and have not
+     * been indexed since {@code startedAt}.
+     */
+    private int removeUnavailableBooks(Set<Integer> snapshot, Instant startedAt) throws SQLException {
+        int removed = 0;
+        for (int bookId : store.bookIds()) {
+            boolean stale = !snapshot.contains(bookId) && source.find(bookId).isEmpty();
+            if (stale && store.deleteBookIndexedBefore(bookId, startedAt)) {
+                removed++;
+            }
+        }
+        return removed;
     }
 
     /**
