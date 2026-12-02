@@ -15,7 +15,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Writes the files of one run into its results directory, as agreed for every benchmark:
  * {@code raw.csv} (one row per request), {@code summary.csv} (one row per concurrency level),
- * {@code command.txt} (exact command and settings) and {@code host.txt} (machine description).
+ * {@code client-resources.csv} (CPU and heap of the load client itself, one row per level, see
+ * {@link ClientResources}), {@code command.txt} (exact command and settings) and {@code host.txt}
+ * (machine description).
  */
 public final class ResultWriter {
 

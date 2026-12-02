@@ -51,6 +51,12 @@ class LoadClientSmokeTest {
         assertTrue(summary.get(1).startsWith("1,"));
         assertTrue(summary.get(2).startsWith("2,"));
 
+        List<String> resources = Files.readAllLines(out.resolve("client-resources.csv"));
+        assertEquals(ClientResources.CSV_HEADER, resources.get(0));
+        assertEquals(3, resources.size());
+        assertTrue(resources.get(1).startsWith("1,"));
+        assertEquals(5, resources.get(2).split(",").length);
+
         List<String> raw = Files.readAllLines(out.resolve("raw.csv"));
         assertEquals(ResultWriter.RAW_HEADER, raw.get(0));
         assertTrue(raw.size() > 10);
