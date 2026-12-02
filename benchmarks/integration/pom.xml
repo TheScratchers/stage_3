@@ -6,7 +6,7 @@
 
     <parent>
         <groupId>com.thescratchers</groupId>
-        <artifactId>stage2-parent</artifactId>
+        <artifactId>stage3-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
@@ -25,7 +25,7 @@
         <!-- Pipeline and LocalGutenberg start the system; the load client generates the search load. -->
         <dependency>
             <groupId>com.thescratchers</groupId>
-            <artifactId>api-tests</artifactId>
+            <artifactId>integration-test</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

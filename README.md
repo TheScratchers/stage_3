@@ -1,44 +1,67 @@
-# Search Engine – Stage 2: Service-Oriented Architecture
+# Search Engine – Stage 3: Distributed Search Cluster
 
 Big Data · BSc in Data Science and Engineering · Universidad de Las Palmas de Gran Canaria (ULPGC) — team **TheScratchers**
 
-Stage 2 turns the Stage 1 data layer (datalake + datamarts) into cooperating Java 17 microservices
-built with Javalin and Gson, all running on a single machine:
+Stage 3 takes the Stage 2 services and deploys them as a cluster: several instances of each service
+on different nodes, interchangeable workers, service discovery with readiness-based routing, and
+two deployment designs compared under load and under node failures.
 
 | Service | Responsibility | Default port |
 |---|---|---|
-| `ingestion-service` | Downloads Project Gutenberg books, splits header/body and stores them in the datalake | 7001 |
-| `indexing-service` | Extracts metadata (title, author, language, year) and builds the inverted index in the datamart | 7002 |
-| `search-service` | Front-end API: keyword search with author, language and year filters and pagination | 7003 |
+| `crawler-service` | Downloads Project Gutenberg books, splits header/body and stores them in the datalake | 7001 |
+| `indexer-service` | Extracts metadata (title, author, language, year) and builds the inverted index | 7002 |
+| `search-engine-service` | Front-end API: keyword search with author, language and year filters and pagination | 7003 |
+| `broker` | ActiveMQ broker carrying the `BookDownloaded` and `BookIndexed` events | 61616 |
 
-Coordination is choreography through an **ActiveMQ** broker (`BookDownloaded` / `BookIndexed` events),
-complemented by internal HTTP endpoints. The shared rules (data ownership, SQLite schema, events,
-tokenizer, corpus) are in [`docs/contracts.md`](docs/contracts.md), and every HTTP endpoint is
-specified in [`docs/openapi.yaml`](docs/openapi.yaml) (OpenAPI 3.0).
-
-> **Status:** complete. All three services (`ingestion-service`, `indexing-service`, `search-service`),
-> the ActiveMQ broker, automated end-to-end integration tests, and official benchmarks on the reference
-> machine are implemented, verified (`mvn clean verify` passes cleanly across all 9 modules), and
-> thoroughly documented in [`docs/report/`](docs/report/).
+The shared rules (data ownership, SQLite schema, events, tokenizer, corpus) are in
+[`documents/contracts.md`](documents/contracts.md), and every HTTP endpoint is specified in
+[`documents/openapi.yaml`](documents/openapi.yaml) (OpenAPI 3.0).
 
 ## Repository layout
 
 ```text
-stage_2/
-├── pom.xml               # parent POM: modules, dependency versions, plugins, "jmh" profile
-├── common/               # Config, TextTokenizer, Sqlite, BookRecord (shared by all services)
-├── broker/               # com.thescratchers.searchengine.broker (ActiveMQ broker process)
-├── ingestion-service/    # com.thescratchers.searchengine.ingestion
-├── indexing-service/     # com.thescratchers.searchengine.indexing
-├── search-service/       # com.thescratchers.searchengine.search
-├── api-tests/            # data-driven HTTP checks of the APIs and their expected results
-├── benchmarks/           # load-client/ (HTTP load generator) and results/ of the integration benchmarks
-├── samples/              # fixed corpus: books.txt, words.txt and the 20 books split in books/
-├── scripts/              # POSIX and PowerShell runner scripts (benchmarks, automation)
-└── docs/
-    ├── contracts.md      # shared contracts between services
-    └── openapi.yaml      # versioned HTTP API specification (OpenAPI 3.0)
+stage_3/
+├── pom.xml                       # parent POM: modules, dependency versions, plugins, "jmh" profile
+├── services/
+│   ├── common/                   # shared model, tokenizer, configuration and SQLite helpers
+│   ├── broker/                   # ActiveMQ broker process
+│   ├── crawler-service/
+│   ├── indexer-service/
+│   └── search-engine-service/
+├── devops/
+│   ├── builds/                   # container images of the services
+│   ├── integration-test/         # data-driven HTTP checks of the APIs and end-to-end pipeline
+│   ├── delivery/                 # versioned distributable artifacts
+│   ├── deployment/               # scripts that start, load and stop the system
+│   └── monitor/                  # health and resource monitoring of the cluster
+├── benchmarks/                   # load-client/ (HTTP load generator), integration/ (experiments)
+├── samples/                      # fixed corpus: books.txt, words.txt and the 20 books split in books/
+└── documents/                    # contracts.md and openapi.yaml
 ```
+
+### Architecture of each service
+
+Every service follows a hexagonal (ports and adapters) architecture with the same layout:
+
+```text
+services/<service>/src/main/java/com/thescratchers/searchengine/<service>/
+├── <Service>App.java             # entry point and composition root: wires adapters to ports
+├── architecture/
+│   ├── model/                    # immutable data: records exchanged by the use cases
+│   ├── domain/                   # business rules and domain exceptions, no I/O
+│   ├── ports/                    # interfaces the use cases need (storage, sources, events)
+│   └── operations/               # use cases; they depend only on model, domain and ports
+└── infrastructure/adapters/      # implementations of the ports and the inbound adapters
+    ├── web/                      # HTTP controllers (Javalin)
+    ├── broker/                   # ActiveMQ publishers and consumers
+    ├── datalake/ · datamart/     # file system and SQLite storage
+    └── gutenberg/                # Project Gutenberg HTTP client (crawler only)
+```
+
+Dependencies always point inwards: `operations` never imports an adapter, so a storage or
+messaging technology can be replaced (for example a distributed in-memory index) by writing a new
+adapter for the same port and wiring it in the `*App` class. Ports report failures with
+technology-neutral exceptions (`StorageException`, `EventPublicationException`).
 
 ## Requirements
 
@@ -52,41 +75,37 @@ mvn clean verify
 ```
 
 This compiles every module, runs all the tests and produces one executable jar per service:
-`<service>/target/<service>.jar`. Benchmark classes live under `src/test/java` and are never
+`services/<service>/target/<service>.jar`. Benchmark classes live under `src/test/java` and are never
 included in those jars.
 
-## Run the services
+## Run the services on one machine
 
-Every service is an independent process on this machine. After `mvn clean verify`, the scripts in
-`scripts/` start the whole system, load the fixed corpus and stop it again (PowerShell on Windows,
-bash on Linux and macOS):
+After `mvn clean verify`, the scripts in `devops/deployment/` start the whole system, load the fixed
+corpus and stop it again (PowerShell on Windows, bash on Linux and macOS):
 
 ```bash
-./scripts/start-all.sh        # .\scripts\start-all.ps1   broker, Indexing, Search, Ingestion; waits for /health
-./scripts/load-corpus.sh      # .\scripts\load-corpus.ps1 POST /ingest/{id} for samples/books.txt, waits until indexed
+./devops/deployment/start-all.sh        # .\devops\deployment\start-all.ps1   broker, Indexer, Search, Crawler; waits for /health
+./devops/deployment/load-corpus.sh      # .\devops\deployment\load-corpus.ps1 POST /ingest/{id} for samples/books.txt, waits until indexed
 curl "http://localhost:7003/search?q=monster&limit=3"
-./scripts/stop-all.sh         # .\scripts\stop-all.ps1    stops every process; the data is kept
+./devops/deployment/stop-all.sh         # .\devops\deployment\stop-all.ps1    stops every process; the data is kept
 ```
 
-`start-all` starts the broker first, then the Indexing and Search replicas and finally Ingestion,
+`start-all` starts the broker first, then the Indexer and Search replicas and finally the Crawler,
 each with `JAVA_OPTS` (default `-Xmx1g`). Each process writes its log to `DATA_DIR/logs/<name>.log`
 and its PID to `DATA_DIR/run/<name>.pid`. Replicas and threads are set with environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `INDEXING_REPLICAS` | `1` | Indexing processes, on ports `INDEXING_PORT`, `+10`, `+20`, ... (7002, 7012, ...) |
+| `INDEXER_REPLICAS` | `1` | Indexer processes, on ports `INDEXER_PORT`, `+10`, `+20`, ... (7002, 7012, ...) |
 | `SEARCH_REPLICAS` | `1` | Search processes, on ports `SEARCH_PORT`, `+10`, `+20`, ... (7003, 7013, ...) |
-| `INDEXING_WORKERS` | `2` | Consumer threads of each Indexing process |
+| `INDEXER_WORKERS` | `2` | Consumer threads of each Indexer process |
 | `BROKER_PORT` | `61616` | Port of the broker; every service gets `BROKER_URL=tcp://localhost:<port>` |
 | `JAVA_OPTS` | `-Xmx1g` | JVM options of every service |
 
-For example, `SEARCH_REPLICAS=2 INDEXING_REPLICAS=2 ./scripts/start-all.sh`
-(PowerShell: `$env:SEARCH_REPLICAS=2; $env:INDEXING_REPLICAS=2; .\scripts\start-all.ps1`).
+For example, `SEARCH_REPLICAS=2 INDEXER_REPLICAS=2 ./devops/deployment/start-all.sh`
+(PowerShell: `$env:SEARCH_REPLICAS=2; $env:INDEXER_REPLICAS=2; .\devops\deployment\start-all.ps1`).
 
-A single service can also be started by hand, for example
-`java -jar search-service/target/search-service.jar`, with the settings of the next section.
-
-Search API examples (full contract in [`docs/openapi.yaml`](docs/openapi.yaml)):
+Search API examples (full contract in [`documents/openapi.yaml`](documents/openapi.yaml)):
 
 ```bash
 curl "http://localhost:7003/search?q=monster&limit=3"
@@ -95,10 +114,9 @@ curl "http://localhost:7003/books/1342"
 curl "http://localhost:7003/search/filters"
 ```
 
-The Search Service starts even if the datamart or the broker are not available yet: searches
-answer `503 UNAVAILABLE` until Indexing has created the datamart, and the subscription to
-`BookIndexed` events connects (and reconnects) in the background. CORS is enabled for any origin,
-so a browser front-end on another origin can call it directly.
+The Search Service starts even if the index or the broker are not available yet: searches answer
+`503 UNAVAILABLE` until the Indexer has created the index, and the subscription to `BookIndexed`
+events connects (and reconnects) in the background. CORS is enabled for any origin.
 
 ## Configuration
 
@@ -108,91 +126,63 @@ name (`-DKEY=value`), then from the default. Nothing is hard-coded in the servic
 | Variable | Default | Meaning |
 |---|---|---|
 | `DATA_DIR` | `./data` | Root of `datalake/` and `datamarts/` (created on startup if missing) |
-| `INGESTION_PORT` | `7001` | HTTP port of the Ingestion Service |
-| `INDEXING_PORT` | `7002` | HTTP port of the Indexing Service |
-| `SEARCH_PORT` | `7003` | HTTP port of the Search Service |
+| `CRAWLER_PORT` | `7001` | HTTP port of the Crawler Service |
+| `INDEXER_PORT` | `7002` | HTTP port of the Indexer Service |
+| `SEARCH_PORT` | `7003` | HTTP port of the Search Engine Service |
+| `INDEXER_WORKERS` | `2` | Consumer threads of each Indexer process |
 | `BROKER_URL` | `tcp://localhost:61616` | ActiveMQ broker connector URL |
 | `GUTENBERG_BASE_URL` | `https://www.gutenberg.org` | Source of the downloads (`/cache/epub/{id}/pg{id}.txt`) |
-| `GUTENBERG_TIMEOUT_SECONDS` | `30` | Connection and request timeout for each download |
+| `GUTENBERG_TIMEOUT_SECONDS` | `30` | Deadline of each download, including the complete body |
 | `DATALAKE_LAYOUT` | `time_based` | Datalake structure: `time_based` (`yyyyMMdd/HH`, UTC), `book_based` or `batch_based` |
-
-Example (PowerShell): `$env:SEARCH_PORT=8003; java -jar search-service/target/search-service.jar`
 
 ## API checks
 
-[`api-tests/`](api-tests/README.md) holds automated HTTP checks of the APIs with their expected
-results. The Search checks over a fixture run on every `mvn clean verify`. The end-to-end checks
-start the whole system from its jars, load the fixed corpus and check the front-end and internal
-APIs, including the exact `book_id`s returned for every query word:
+[`devops/integration-test/`](devops/integration-test/README.md) holds automated HTTP checks of the
+APIs with their expected results. The Search checks over a fixture run on every `mvn clean verify`.
+The end-to-end checks start the whole system from its jars, load the fixed corpus and check the
+front-end and internal APIs, including the exact `book_id`s returned for every query word:
 
 ```bash
-java -jar api-tests/target/api-tests.jar pipeline          # 39/39 checks passed
-java -jar api-tests/target/api-tests.jar check http://localhost:7003 api-tests/cases/search.json
+java -jar devops/integration-test/target/integration-test.jar pipeline
+java -jar devops/integration-test/target/integration-test.jar check http://localhost:7003 devops/integration-test/cases/search.json
 ```
-
-See [`api-tests/README.md`](api-tests/README.md) for the procedures, the data and what each case
-file checks.
 
 ## Fixed corpus
 
 All tests, API checks and benchmarks use the same 20 Gutenberg books (`samples/books.txt`) and the
-same 10 query words (`samples/words.txt`), inherited from Stage 1. The books are bundled in
-`samples/books/` already split into `<id>.header.txt` and `<id>.body.txt`, so tests run offline.
+same 10 query words (`samples/words.txt`). The books are bundled in `samples/books/` already split
+into `<id>.header.txt` and `<id>.body.txt`, so tests run offline.
 
-## Ingestion benchmarks
+## Benchmarks
 
-The Ingestion Service throughput and latency benchmark (`IngestionBenchmark.java`) evaluates fresh
-and idempotent ingestion across 1, 2, and 4 concurrent clients:
+- Crawler throughput and latency: `./benchmarks/run-ingestion-benchmark.sh`
+  (`.\benchmarks\run-ingestion-benchmark.ps1`).
+- JMH microbenchmarks live in `src/test/java/.../benchmark/` of each service:
+  `mvn -pl services/indexer-service -Pjmh test-compile exec:exec -Djmh.args="-rf csv -rff jmh-results.csv"`.
+- `benchmarks/load-client` sends concurrent searches to one or more Search replicas and records the
+  latency percentiles per concurrency level together with the CPU and heap used by the load client
+  itself (`client-resources.csv`), so a throughput ceiling can be attributed to the services or to
+  the load generator. `benchmarks/integration` runs every integration experiment with one command.
 
-```bash
-# POSIX (Linux / macOS)
-./scripts/run-ingestion-benchmark.sh
+See [`benchmarks/README.md`](benchmarks/README.md) for the experiments and the result files.
 
-# Windows (PowerShell)
-.\scripts\run-ingestion-benchmark.ps1
-```
+## Changes since Stage 2
 
-Results are stored in `benchmarks/results/<date>_ingestion-throughput/`.
+The three defects reported in the Stage 2 review are fixed, each with a regression test:
 
-## Microbenchmarks (JMH)
+- **Rebuild clean-up.** A rebuild removes a book only if it is still unavailable and was last
+  indexed before the rebuild started, checked atomically in SQLite, so it never removes a newer
+  update completed while it was running.
+- **Concurrent failed ingest.** A failed attempt is recorded only if the book is not already
+  available (one conditional upsert), so it can no longer erase a successful concurrent attempt.
+- **Gutenberg deadline on Java 17.** The download deadline now covers the whole exchange, including
+  a body that stalls after the headers.
 
-JMH benchmarks live in `src/test/java/.../benchmark/` of each service. To run those of one module:
-
-```bash
-mvn -q install -DskipTests
-mvn -pl indexing-service -Pjmh test-compile exec:exec -Djmh.args="-rf csv -rff jmh-results.csv"
-```
-
-## Integration benchmarks
-
-`benchmarks/load-client` sends concurrent searches to one or more Search replicas and records
-every request, the p50/p95/p99 latencies per concurrency level, the exact command and the host
-description. `benchmarks/integration` runs every integration experiment of the report on the real
-system with one command (search latency with 1 and 2 replicas, indexing throughput with 1 to 4
-workers and 2 replicas, coordination cost, CPU, memory and disk per process):
-
-```bash
-java -jar benchmarks/integration/target/integration-bench.jar
-```
-
-See [`benchmarks/README.md`](benchmarks/README.md) for the experiments, the result files and the
-procedure for the official run.
-
-## Report
-
-The report is [`docs/report.pdf`](docs/report.pdf). Its source is the set of Markdown sections in
-[`docs/report/`](docs/report/), one per section of the assignment, with figures in
-`docs/report/figures/`. To rebuild the PDF after editing a section (needs pandoc 3.1+ and Typst
-0.13+ on the PATH):
-
-```bash
-python scripts/build_report.py
-```
-
-The script assembles the sections in order, numbers the cross-references, inserts the rendered
-architecture diagrams and compiles `docs/report.typ` into `docs/report.pdf`, with a cover page, a
-table of contents and page numbers. If a Mermaid diagram of `docs/report/arquitectura.md` changes,
-render it again into `docs/report/figures/architecture-<n>.png` with the Mermaid CLI (`mmdc`).
+The code was reorganised into the hexagonal layout above, the modules were renamed after the
+services they build (`ingestion-service` → `crawler-service`, `indexing-service` →
+`indexer-service`, `search-service` → `search-engine-service`, `api-tests` →
+`devops/integration-test`), and so were their settings (`CRAWLER_PORT`, `INDEXER_PORT`,
+`INDEXER_WORKERS`, `INDEXER_REPLICAS`).
 
 ## Technology versions
 

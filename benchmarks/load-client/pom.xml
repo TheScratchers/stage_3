@@ -6,7 +6,7 @@
 
     <parent>
         <groupId>com.thescratchers</groupId>
-        <artifactId>stage2-parent</artifactId>
+        <artifactId>stage3-parent</artifactId>
         <version>1.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
@@ -29,13 +29,13 @@
         <!-- Smoke test against the real Search Service over the API fixture datamart. -->
         <dependency>
             <groupId>com.thescratchers</groupId>
-            <artifactId>search-service</artifactId>
+            <artifactId>search-engine-service</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>com.thescratchers</groupId>
-            <artifactId>api-tests</artifactId>
+            <artifactId>integration-test</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

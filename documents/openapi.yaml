@@ -1,0 +1,961 @@
+openapi: 3.0.3
+
+info:
+  title: Search Engine - Stage 2 API
+  version: 1.0.0
+  description: |
+    Versioned HTTP specification of the Stage 2 search engine (team TheScratchers).
+
+    Each service is an independent process on the Stage 2 host, so every path declares the server
+    (port) of the service that provides it. Shared conventions are defined once in `components` and
+    agree with [`documents/contracts.md`](contracts.md):
+
+    - JSON in UTF-8, `snake_case` fields, `book_id` as a positive integer, timestamps in ISO-8601 UTC.
+    - Every error uses the `ErrorResponse` schema with one of the codes `INVALID_PARAMETER` (400),
+      `NOT_FOUND` (404), `CONFLICT` (409), `UPSTREAM_ERROR` (502), `UNAVAILABLE` (503) and
+      `INTERNAL_ERROR` (500).
+    - Unknown query parameters are ignored.
+
+    ## Endpoint inventory
+
+    Every operation also states its provider in `x-provider` and its intended consumers in
+    `x-consumers`.
+
+    | Group (tag) | Consumers | Endpoints |
+    |---|---|---|
+    | Search (front-end) | Search front-end, API checks in `integration-test/`, search benchmarks | `GET /search`, `GET /books/{book_id}`, `GET /search/filters` |
+    | Ingestion (internal) | Start-up and corpus-loading scripts, administrators | `POST /ingest/{book_id}`, `GET /ingest/status/{book_id}`, `GET /ingest/list` |
+    | Indexing (internal) | Administrators, recovery procedures | `POST /index/update/{book_id}`, `POST /index/rebuild`, `GET /index/status` |
+    | Operations | Start-up scripts, integration tests, benchmarks, monitoring | `GET /health` (all services) |
+
+    Service-to-service coordination does not use HTTP: Ingestion and Indexing exchange
+    `BookDownloaded` and `BookIndexed` events through ActiveMQ, as specified in section 4 of
+    `documents/contracts.md`. There are therefore no internal HTTP calls between services.
+
+    ## Cross-origin access
+
+    A browser front-end served from another origin calls the Search Service directly on port 7003.
+    The Search Service enables CORS for any origin on all its routes: when a request carries an
+    `Origin` header, the response includes `Access-Control-Allow-Origin: *`, and preflight
+    `OPTIONS` requests are answered. Credentials are not allowed, and the API only exposes `GET`
+    operations. Ingestion and Indexing routes are not meant for browsers and do not enable CORS.
+
+servers:
+  - url: http://localhost:7003
+    description: Search Service (default SEARCH_PORT)
+  - url: http://localhost:7001
+    description: Crawler Service (default CRAWLER_PORT)
+  - url: http://localhost:7002
+    description: Indexer Service (default INDEXER_PORT)
+
+tags:
+  - name: Search (front-end)
+    description: |
+      Public search interface for the front-end. Provider: Search Service. It reads the datamart
+      written by the Indexer Service in read-only mode and never modifies any data, so every
+      operation is safe and idempotent and may be retried freely.
+  - name: Ingestion (internal)
+    description: Internal and administrative operations of the Crawler Service.
+  - name: Indexing (internal)
+    description: Internal and administrative operations of the Indexer Service.
+  - name: Operations
+    description: Health checks used by scripts, tests, benchmarks and monitoring.
+
+paths:
+  /search:
+    servers:
+      - url: http://localhost:7003
+        description: Search Service
+    get:
+      tags: [Search (front-end)]
+      operationId: searchBooks
+      summary: Keyword search with optional author, language and year filters
+      description: |
+        Returns one page of the books that contain **all** the query terms (AND semantics),
+        optionally restricted by any combination of filters. Filters are variants of this single
+        endpoint, not separate routes.
+
+        **Query terms.** `q` is tokenized with the same `TextTokenizer` used for indexing:
+        lower case (`Locale.ROOT`), then maximal runs of Unicode letters. Digits and punctuation
+        separate terms, and repeated terms count once. There is no stemming and there are no
+        stopwords. If `q` produces no term, the request is invalid.
+
+        **Filter matching.** Filters are combined with AND, both with the query and with each other.
+        Empty filter values (for example `author=`) are treated as absent.
+        - `author`: case-insensitive substring of the stored author (`twain` matches `Mark Twain`).
+          Books without an author never match.
+        - `language`: exact ISO 639-1 code; input is case-insensitive and normalised to lower case.
+          Any well-formed code is accepted; `GET /search/filters` lists the languages present in
+          the index. A code with no books returns an empty page.
+        - `year`: exact year of the Project Gutenberg "Release date" of the e-book, which is the
+          only date present in the e-book header (it is not the original publication year).
+
+        **Ordering.** Results are ordered by `score`, the sum of the frequencies of the query
+        terms in the book, from highest to lowest; ties are broken by ascending `book_id`. The
+        order is therefore deterministic and pages never overlap while the index does not change.
+
+        **Pagination.** `total` is the number of books that match; `results` holds only the
+        requested page, at most `limit` books starting at position `offset`. An `offset` at or
+        beyond `total` returns `200` with an empty `results` list.
+
+        **Consistency.** Each book is indexed in a single SQLite transaction and the datamart uses
+        WAL, so a search sees either the previous or the new version of a book, never a partial
+        one. A newly ingested book becomes searchable once the Indexer Service has published
+        `BookIndexed` for it.
+      x-provider: Search Service
+      x-consumers: [Search front-end, integration-test, search benchmarks]
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/Author'
+        - $ref: '#/components/parameters/Language'
+        - $ref: '#/components/parameters/Year'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: The search was executed. It may have no matches.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+              examples:
+                keyword:
+                  summary: Keyword only (GET /search?q=monster&limit=3)
+                  value:
+                    query: monster
+                    terms: [monster]
+                    filters: {}
+                    total: 14
+                    offset: 0
+                    limit: 3
+                    results:
+                      - {book_id: 2701, title: 'Moby Dick; Or, The Whale', author: Herman Melville, language: en, year: 2001, score: 49}
+                      - {book_id: 84, title: 'Frankenstein; or, the modern prometheus', author: Mary Wollstonecraft Shelley, language: en, year: 1993, score: 31}
+                      - {book_id: 345, title: Dracula, author: Bram Stoker, language: en, year: 1995, score: 23}
+                singleFilter:
+                  summary: One filter (GET /search?q=adventure&author=twain)
+                  value:
+                    query: adventure
+                    terms: [adventure]
+                    filters: {author: twain}
+                    total: 2
+                    offset: 0
+                    limit: 20
+                    results:
+                      - {book_id: 74, title: 'The Adventures of Tom Sawyer, Complete', author: Mark Twain, language: en, year: 2004, score: 14}
+                      - {book_id: 76, title: Adventures of Huckleberry Finn, author: Mark Twain, language: en, year: 2004, score: 4}
+                combinedFilters:
+                  summary: Combined filters (GET /search?q=darcy&language=EN&year=1998)
+                  value:
+                    query: darcy
+                    terms: [darcy]
+                    filters: {language: en, year: 1998}
+                    total: 1
+                    offset: 0
+                    limit: 20
+                    results:
+                      - {book_id: 1342, title: Pride and Prejudice, author: Jane Austen, language: en, year: 1998, score: 432}
+                secondPage:
+                  summary: Pagination (GET /search?q=adventure&offset=2&limit=2)
+                  value:
+                    query: adventure
+                    terms: [adventure]
+                    filters: {}
+                    total: 16
+                    offset: 2
+                    limit: 2
+                    results:
+                      - {book_id: 120, title: Treasure Island, author: Robert Louis Stevenson, language: en, year: 2006, score: 12}
+                      - {book_id: 345, title: Dracula, author: Bram Stoker, language: en, year: 1995, score: 9}
+                noMatches:
+                  summary: Valid query without matches (GET /search?q=zxqv)
+                  value:
+                    query: zxqv
+                    terms: [zxqv]
+                    filters: {}
+                    total: 0
+                    offset: 0
+                    limit: 20
+                    results: []
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/IndexUnavailable'
+
+  /books/{book_id}:
+    servers:
+      - url: http://localhost:7003
+        description: Search Service
+    get:
+      tags: [Search (front-end)]
+      operationId: getBook
+      summary: Metadata of one indexed book
+      description: |
+        Returns the metadata of a book that is present in the index, for example to show a detail
+        page after a search. A book that has been ingested but not yet indexed returns `404`.
+      x-provider: Search Service
+      x-consumers: [Search front-end, integration-test]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: The book is in the index.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookDetails'
+              example:
+                book_id: 1342
+                title: Pride and Prejudice
+                author: Jane Austen
+                language: en
+                year: 1998
+                indexed_at: '2026-10-25T15:35:19.072846600Z'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          description: No indexed book has this `book_id`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: NOT_FOUND, message: book 999999 is not indexed}
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/IndexUnavailable'
+
+  /search/filters:
+    servers:
+      - url: http://localhost:7003
+        description: Search Service
+    get:
+      tags: [Search (front-end)]
+      operationId: getSearchFilters
+      summary: Filter values available in the current index
+      description: |
+        Lists the languages and release years present in the index, with the number of books for
+        each, so that the front-end can offer them as filter choices. Authors are free text
+        (substring match) and are therefore not listed.
+
+        **Freshness.** The values are cached in memory while the Search Service is subscribed to
+        the `books.indexed` topic, and every `BookIndexed` event drops the cache. While the broker is
+        unreachable the cache is disabled and every request reads the datamart, so the values are
+        never older than the last committed book.
+      x-provider: Search Service
+      x-consumers: [Search front-end, integration-test]
+      responses:
+        '200':
+          description: Current filter values. Lists are empty while the index has no books.
+          headers:
+            Access-Control-Allow-Origin:
+              $ref: '#/components/headers/AccessControlAllowOrigin'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiltersResponse'
+              example:
+                total_books: 20
+                languages:
+                  - {code: en, books: 20}
+                years:
+                  - {year: 1993, books: 2}
+                  - {year: 1994, books: 2}
+                  - {year: 1995, books: 1}
+                  - {year: 1997, books: 1}
+                  - {year: 1998, books: 3}
+                  - {year: 1999, books: 1}
+                  - {year: 2001, books: 2}
+                  - {year: 2004, books: 3}
+                  - {year: 2005, books: 1}
+                  - {year: 2006, books: 2}
+                  - {year: 2008, books: 2}
+                index_updated_at: '2026-10-25T15:35:19.966193900Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/IndexUnavailable'
+
+  /ingest/{book_id}:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    post:
+      tags: [Ingestion (internal)]
+      operationId: ingestBook
+      summary: Download a book from Project Gutenberg and store it in the datalake
+      description: |
+        Downloads `/cache/epub/{book_id}/pg{book_id}.txt` from Project Gutenberg, splits it into
+        header and body files, stores them atomically in the datalake, records the book as available
+        in `datalake/ingestion.db` and publishes a `BookDownloaded` event to ActiveMQ.
+
+        **Idempotency.** If the book is already available in the datalake, it is not downloaded again;
+        the endpoint re-publishes the `BookDownloaded` event to ensure the indexer receives it and
+        responds `200 OK` with `status: already_available`.
+      x-provider: Crawler Service
+      x-consumers: [Start-up and corpus-loading scripts, administrators]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: Book successfully ingested or already available.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          description: |
+            Project Gutenberg has no book with this `book_id` (it answered 404). The attempt is
+            recorded as `failed` in the ingestion log; retrying returns the same error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: NOT_FOUND, message: Book 99999999 does not exist on Project Gutenberg}
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/BrokerUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ingest/status/{book_id}:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Ingestion (internal)]
+      operationId: getIngestStatus
+      summary: Check ingestion status of a specific book
+      description: |
+        Returns whether a specific book has been successfully downloaded (`available`) or failed
+        during previous ingestion attempts.
+      x-provider: Crawler Service
+      x-consumers: [Start-up and corpus-loading scripts, administrators]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: Book status found in the ingestion log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestStatusResponse'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /ingest/list:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Ingestion (internal)]
+      operationId: listIngestedBooks
+      summary: List all downloaded books currently stored in the datalake
+      description: Returns the IDs of all books currently recorded with `status = 'available'`.
+      x-provider: Crawler Service
+      x-consumers: [Start-up and corpus-loading scripts, administrators]
+      responses:
+        '200':
+          description: List of available book IDs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestListResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /index/update/{book_id}:
+    servers:
+      - url: http://localhost:7002
+        description: Indexer Service
+    post:
+      tags: [Indexing (internal)]
+      operationId: updateBookIndex
+      summary: Index or re-index one available book
+      description: |
+        Reads the book from the datalake, extracts its metadata and replaces its postings in the
+        datamart, all in one SQLite transaction. The book must have been made available by the
+        Crawler Service: its files are located through `ingestion_log` in
+        `datalake/ingestion.db`, which the Indexer Service opens read-only.
+
+        In normal operation books are indexed when their `BookDownloaded` event arrives, so this
+        endpoint is meant for administrators and recovery procedures.
+
+        **Completion.** Synchronous: a `200` response means the new version of the book has been
+        committed and is visible to the Search Service.
+
+        **Idempotency and retries.** Indexing the same book again replaces its previous version and
+        never duplicates rows, so the request can be retried safely after a timeout or an error.
+        Concurrent calls for the same book are serialised by SQLite and the last commit wins; the
+        content is the same in both.
+      x-provider: Indexer Service
+      x-consumers: [Administrators, recovery procedures]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: The book has been indexed and committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexUpdateResponse'
+              example:
+                book_id: 1342
+                index: updated
+                distinct_terms: 6458
+                total_tokens: 127379
+        '400':
+          description: The `book_id` path parameter is not a positive integer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: INVALID_PARAMETER, message: book_id must be a positive integer}
+        '404':
+          description: |
+            The Crawler Service has not made the book available (never ingested, or its download
+            failed). Ingest it first with `POST /ingest/{book_id}`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: NOT_FOUND, message: book 999999 is not available in the datalake}
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /index/rebuild:
+    servers:
+      - url: http://localhost:7002
+        description: Indexer Service
+    post:
+      tags: [Indexing (internal)]
+      operationId: rebuildIndex
+      summary: Rebuild the whole index from the datalake
+      description: |
+        Re-indexes every book recorded as `available` in `ingestion_log`, each one in its own
+        transaction, and then removes from the datamart the books that are no longer available.
+        The final state is the same as an index built from scratch, but the Search Service never
+        sees an empty or half-written index meanwhile: each book is either in its previous or in
+        its new version.
+
+        A book whose files cannot be read is reported in `failed_books`, keeps its previous version
+        and does not stop the rebuild.
+
+        **Completion.** Synchronous: the response is sent when the rebuild has finished. With the
+        20-book corpus it takes a few seconds; the caller should allow a generous timeout.
+
+        **Idempotency and retries.** Running it again produces the same index. Only one rebuild
+        runs at a time in each Indexing process; a second request while one is running gets `409`
+        and can be retried later. Rebuilds in different replicas are not coordinated, which is
+        harmless because indexing a book is idempotent.
+      x-provider: Indexer Service
+      x-consumers: [Administrators, recovery procedures, benchmarks]
+      responses:
+        '200':
+          description: The rebuild has finished.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexRebuildResponse'
+              example:
+                books_processed: 20
+                failed_books: []
+                books_removed: 0
+                elapsed_time: 4.3s
+        '409':
+          description: This process is already running a rebuild.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: CONFLICT, message: a rebuild is already running}
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /index/status:
+    servers:
+      - url: http://localhost:7002
+        description: Indexer Service
+    get:
+      tags: [Indexing (internal)]
+      operationId: getIndexStatus
+      summary: Statistics of the index
+      description: |
+        Number of indexed books, time of the last committed change (`index_meta.last_update`) and
+        size of the datamart on disk (`datamart.db` plus its write-ahead log, in MiB rounded to two
+        decimals). Read-only and safe to call at any time.
+      x-provider: Indexer Service
+      x-consumers: [Administrators, start-up scripts, benchmarks]
+      responses:
+        '200':
+          description: Current statistics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexStatusResponse'
+              example:
+                books_indexed: 20
+                last_update: '2026-10-27T18:05:00.123456Z'
+                index_size_mb: 42.7
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /health:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+      - url: http://localhost:7002
+        description: Indexer Service
+      - url: http://localhost:7003
+        description: Search Service
+    get:
+      tags: [Operations]
+      operationId: getHealth
+      summary: Liveness check of one service process
+      description: |
+        Exposed by every service on its own port. A `200` response means that the process is up
+        and serving HTTP; it does not check the broker or the databases. Start-up scripts poll it
+        until the service is ready, and integration tests and benchmarks call it before starting.
+        It is not intended for the front-end.
+      x-provider: Every service
+      x-consumers: [Start-up scripts, integration tests, benchmarks, monitoring]
+      responses:
+        '200':
+          description: The service process is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                service: search-engine-service
+                status: UP
+
+components:
+  parameters:
+    Query:
+      name: q
+      in: query
+      required: true
+      description: |
+        Keywords. Required; it must contain at least one term after tokenization, and at most
+        200 characters. Several terms are combined with AND.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+      example: monster
+    Author:
+      name: author
+      in: query
+      required: false
+      description: Case-insensitive substring of the author name, at most 100 characters.
+      schema:
+        type: string
+        maxLength: 100
+      example: twain
+    Language:
+      name: language
+      in: query
+      required: false
+      description: ISO 639-1 language code (two letters, case-insensitive).
+      schema:
+        type: string
+        pattern: '^[A-Za-z]{2}$'
+      example: en
+    Year:
+      name: year
+      in: query
+      required: false
+      description: Four-digit Project Gutenberg release year.
+      schema:
+        type: integer
+        minimum: 1000
+        maximum: 9999
+      example: 1998
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of matching books to skip.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 999999999
+        default: 0
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of books in the page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    BookId:
+      name: book_id
+      in: path
+      required: true
+      description: Project Gutenberg book id.
+      schema:
+        type: integer
+        minimum: 1
+      example: 1342
+
+  headers:
+    AccessControlAllowOrigin:
+      description: CORS header, present when the request carries an `Origin` header.
+      schema:
+        type: string
+        example: '*'
+
+  responses:
+    InvalidParameter:
+      description: |
+        A parameter is missing, malformed or out of range. The message names the parameter and
+        the rule it breaks. Retrying the same request returns the same error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          examples:
+            missingQuery:
+              summary: q missing or blank (GET /search?author=twain)
+              value:
+                error: {code: INVALID_PARAMETER, message: q is required}
+            queryWithoutWords:
+              summary: q without any word (GET /search?q=%3F%3F)
+              value:
+                error: {code: INVALID_PARAMETER, message: q must contain at least one word}
+            limitOutOfRange:
+              summary: limit out of range (GET /search?q=time&limit=500)
+              value:
+                error: {code: INVALID_PARAMETER, message: limit must be between 1 and 100}
+            badYear:
+              summary: year is not a four-digit number (GET /search?q=time&year=98)
+              value:
+                error: {code: INVALID_PARAMETER, message: year must be a four-digit number}
+            badBookId:
+              summary: book_id is not a positive integer (GET /books/abc)
+              value:
+                error: {code: INVALID_PARAMETER, message: book_id must be a positive integer}
+    BrokerUnavailable:
+      description: |
+        The message broker (ActiveMQ) is unreachable or failed to accept the `BookDownloaded`
+        event. The book remains safely stored in the datalake and the request can be retried.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: {code: UNAVAILABLE, message: Message broker is unavailable}
+    IndexUnavailable:
+      description: |
+        The datamart does not exist yet or cannot be opened, for example before the Indexing
+        Service has created it. The caller can retry later; `GET /health` still answers `200`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: {code: UNAVAILABLE, message: the index is not available yet}
+    InternalError:
+      description: Unexpected server error; the details are written to the service log.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: {code: INTERNAL_ERROR, message: unexpected error}
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: {code: NOT_FOUND, message: Book 9999 has not been ingested}
+    UpstreamError:
+      description: |
+        The upstream Project Gutenberg server returned an error, could not be reached, or the
+        downloaded text was missing expected Gutenberg START/END markers.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: {code: UPSTREAM_ERROR, message: Project Gutenberg returned HTTP 500}
+
+  schemas:
+    ErrorResponse:
+      type: object
+      description: Common error envelope returned by every service.
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [INVALID_PARAMETER, NOT_FOUND, CONFLICT, UPSTREAM_ERROR, UNAVAILABLE, INTERNAL_ERROR]
+            message:
+              type: string
+              description: Human-readable explanation for developers.
+
+    HealthResponse:
+      type: object
+      required: [service, status]
+      properties:
+        service:
+          type: string
+          enum: [crawler-service, indexer-service, search-engine-service]
+        status:
+          type: string
+          enum: [UP]
+
+    BookSummary:
+      type: object
+      description: A book as returned in search results.
+      required: [book_id, title, author, language, year]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+          description: Title from the e-book header, or "Untitled" when the header has none.
+        author:
+          type: string
+          nullable: true
+          description: Author from the e-book header; null when missing.
+        language:
+          type: string
+          nullable: true
+          description: ISO 639-1 code in lower case; null when unknown.
+        year:
+          type: integer
+          nullable: true
+          description: Project Gutenberg release year; null when missing.
+
+    SearchResult:
+      allOf:
+        - $ref: '#/components/schemas/BookSummary'
+        - type: object
+          required: [score]
+          properties:
+            score:
+              type: integer
+              minimum: 1
+              description: Sum of the frequencies of the query terms in the book.
+
+    SearchResponse:
+      type: object
+      required: [query, terms, filters, total, offset, limit, results]
+      properties:
+        query:
+          type: string
+          description: The `q` parameter as received, trimmed.
+        terms:
+          type: array
+          description: Distinct terms produced by tokenizing `q`, in order of appearance.
+          items:
+            type: string
+        filters:
+          type: object
+          description: Filters applied, after normalisation. Absent filters are omitted.
+          properties:
+            author:
+              type: string
+            language:
+              type: string
+            year:
+              type: integer
+        total:
+          type: integer
+          minimum: 0
+          description: Number of books that match the query and filters.
+        offset:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        results:
+          type: array
+          description: The requested page, in result order; it may be empty.
+          items:
+            $ref: '#/components/schemas/SearchResult'
+
+    BookDetails:
+      allOf:
+        - $ref: '#/components/schemas/BookSummary'
+        - type: object
+          required: [indexed_at]
+          properties:
+            indexed_at:
+              type: string
+              format: date-time
+              description: When the book was last indexed (UTC).
+
+    FiltersResponse:
+      type: object
+      required: [total_books, languages, years, index_updated_at]
+      properties:
+        total_books:
+          type: integer
+          minimum: 0
+        languages:
+          type: array
+          description: Languages present in the index, by code.
+          items:
+            type: object
+            required: [code, books]
+            properties:
+              code:
+                type: string
+              books:
+                type: integer
+                minimum: 1
+        years:
+          type: array
+          description: Release years present in the index, ascending.
+          items:
+            type: object
+            required: [year, books]
+            properties:
+              year:
+                type: integer
+              books:
+                type: integer
+                minimum: 1
+        index_updated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Last update of the index (`index_meta.last_update`); null while it is empty.
+
+    IngestResponse:
+      type: object
+      required: [book_id, status, path]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [downloaded, already_available]
+        path:
+          type: string
+          description: Absolute base path in the datalake without file extensions.
+      example:
+        book_id: 1342
+        status: downloaded
+        path: /data/datalake/20261026/17/1342
+
+    IngestStatusResponse:
+      type: object
+      required: [book_id, status]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [available, failed]
+      example:
+        book_id: 1342
+        status: available
+
+    IngestListResponse:
+      type: object
+      required: [count, books]
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        books:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+      example:
+        count: 2
+        books: [11, 1342]
+    IndexUpdateResponse:
+      type: object
+      required: [book_id, index, distinct_terms, total_tokens]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        index:
+          type: string
+          enum: [updated]
+        distinct_terms:
+          type: integer
+          minimum: 0
+          description: Postings stored for the book (different terms in its body).
+        total_tokens:
+          type: integer
+          minimum: 0
+          description: Tokens in the body of the book.
+
+    IndexRebuildResponse:
+      type: object
+      required: [books_processed, failed_books, books_removed, elapsed_time]
+      properties:
+        books_processed:
+          type: integer
+          minimum: 0
+          description: Available books indexed successfully.
+        failed_books:
+          type: array
+          description: Ids of available books that could not be indexed; they keep their previous version.
+          items:
+            type: integer
+        books_removed:
+          type: integer
+          minimum: 0
+          description: Indexed books removed because they are no longer available in the datalake.
+        elapsed_time:
+          type: string
+          description: Wall-clock duration in seconds with one decimal, e.g. `4.3s`.
+
+    IndexStatusResponse:
+      type: object
+      required: [books_indexed, last_update, index_size_mb]
+      properties:
+        books_indexed:
+          type: integer
+          minimum: 0
+        last_update:
+          type: string
+          format: date-time
+          nullable: true
+          description: Last committed change to the index (`index_meta.last_update`); null while there has been none.
+        index_size_mb:
+          type: number
+          minimum: 0
+          description: Size of `datamart.db` plus its write-ahead log, in MiB rounded to two decimals.

@@ -5,20 +5,20 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.thescratchers</groupId>
-    <artifactId>stage2-parent</artifactId>
+    <artifactId>stage3-parent</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
-    <name>Search Engine - Stage 2 (parent)</name>
-    <description>Service-oriented search engine: ingestion, indexing and search microservices.</description>
+    <name>Search Engine - Stage 3 (parent)</name>
+    <description>Distributed search engine: crawler, indexer and search services with a hexagonal architecture.</description>
 
     <modules>
-        <module>common</module>
-        <module>broker</module>
-        <module>ingestion-service</module>
-        <module>indexing-service</module>
-        <module>search-service</module>
-        <module>api-tests</module>
+        <module>services/common</module>
+        <module>services/broker</module>
+        <module>services/crawler-service</module>
+        <module>services/indexer-service</module>
+        <module>services/search-engine-service</module>
+        <module>devops/integration-test</module>
         <module>benchmarks/load-client</module>
         <module>benchmarks/integration</module>
     </modules>
@@ -186,7 +186,7 @@
         <!--
             Runs the JMH benchmarks found under src/test/java of one module, in a forked JVM:
               mvn -q install -DskipTests
-              mvn -pl indexing-service -Pjmh test-compile exec:exec -Djmh.args="-rf csv -rff jmh.csv"
+              mvn -pl services/indexer-service -Pjmh test-compile exec:exec -Djmh.args="-rf csv -rff jmh.csv"
         -->
         <profile>
             <id>jmh</id>
