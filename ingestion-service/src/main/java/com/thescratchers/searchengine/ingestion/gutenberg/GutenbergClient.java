@@ -2,7 +2,6 @@ package com.thescratchers.searchengine.ingestion.gutenberg;
 
 import com.thescratchers.searchengine.common.Config;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -10,19 +9,26 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Downloads the plain-text edition of a book from Project Gutenberg.
  *
  * <p>A single {@link HttpClient} is shared by every call (it is thread-safe and keeps connections
- * alive), and both the connection and each request have a timeout, so a slow or silent server can
- * no longer block a request thread forever as it could in Stage 1.
+ * alive). Each download has one deadline that covers the whole exchange: connecting, receiving the
+ * headers <em>and</em> receiving the complete body. {@link HttpRequest.Builder#timeout} alone is not
+ * enough, because on Java 17 it stops counting once the response headers arrive, so a server that
+ * sends the headers and then trickles the body could block a request thread for ever. When the
+ * deadline passes the exchange is cancelled and its connection released.
  */
 public final class GutenbergClient {
 
     /** Setting with the Gutenberg base URL (default {@value #DEFAULT_BASE_URL}). */
     public static final String BASE_URL_KEY = "GUTENBERG_BASE_URL";
-    /** Setting with the per-request timeout in seconds (default {@value #DEFAULT_TIMEOUT_SECONDS}). */
+    /** Setting with the deadline of a whole download, in seconds (default {@value #DEFAULT_TIMEOUT_SECONDS}). */
     public static final String TIMEOUT_KEY = "GUTENBERG_TIMEOUT_SECONDS";
 
     private static final String DEFAULT_BASE_URL = "https://www.gutenberg.org";
@@ -60,19 +66,7 @@ public final class GutenbergClient {
      */
     public String fetch(int bookId) throws DownloadException {
         HttpRequest request = HttpRequest.newBuilder(urlOf(bookId)).timeout(timeout).GET().build();
-        HttpResponse<String> response;
-        try {
-            response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        } catch (HttpTimeoutException e) {
-            throw new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR,
-                    "Gutenberg did not answer within " + timeout.toSeconds() + " s", e);
-        } catch (IOException e) {
-            throw new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR,
-                    "cannot reach Gutenberg: " + e.getMessage(), e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR, "download interrupted", e);
-        }
+        HttpResponse<String> response = exchange(bookId, request);
         if (response.statusCode() == 404) {
             throw new DownloadException(bookId, DownloadException.Reason.NOT_FOUND,
                     "not found on Gutenberg (" + request.uri() + ")");
@@ -82,5 +76,36 @@ public final class GutenbergClient {
                     "Gutenberg answered HTTP " + response.statusCode());
         }
         return response.body();
+    }
+
+    /**
+     * Sends {@code request} and waits for the complete response, body included, for at most
+     * {@link #timeout}; on expiry the exchange is cancelled.
+     */
+    private HttpResponse<String> exchange(int bookId, HttpRequest request) throws DownloadException {
+        CompletableFuture<HttpResponse<String>> pending =
+                http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        try {
+            return pending.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            pending.cancel(true);
+            throw timedOut(bookId, e);
+        } catch (InterruptedException e) {
+            pending.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR, "download interrupted", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof HttpTimeoutException) {
+                throw timedOut(bookId, cause);
+            }
+            throw new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR,
+                    "cannot reach Gutenberg: " + cause.getMessage(), cause);
+        }
+    }
+
+    private DownloadException timedOut(int bookId, Throwable cause) {
+        return new DownloadException(bookId, DownloadException.Reason.UPSTREAM_ERROR,
+                "Gutenberg did not deliver the book within " + timeout.toMillis() + " ms", cause);
     }
 }
