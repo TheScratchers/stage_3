@@ -14,8 +14,9 @@ two deployment designs compared under load and under node failures.
 | `broker` | ActiveMQ broker carrying the `BookDownloaded` and `BookIndexed` events | 61616 |
 
 The shared rules (data ownership, SQLite schema, events, tokenizer, corpus) are in
-[`documents/contracts.md`](documents/contracts.md), and every HTTP endpoint is specified in
-[`documents/openapi.yaml`](documents/openapi.yaml) (OpenAPI 3.0).
+[`documents/contracts.md`](documents/contracts.md), the cluster rules (roles, settings, readiness,
+discovery, tracing, run ids) in [`documents/cluster.md`](documents/cluster.md), and every HTTP
+endpoint is specified in [`documents/openapi.yaml`](documents/openapi.yaml) (OpenAPI 3.0).
 
 ## Repository layout
 
@@ -36,7 +37,7 @@ stage_3/
 │   └── monitor/                  # health and resource monitoring of the cluster
 ├── benchmarks/                   # load-client/ (HTTP load generator), integration/ (experiments)
 ├── samples/                      # fixed corpus: books.txt, words.txt and the 20 books split in books/
-└── documents/                    # contracts.md and openapi.yaml
+└── documents/                    # contracts.md, cluster.md and openapi.yaml
 ```
 
 ### Architecture of each service
