@@ -62,7 +62,7 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `ADVERTISE_HOST` | first non-loopback IPv4 | all | Address registered in Consul and used by other nodes |
 | `CONSUL_URL` | `http://localhost:8500` | all | Local Consul agent |
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
-| `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)` in the cluster | all | Both brokers, so a client moves to the other one when one fails |
+| `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false` in the cluster | all | Both brokers in priority order: every client uses `n1` and moves to `n2` only when `n1` fails (section 7.5) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:5701` list of cluster members (TCP-IP join, no multicast) |
 | `HAZELCAST_BACKUP_COUNT` | `1` | indexer, search (B) | Synchronous backups of every partition |
@@ -111,7 +111,7 @@ Every role exposes both endpoints; they answer different questions.
 | crawler | datalake directory writable, ingestion log reachable, broker connection open |
 | indexer | index store reachable (A: datamart open; B: member of the Hazelcast cluster), consumer connected to the broker |
 | search (A) | local index present and its version ≥ the version it must serve (section 9, Open — owner: M1) |
-| search (B) | member of the Hazelcast cluster with every partition owned and no migration in progress |
+| search (B) | **Open — owner: M4**, together with the choice of Hazelcast member or client for search. A partition migration alone must not make every search instance unready, because reads are still served from the backups |
 
 ### 6.3 Internal endpoints added in Stage 3
 
@@ -119,6 +119,9 @@ Every role exposes both endpoints; they answer different questions.
 |---|---|---|---|
 | `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body` | crawler | P2 | Read a stored document from the node that holds a replica |
 | further routes | — | the task that needs them | Added to `openapi.yaml` in the same pull request |
+
+`GET /ready` and the new `/health` fields are added to `openapi.yaml` by the pull request that
+implements them.
 
 ## 7. Coordination
 
@@ -142,6 +145,8 @@ Decided constraints (from `contracts.md`): competing consumers on `books.downloa
 acknowledged only after the update is committed; re-indexing is idempotent; redelivery handles
 retries and `ActiveMQ.DLQ` receives a message after 5 redeliveries. M1 documents which updates each
 indexer owns and when an update counts as published in each design.
+`books.indexed` is a non-durable topic, so a Design A copy that was down misses its events; M1
+also documents how such a copy catches up (for example by index version) before it reports ready.
 
 ### 7.4 Events
 
@@ -153,6 +158,23 @@ additive.
 |---|---|
 | `BookDownloaded` | `task_id`, `worker_id`, `locations` (where the document can be read, defined by P2) |
 | `BookIndexed` | `task_id`, `worker_id`, `index_version` (defined by M1) |
+
+### 7.5 Brokers — details owner: P3
+
+Decided constraints:
+
+- The two brokers are independent (no network of brokers, no shared store). `randomize=false` is
+  therefore mandatory: with the ActiveMQ default (`randomize=true`) each client would pick a broker
+  at random, and a producer on `n1` would never reach a consumer on `n2`.
+- Messages persisted on a broker that fails wait on that broker until it returns; they are not
+  lost, but they are not delivered meanwhile.
+- Publishers that run inside an HTTP request (`BookDownloaded` from the crawler, `BookIndexed`
+  from the indexer endpoints) must never block that request: when `BROKER_URL` uses `failover:`
+  they add `timeout=3000` to it, so a send fails after 3 s instead of waiting for a broker.
+  Consumers and subscribers keep waiting and reconnecting in the background.
+
+P3 documents the behaviour when `n1` returns (clients going back to it or staying on `n2`) and how
+messages left on the other broker are drained.
 
 ## 8. Discovery and routing
 
@@ -168,8 +190,10 @@ additive.
   passes; a failed one leaves it when its check fails.
 - Target propagation time (check result → Nginx upstream): under 5 s. A6 measures the real value
   for an instance joining, one leaving and a recovered one returning.
-- Every service keeps working without Consul (as in Stage 2) and retries the registration in the
-  background, so a Consul restart does not stop the workers.
+- Every service keeps working without Consul (as in Stage 2). A background task checks every
+  10 s that its instance is still registered in the local agent and registers it again when it is
+  not, so an instance deregistered after a Consul restart or after more than 1 min of network
+  isolation returns to the pool on its own once it is ready.
 
 ## 9. Index designs
 
@@ -207,8 +231,8 @@ the fault tests and is reported, never hidden:
   unavailable even if every search instance is ready.
 - **Consul servers**: three servers tolerate the loss of one; with two lost, the routing pool stops
   changing until quorum returns, but Nginx keeps its last upstream.
-- **ActiveMQ**: two brokers with client failover; messages persisted on a broker that is down wait
-  until it returns.
+- **ActiveMQ**: two independent brokers with client failover in priority order; messages
+  persisted on a broker that is down wait until it returns (section 7.5).
 
 ## 12. Experiments
 
