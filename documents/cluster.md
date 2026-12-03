@@ -175,15 +175,22 @@ Decided constraints:
 - Publishers that run inside an HTTP request (`BookDownloaded` from the crawler, `BookIndexed`
   from the indexer endpoints) must never block that request: when `BROKER_URL` uses `failover:`
   they add `timeout=3000` to it, so a send fails after 3 s instead of waiting for a broker.
-  Consumers and subscribers keep waiting and reconnecting in the background.
+  Consumers and subscribers keep waiting and reconnecting in the background. **Not implemented
+  yet:** today both publishers (`ActiveMqBookDownloadedPublisher`, `BookIndexedPublisher`) use
+  `BROKER_URL` as given, so with the cluster value and both brokers down a request would block.
+  P3 implements this rule, with a test, in the pull request that introduces the failover URL.
 - When that send fails, the work already done is kept and the HTTP answer is the one of
   `contracts.md` and `openapi.yaml`:
   - crawler (`POST /ingest/{book_id}`): the book stays stored and recorded as available, and the
     request answers `503 UNAVAILABLE`; repeating the request does not download the book again but
-    publishes its `BookDownloaded` again, so the client retries until it gets `200`;
-  - indexer endpoints: the book stays indexed, the lost `BookIndexed` is logged and the request
-    answers `2xx`, because the event only refreshes the search filter cache. If M1/M2 make Design A
-    publication depend on `BookIndexed`, they change this rule in their pull request.
+    publishes its `BookDownloaded` again. The caller is responsible for retrying until it gets
+    `200`: the distributed crawl work queue (P1) treats a `503` as a failed attempt and retries
+    it, and the `load-corpus` scripts retry with a delay (A2; today they do not);
+  - indexer endpoints: today the book stays indexed, the lost `BookIndexed` is logged and the
+    request answers `2xx`, because the event only refreshes the search filter cache. This rule is
+    **provisional**: in Design A, `BookIndexed` will carry `index_version` and publish the changes
+    to the local copies, so losing it is not acceptable; M1 replaces this rule in its pull
+    request.
 
 P3 documents how the messages left on `n2` when the clients return to `n1` are drained, and
 measures the failover and failback times.
