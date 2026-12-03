@@ -1,7 +1,8 @@
-# Shared contracts – Stage 2
+# Shared contracts
 
 This document is the boundary between the three services. Any change to it must be agreed by the
-whole team in a dedicated pull request, because it affects every service.
+whole team in a dedicated pull request, because it affects every service. It describes one
+deployment of the services; [`cluster.md`](cluster.md) extends it to the Stage 3 cluster.
 
 ## 1. Configuration
 
