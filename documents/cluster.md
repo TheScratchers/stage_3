@@ -62,7 +62,7 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `ADVERTISE_HOST` | first non-loopback IPv4 | all | Address registered in Consul and used by other nodes |
 | `CONSUL_URL` | `http://localhost:8500` | all | Local Consul agent |
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
-| `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false` in the cluster | all | Both brokers in priority order: every client uses `n1` and moves to `n2` only when `n1` fails (section 7.5) |
+| `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:5701` list of cluster members (TCP-IP join, no multicast) |
 | `HAZELCAST_BACKUP_COUNT` | `1` | indexer, search (B) | Synchronous backups of every partition |
@@ -163,18 +163,30 @@ additive.
 
 Decided constraints:
 
-- The two brokers are independent (no network of brokers, no shared store). `randomize=false` is
-  therefore mandatory: with the ActiveMQ default (`randomize=true`) each client would pick a broker
-  at random, and a producer on `n1` would never reach a consumer on `n2`.
+- The two brokers are independent (no network of brokers, no shared store), so every producer
+  and consumer must be on the same broker at all times:
+  - `randomize=false` is mandatory: with the ActiveMQ default (`randomize=true`) each client would
+    pick a broker at random, and a producer on `n1` would never reach a consumer on `n2`;
+  - `priorityBackup=true` is mandatory: without it, the clients that moved to `n2` would stay
+    there when `n1` returns while the clients that start or reconnect later would go to `n1`,
+    splitting producers and consumers again.
 - Messages persisted on a broker that fails wait on that broker until it returns; they are not
   lost, but they are not delivered meanwhile.
 - Publishers that run inside an HTTP request (`BookDownloaded` from the crawler, `BookIndexed`
   from the indexer endpoints) must never block that request: when `BROKER_URL` uses `failover:`
   they add `timeout=3000` to it, so a send fails after 3 s instead of waiting for a broker.
   Consumers and subscribers keep waiting and reconnecting in the background.
+- When that send fails, the work already done is kept and the HTTP answer is the one of
+  `contracts.md` and `openapi.yaml`:
+  - crawler (`POST /ingest/{book_id}`): the book stays stored and recorded as available, and the
+    request answers `503 UNAVAILABLE`; repeating the request does not download the book again but
+    publishes its `BookDownloaded` again, so the client retries until it gets `200`;
+  - indexer endpoints: the book stays indexed, the lost `BookIndexed` is logged and the request
+    answers `2xx`, because the event only refreshes the search filter cache. If M1/M2 make Design A
+    publication depend on `BookIndexed`, they change this rule in their pull request.
 
-P3 documents the behaviour when `n1` returns (clients going back to it or staying on `n2`) and how
-messages left on the other broker are drained.
+P3 documents how the messages left on `n2` when the clients return to `n1` are drained, and
+measures the failover and failback times.
 
 ## 8. Discovery and routing
 
