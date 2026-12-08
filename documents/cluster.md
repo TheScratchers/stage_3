@@ -280,11 +280,16 @@ also every second. A copy that was down, or that missed an event, catches up in 
    latest change of each book is kept.
 
 Search copies serve both routes too, for every origin they hold, so a new copy can be completed
-while an origin is down.
+while an origin is down. They keep no history per origin: for each book, a copy stores only the
+winning change (or its tombstone) with its origin, version and `indexed_at`. A change that lost a
+conflict is therefore not returned, but `up_to` still covers it; the puller gets the winning change
+when it pulls the other origin.
 
 **Conflicts.** When two origins have changed the same book, the change with the later `indexed_at`
 wins (ties: the greater `index_origin`), so all copies converge whatever order they pull in. A losing
-change is skipped but still advances the version. Node clocks must be synchronised (NTP).
+change is skipped but still advances the version. Two upserts of the same document have the
+same content, so the clocks only matter between an upsert and a removal. Removals come from
+`POST /index/rebuild`, so node clocks must be synchronised (NTP) before it is used in the cluster.
 
 **Readiness.** Requiring the newest version at all times would remove every copy from the pool
 whenever a book is indexed. Instead:
@@ -298,6 +303,9 @@ whenever a book is indexed. Instead:
 Versions that only an unreachable peer holds are not required, so losing a node does not make the
 survivors unready.
 
+M2 exposes the state of the pull inside search, and `/ready` (A4) uses it: whether the starting
+catch-up has finished and, for each origin, the version applied and the current lag.
+
 **Guarantees and limits.**
 
 - Copies may differ for a short time: two consecutive queries routed to different copies can see
@@ -305,6 +313,9 @@ survivors unready.
   every ready copy has applied the change.
 - A change that no copy has pulled yet exists only on its origin. If that node stops, the change is
   delayed until it returns; if its disk is lost, the book must be indexed again from the datalake.
+- If a peer stops after serving a page that skips a losing change and before serving the winning one,
+  that book is delayed until another peer serves the winning change. If no peer still holds it, the
+  book must be indexed again.
 - Each copy costs a complete index on disk, plus the indexer's own database. M5 reports both.
 
 ### 9.2 Design B — distributed index
@@ -315,7 +326,7 @@ survivors unready.
 |---|---|---|
 | `books` | `book_id` | metadata, `indexed_at` and current **generation** |
 | `postings` | term | for each `book_id`, its frequency in each stored generation |
-| `book_terms` | `book_id` | terms of the book, needed to remove its postings |
+| `book_terms` | `book_id` | every term that may hold postings of the book, needed to remove them |
 
 A query reads one `postings` entry per term from the members that own them. A backup only protects
 against the loss of a computer if it is on another one, so when a node runs more than one member, M4
@@ -324,16 +335,25 @@ must configure host-aware partition groups and give each member its own port.
 **Visibility.** Writes to several keys are not atomic, so each time a book is indexed it gets a new,
 unique generation:
 
-1. write `book_terms` and the postings of the new generation, next to the current ones;
+1. add the new terms to `book_terms`, keeping those already there, and then write the postings of the
+   new generation next to the current ones;
 2. put the `books` entry with the new generation: **this is the commit**, and the update is visible
    from here on;
-3. remove the postings of the previous generation.
+3. remove the postings of every other generation, and then leave only the new terms in `book_terms`.
 
-Only one indexer writes a given book at a time. A reader reads the postings first and `books` next,
-and ignores postings that are not of the current generation; if it finds only an older generation
+A reader reads the postings first and `books` next, and ignores postings that are not of the current generation; if it finds only an older generation
 for a book, it reads the postings again. It therefore sees each book in its previous or in its new
 version. If an indexer dies before step 2, nothing becomes visible and the message is redelivered; the
 next indexing of the book removes what was left.
+
+**Concurrent writes.**
+
+- *Different books, same term:* indexers share the `postings` entries, so a plain get and put would
+  lose updates. Every change to `postings`, including removals, uses an `EntryProcessor`, which is
+  atomic per key.
+- *Same book:* a `BookDownloaded` can be published twice (section 7.5) and reach two indexers. An
+  indexer holds the Hazelcast lock of the `book_id` in `books` during the three steps, and also while
+  it removes a book. Reads do not wait for the lock, and Hazelcast releases it if its holder dies.
 
 **Guarantees and limits.**
 
@@ -341,6 +361,8 @@ next indexing of the book removes what was left.
   the backups are restored, can lose partitions; stopping every member loses the whole index.
 - Lost data is restored with `POST /index/rebuild`, which needs the documents to be readable from
   that indexer (P2, M3).
+- Stop words are indexed, so the `postings` entries of common terms (`the`, `and`) grow with the
+  number of books and every update of those terms goes to the member that owns them. M6 measures this.
 - Member or client for search, and its readiness, stay open in section 6.2 (M4).
 
 ## 10. Tracing
