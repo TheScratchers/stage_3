@@ -19,7 +19,7 @@ foreach ($module in "broker", "crawler-service", "indexer-service", "search-engi
     }
 }
 
-foreach ($image in "worker", "crawler", "indexer", "search", "broker") {
+foreach ($image in "worker", "crawler", "indexer", "search", "broker", "gateway") {
     Write-Host "Building thescratchers/${image}:$tag"
     # docker reports progress on stderr: only its exit code tells whether it failed.
     $ErrorActionPreference = "Continue"

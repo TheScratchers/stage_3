@@ -9,6 +9,7 @@
 #            JVM per role listed in WORKER_ROLES
 #   crawler, indexer, search, broker
 #            one service per image, for running a role on its own or the broker
+#   gateway  Nginx + consul-template: the public /api routes to the ready search instances
 
 FROM eclipse-temurin:21-jre AS base
 ENV DATA_DIR=/data \
@@ -49,3 +50,17 @@ RUN chmod +x /app/worker-entrypoint.sh
 ENV WORKER_ROLES=crawler,indexer,search
 EXPOSE 7001 7002 7003 5701
 ENTRYPOINT ["/app/worker-entrypoint.sh"]
+
+# Gateway (documents/cluster.md, section 8): Nginx whose upstream consul-template renders from the
+# passing search instances in Consul. Needs no jar.
+FROM hashicorp/consul-template:0.39.1 AS consul-template
+
+FROM nginx:1.27-alpine AS gateway
+COPY --from=consul-template /bin/consul-template /usr/local/bin/consul-template
+COPY devops/builds/gateway/nginx.conf.ctmpl /etc/nginx/gateway.conf.ctmpl
+COPY devops/builds/gateway/gateway-entrypoint.sh /gateway-entrypoint.sh
+RUN chmod +x /gateway-entrypoint.sh
+ENV CONSUL_HTTP_ADDR=localhost:8500 \
+    DESIGN_TAG=design-a
+EXPOSE 80
+ENTRYPOINT ["/gateway-entrypoint.sh"]

@@ -5,7 +5,7 @@
 #   ./devops/deployment/node-down.sh <design> <node> [worker]
 #   REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1     # also delete its datalake, index and broker store
 #
-# Stops the worker (and the broker started with it) gracefully. The data is kept in Docker volumes
+# Stops the worker (and the infrastructure started with it) gracefully. The data is kept in Docker volumes
 # and reused by the next node-up of the same worker unless REMOVE_DATA=1.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -21,5 +21,5 @@ export NODE_NAME="$node" WORKER_ID="$node-w$worker"
 
 flags=()
 [ "${REMOVE_DATA:-0}" = "1" ] && flags=(--volumes)
-docker compose -f "devops/deployment/design-$design/compose.yaml" --profile broker down ${flags[@]+"${flags[@]}"}
+docker compose -f "devops/deployment/design-$design/compose.yaml" --profile consul --profile broker --profile gateway down ${flags[@]+"${flags[@]}"}
 echo "Stopped $WORKER_ID"

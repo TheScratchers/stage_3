@@ -17,7 +17,7 @@ for module in broker crawler-service indexer-service search-engine-service; do
     [ -f "services/$module/target/$module.jar" ] || { echo "Missing services/$module/target/$module.jar: run mvn clean verify first." >&2; exit 1; }
 done
 
-for image in worker crawler indexer search broker; do
+for image in worker crawler indexer search broker gateway; do
     echo "Building thescratchers/$image:$IMAGE_TAG"
     docker build --quiet -f devops/builds/Dockerfile --target "$image" \
         -t "thescratchers/$image:$IMAGE_TAG" -t "thescratchers/$image:latest" .

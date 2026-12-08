@@ -7,6 +7,18 @@
 name: ts-b-${WORKER_ID:?run devops/deployment/node-up}
 
 services:
+  consul:
+    extends:
+      file: ../design-a/compose.yaml
+      service: consul
+
+  gateway:
+    extends:
+      file: ../design-a/compose.yaml
+      service: gateway
+    environment:
+      DESIGN_TAG: design-b
+
   broker:
     extends:
       file: ../design-a/compose.yaml
@@ -26,5 +38,6 @@ services:
       - "${HAZELCAST_PORT:-5701}:${HAZELCAST_PORT:-5701}"
 
 volumes:
+  consul-data:
   broker-data:
   worker-data:

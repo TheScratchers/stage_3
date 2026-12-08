@@ -2,8 +2,8 @@
 #
 # Usage, from the repository root, after .\devops\builds\build-images.ps1:
 #   .\devops\deployment\node-up.ps1 <design> <node> [worker]
-#   .\devops\deployment\node-up.ps1 a n1           # worker n1-w1 (and the n1 broker), Design A
-#   .\devops\deployment\node-up.ps1 b n2           # worker n2-w1 (and the n2 broker), Design B
+#   .\devops\deployment\node-up.ps1 a n1           # worker n1-w1 and the infrastructure of n1, Design A
+#   .\devops\deployment\node-up.ps1 b n2           # worker n2-w1 and the infrastructure of n2, Design B
 #   .\devops\deployment\node-up.ps1 a n1 2         # process scaling: worker n1-w2, ports +10
 #   $env:WORKER_ROLES = "search"; .\devops\deployment\node-up.ps1 a n3
 #
@@ -12,7 +12,9 @@
 #   INDEXER_WORKERS  consumer threads of the indexer  (default 2)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
-# Worker w<n> uses the role ports 7001/7002/7003 shifted by 10*(n-1); only w1 starts the broker.
+# Worker w1 also starts the infrastructure of its node: the Consul agent (a server on the nodes of
+# CONSUL_SERVER_NODES), the broker on the nodes of BROKER_NODES and the gateway on GATEWAY_NODE.
+# Worker w<n> uses the role ports 7001/7002/7003 shifted by 10*(n-1).
 # Waits until every role of the worker answers /health.
 
 param(
@@ -34,16 +36,43 @@ if (-not $nodeHost) { throw "$($Node.ToUpper())_HOST is not set in devops\deploy
 
 $env:NODE_NAME = $Node
 $env:WORKER_ID = "$Node-w$Worker"
-# Other nodes reach this worker at its node address; on a single computer there is no such address.
-$env:ADVERTISE_HOST = if ($nodeHost -eq "host-gateway") { "" } else { $nodeHost }
+# Other nodes reach this worker at its node address. On a single computer, Consul and the gateway
+# reach it through the IPv4 gateway of Docker's bridge network, where the ports are published
+# (host.docker.internal would also resolve to an IPv6 address that Nginx tries first).
+if ($nodeHost -eq "host-gateway") {
+    $bridge = (docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}' 2>$null)
+    $env:ADVERTISE_HOST = if ($LASTEXITCODE -eq 0 -and $bridge) { "$bridge".Trim() } else { "host.docker.internal" }
+} else {
+    $env:ADVERTISE_HOST = $nodeHost
+}
 $shift = 10 * ($Worker - 1)
 $env:CRAWLER_PORT = 7001 + $shift
 $env:INDEXER_PORT = 7002 + $shift
 $env:SEARCH_PORT = 7003 + $shift
 $env:HAZELCAST_PORT = 5701 + $Worker - 1
 
+function Test-InList($item, $list) { return (" " + $list + " ").Contains(" $item ") }
+
 $profileArgs = @()
-if ($Worker -eq 1 -and (" " + $cluster["BROKER_NODES"] + " ").Contains(" $Node ")) { $profileArgs = @("--profile", "broker") }
+if ($Worker -eq 1) {
+    $profileArgs += @("--profile", "consul")
+    if (Test-InList $Node $cluster["BROKER_NODES"]) { $profileArgs += @("--profile", "broker") }
+    if ($Node -eq $cluster["GATEWAY_NODE"]) { $profileArgs += @("--profile", "gateway") }
+}
+
+# Consul agent: on one computer a single server; in the lab a server on CONSUL_SERVER_NODES (or a
+# client) that advertises the node address and joins the other servers.
+if ($nodeHost -eq "host-gateway") {
+    $env:CONSUL_ARGS = "-server -bootstrap-expect=1"
+} else {
+    $servers = @($cluster["CONSUL_SERVER_NODES"] -split '\s+' | Where-Object { $_ })
+    $consulArgs = "-advertise=$nodeHost"
+    foreach ($server in $servers) {
+        if ($server -ne $Node) { $consulArgs += " -retry-join=" + $cluster["$($server.ToUpper())_HOST"] }
+    }
+    if ($servers -contains $Node) { $consulArgs = "-server -bootstrap-expect=$($servers.Count) $consulArgs" }
+    $env:CONSUL_ARGS = $consulArgs
+}
 
 $roles = if ($env:WORKER_ROLES) { $env:WORKER_ROLES } else { "crawler,indexer,search" }
 Write-Host "Starting $($env:WORKER_ID) (Design $($Design.ToUpper()), roles $roles)"
@@ -66,5 +95,9 @@ foreach ($url in $urls) {
         Start-Sleep -Milliseconds 500
     }
     Write-Host "  up: $url"
+}
+if ($Worker -eq 1 -and $Node -eq $cluster["GATEWAY_NODE"]) {
+    $gatewayPort = if ($env:GATEWAY_PORT) { $env:GATEWAY_PORT } else { 80 }
+    Write-Host "Gateway: http://localhost:$gatewayPort/api/search?q=...   Consul UI: http://localhost:8500/ui"
 }
 Write-Host "Logs: docker logs -f ts-$Design-$($env:WORKER_ID)-worker-1   Stop: .\devops\deployment\node-down.ps1 $Design $Node $Worker"

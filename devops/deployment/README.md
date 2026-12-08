@@ -15,23 +15,26 @@ Two ways of running the system:
 3. On each node, start its worker with the design to run:
 
    ```bash
-   ./devops/deployment/node-up.sh a n1      # n1: worker n1-w1 and the primary broker
-   ./devops/deployment/node-up.sh a n2      # n2: worker n2-w1 and the failover broker
-   ./devops/deployment/node-up.sh a n3      # n3: worker n3-w1
+   ./devops/deployment/node-up.sh a n1      # n1: worker n1-w1, Consul server, primary broker, gateway
+   ./devops/deployment/node-up.sh a n2      # n2: worker n2-w1, Consul server, failover broker
+   ./devops/deployment/node-up.sh a n3      # n3: worker n3-w1, Consul server
    ```
 
    On Windows: `.\devops\deployment\node-up.ps1 a n1`. Use `b` instead of `a` for Design B.
 4. Load the corpus through any crawler, for example
    `CRAWLER_URL=http://<n2 address>:7001 ./devops/deployment/load-corpus.sh`. A `503` (broker
    unavailable) is retried (`INGEST_RETRIES`, default 10, every `INGEST_RETRY_DELAY` = 3 s).
-5. Stop a worker with `./devops/deployment/node-down.sh a n1`. Its data stays in Docker volumes for
+5. Search through the gateway on n1, which only forwards to ready search instances:
+   `curl "http://<n1 address>/api/search?q=whale"`. The `X-Upstream-Addr` response header tells
+   which instance answered. The Consul UI is on `http://<any node>:8500/ui`.
+6. Stop a worker with `./devops/deployment/node-down.sh a n1`. Its data stays in Docker volumes for
    the next start; `REMOVE_DATA=1` (PowerShell: `-RemoveData`) deletes it.
 
 | File | Purpose |
 |---|---|
-| [`design-a/compose.yaml`](design-a/compose.yaml) | Worker with `INDEX_BACKEND=sqlite`, and the broker on the nodes of `BROKER_NODES` |
-| [`design-b/compose.yaml`](design-b/compose.yaml) | The same with `INDEX_BACKEND=hazelcast`, the `HAZELCAST_*` settings and port `5701` |
-| [`cluster.env`](cluster.env) | Node addresses (`N1_HOST`, …) and `BROKER_NODES` |
+| [`design-a/compose.yaml`](design-a/compose.yaml) | Worker with `INDEX_BACKEND=sqlite`, and the infrastructure of the node in profiles: `consul`, `broker`, `gateway` |
+| [`design-b/compose.yaml`](design-b/compose.yaml) | The same with `INDEX_BACKEND=hazelcast`, the `HAZELCAST_*` settings, port `5701` and a gateway for `design-b` instances |
+| [`cluster.env`](cluster.env) | Node addresses (`N1_HOST`, …), `BROKER_NODES`, `CONSUL_SERVER_NODES` and `GATEWAY_NODE` |
 | `node-up`, `node-down` (`.sh`, `.ps1`) | Start and stop one worker of one node |
 
 How it works:
@@ -40,16 +43,30 @@ How it works:
   `cluster.env` inside the containers, so the cluster `BROKER_URL` of the contract
   (`failover:(tcp://n1:61616,tcp://n2:61616)?…`) is used unchanged. `ADVERTISE_HOST` is the node's
   own address.
+- Worker 1 of each node also starts the node's **Consul agent**: a server on `CONSUL_SERVER_NODES`
+  (`-bootstrap-expect=3`, joining the other servers), a client elsewhere. Every role registers in
+  that agent (`<role>-<WORKER_ID>`, tag `design-a`/`design-b`, check `GET /ready` every 2 s) and
+  registers again on its own after a Consul restart; it keeps working while Consul is down.
+- The **gateway** (Nginx + consul-template) runs on `GATEWAY_NODE`. Its upstream holds only the
+  passing `search` instances of its design and is reloaded when that set changes; an instance that
+  fails mid-request is skipped and the request goes to another one. Only `GET /api/search`,
+  `/api/search/filters` and `/api/books/{book_id}` are public; without ready instances it answers
+  `503`.
 - Each worker and design is a separate Compose project (`ts-a-n1-w1`, `ts-b-n1-w1`, …) with its own
   volumes, so switching design never reuses the other design's data.
 - The roles of a worker are chosen with `WORKER_ROLES`, for example
   `WORKER_ROLES=search ./devops/deployment/node-up.sh a n3`.
 - **Process scaling**: `./devops/deployment/node-up.sh a n1 2` starts worker `n1-w2` on the same node
   with the role ports shifted by 10 (7011, 7012, 7013) and Hazelcast on 5702; only worker 1 starts the
-  broker.
-- On a single computer leave `cluster.env` as it is (`host-gateway`) and run only `n1`.
+  infrastructure.
+- On a single computer leave `cluster.env` as it is (`host-gateway`) and run only `n1`: Consul runs
+  as a single server and instances advertise the IPv4 gateway of Docker's bridge network.
+
+Measured on one computer (Docker Desktop, Design A): a search instance that becomes ready enters the
+gateway in about 0.7 s, and a crashed one leaves it in about 1.6 s with no failed request, since the
+gateway retries on the other instance. A6 measures these times on the lab cluster.
 
 Until P2 (datalake replication) is merged, an indexer can only read documents stored by the crawler
 of its own worker: on several nodes, a `BookDownloaded` taken by another worker's indexer fails, is
-redelivered and can end in `ActiveMQ.DLQ`.
-Consul, Nginx and the `/ready` checks are added to these files by A3.
+redelivered and can end in `ActiveMQ.DLQ`. The readiness of a Design A search instance is "local
+index present"; the version condition is added by A4, and Design B's by M4.

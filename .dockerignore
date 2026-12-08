@@ -2,3 +2,4 @@
 **
 !services/*/target/*.jar
 !devops/builds/worker-entrypoint.sh
+!devops/builds/gateway/
