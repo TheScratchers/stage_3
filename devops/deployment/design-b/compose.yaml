@@ -1,0 +1,30 @@
+# Design B on one node: the Design A deployment with the Hazelcast index backend
+# (documents/cluster.md, sections 4, 5 and 9.2).
+#
+# Started by devops/deployment/node-up.sh (or .ps1) with design b; see devops/deployment/README.md.
+# The Hazelcast adapters themselves come with M4: until then INDEX_BACKEND=hazelcast has no effect.
+
+name: ts-b-${WORKER_ID:?run devops/deployment/node-up}
+
+services:
+  broker:
+    extends:
+      file: ../design-a/compose.yaml
+      service: broker
+
+  worker:
+    extends:
+      file: ../design-a/compose.yaml
+      service: worker
+    environment:
+      INDEX_BACKEND: hazelcast
+      HAZELCAST_MEMBERS: ${HAZELCAST_MEMBERS:-n1:5701,n2:5701,n3:5701}
+      HAZELCAST_BACKUP_COUNT: ${HAZELCAST_BACKUP_COUNT:-1}
+      HAZELCAST_CLUSTER_NAME: ${HAZELCAST_CLUSTER_NAME:-thescratchers}
+      HAZELCAST_PORT: ${HAZELCAST_PORT:-5701}
+    ports:
+      - "${HAZELCAST_PORT:-5701}:${HAZELCAST_PORT:-5701}"
+
+volumes:
+  broker-data:
+  worker-data:

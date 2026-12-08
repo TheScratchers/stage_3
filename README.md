@@ -30,10 +30,10 @@ stage_3/
 │   ├── indexer-service/
 │   └── search-engine-service/
 ├── devops/
-│   ├── builds/                   # container images of the services
+│   ├── builds/                   # Dockerfile, worker entrypoint and image build scripts
 │   ├── integration-test/         # data-driven HTTP checks of the APIs and end-to-end pipeline
 │   ├── delivery/                 # versioned distributable artifacts
-│   ├── deployment/               # scripts that start, load and stop the system
+│   ├── deployment/               # start, load and stop the system: plain JVMs or one Docker worker per node
 │   └── monitor/                  # health and resource monitoring of the cluster
 ├── benchmarks/                   # load-client/ (HTTP load generator), integration/ (experiments)
 ├── samples/                      # fixed corpus: books.txt, words.txt and the 20 books split in books/
@@ -68,6 +68,7 @@ technology-neutral exceptions (`StorageException`, `EventPublicationException`).
 
 - JDK 17 or newer (the code targets Java 17)
 - Maven 3.9 or newer
+- Docker with Compose v2, only for the cluster deployment
 
 ## Build and test
 
@@ -105,6 +106,22 @@ and its PID to `DATA_DIR/run/<name>.pid`. Replicas and threads are set with envi
 
 For example, `SEARCH_REPLICAS=2 INDEXER_REPLICAS=2 ./devops/deployment/start-all.sh`
 (PowerShell: `$env:SEARCH_REPLICAS=2; $env:INDEXER_REPLICAS=2; .\devops\deployment\start-all.ps1`).
+
+## Run the cluster in Docker
+
+After `mvn clean verify`, build the images and start one worker per node (Design `a` or `b`):
+
+```bash
+./devops/builds/build-images.sh          # .\devopsuildsuild-images.ps1
+./devops/deployment/node-up.sh a n1      # .\devops\deployment
+ode-up.ps1 a n1   worker n1-w1 and the primary broker
+./devops/deployment/load-corpus.sh       # 503 (broker unavailable) is retried
+./devops/deployment/node-down.sh a n1    # REMOVE_DATA=1 also deletes the worker's volumes
+```
+
+Node addresses go in `devops/deployment/cluster.env`; with its defaults only `n1` runs, on this
+computer. Roles, process scaling and the multi-node steps are described in
+[`devops/deployment/README.md`](devops/deployment/README.md).
 
 Search API examples (full contract in [`documents/openapi.yaml`](documents/openapi.yaml)):
 
