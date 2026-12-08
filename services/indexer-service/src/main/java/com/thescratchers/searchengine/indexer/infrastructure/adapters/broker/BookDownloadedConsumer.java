@@ -12,7 +12,9 @@ import jakarta.jms.MessageConsumer;
 import jakarta.jms.MessageProducer;
 import jakarta.jms.Session;
 import jakarta.jms.TextMessage;
+import org.apache.activemq.ActiveMQConnection;
 import org.apache.activemq.ActiveMQConnectionFactory;
+import org.apache.activemq.transport.TransportListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,6 +55,7 @@ public final class BookDownloadedConsumer implements AutoCloseable {
     private final Thread connector;
     private final List<Thread> workerThreads = new ArrayList<>();
     private volatile Connection connection;
+    private volatile boolean consuming;
     private volatile boolean closed;
 
     /**
@@ -80,19 +83,21 @@ public final class BookDownloadedConsumer implements AutoCloseable {
 
     private void connect() {
         try {
-            Connection conn = factory.createConnection();
+            ActiveMQConnection conn = (ActiveMQConnection) factory.createConnection();
             connection = conn;
             if (closed) {
                 conn.close();
                 return;
             }
-            conn.start();
+            conn.addTransportListener(new ConnectionStateListener());
+            conn.start(); // blocks until a broker is reachable (failover transport)
             for (int i = 1; i <= workers; i++) {
                 Thread worker = new Thread(() -> work(conn), "indexing-worker-" + i);
                 worker.setDaemon(true);
                 workerThreads.add(worker);
                 worker.start();
             }
+            consuming = true;
             LOG.info("Consuming queue {} with {} worker(s)", Broker.DOWNLOADED_QUEUE, workers);
         } catch (JMSException e) {
             if (!closed) {
@@ -153,10 +158,19 @@ public final class BookDownloadedConsumer implements AutoCloseable {
         }
     }
 
+    /**
+     * Whether the consumer is connected to a broker and its workers are taking messages, for the
+     * indexer's readiness ({@code GET /ready}). It turns false while the connection is interrupted.
+     */
+    public boolean isConsuming() {
+        return consuming && !closed;
+    }
+
     /** Stops the workers after their current message and closes the connection. */
     @Override
     public void close() {
         closed = true;
+        consuming = false;
         Connection conn = connection;
         if (conn == null) {
             connector.interrupt();
@@ -173,6 +187,33 @@ public final class BookDownloadedConsumer implements AutoCloseable {
             conn.close();
         } catch (JMSException e) {
             LOG.warn("Error closing the broker connection", e);
+        }
+    }
+
+    /** Tracks the failover transport, which reconnects on its own after a broker restart. */
+    private final class ConnectionStateListener implements TransportListener {
+
+        @Override
+        public void onCommand(Object command) {
+        }
+
+        @Override
+        public void onException(IOException error) {
+            consuming = false;
+        }
+
+        @Override
+        public void transportInterupted() {
+            consuming = false;
+            LOG.warn("Lost the connection to the broker; waiting for it to come back");
+        }
+
+        @Override
+        public void transportResumed() {
+            if (!closed && !workerThreads.isEmpty()) {
+                consuming = true;
+                LOG.info("Connection to the broker restored");
+            }
         }
     }
 }

@@ -26,7 +26,7 @@ info:
     | Search (front-end) | Search front-end, API checks in `integration-test/`, search benchmarks | `GET /search`, `GET /books/{book_id}`, `GET /search/filters` |
     | Ingestion (internal) | Start-up and corpus-loading scripts, administrators | `POST /ingest/{book_id}`, `GET /ingest/status/{book_id}`, `GET /ingest/list` |
     | Indexing (internal) | Administrators, recovery procedures | `POST /index/update/{book_id}`, `POST /index/rebuild`, `GET /index/status` |
-    | Operations | Start-up scripts, integration tests, benchmarks, monitoring | `GET /health` (all services) |
+    | Operations | Start-up scripts, integration tests, benchmarks, monitoring, Consul | `GET /health`, `GET /ready` (all services) |
 
     Service-to-service coordination does not use HTTP: Ingestion and Indexing exchange
     `BookDownloaded` and `BookIndexed` events through ActiveMQ, as specified in section 4 of
@@ -549,6 +549,59 @@ paths:
               example:
                 service: search-engine-service
                 status: UP
+                worker_id: n2-w1
+                node: n2
+
+  /ready:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+      - url: http://localhost:7002
+        description: Indexer Service
+      - url: http://localhost:7003
+        description: Search Service
+    get:
+      tags: [Operations]
+      operationId: getReady
+      summary: Readiness check of one service instance
+      description: |
+        Exposed by every service on its own port and polled by Consul every 2 s (timeout 1 s): only
+        `search` instances answering `200` receive traffic from the gateway (`documents/cluster.md`,
+        sections 6.2 and 8). Unlike `GET /health`, it checks what the instance needs to do its work:
+
+        | Service | Ready when |
+        |---|---|
+        | crawler | datalake directory writable, ingestion log reachable, broker connection open |
+        | indexer | datamart open, consumer connected to the broker |
+        | search (Design A) | local index present and readable |
+
+        It is never exposed by the gateway.
+      x-provider: Every service
+      x-consumers: [Consul, monitoring, chaos tests]
+      responses:
+        '200':
+          description: The instance can do its work.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+              example:
+                service: search-engine-service
+                ready: true
+                worker_id: n2-w1
+                node: n2
+        '503':
+          description: The instance is up but cannot do its work yet; `reason` says why.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+              example:
+                service: indexer-service
+                ready: false
+                worker_id: n2-w1
+                node: n2
+                reason: consumer is not connected to the broker
 
 components:
   parameters:
@@ -725,7 +778,7 @@ components:
 
     HealthResponse:
       type: object
-      required: [service, status]
+      required: [service, status, worker_id, node]
       properties:
         service:
           type: string
@@ -733,6 +786,29 @@ components:
         status:
           type: string
           enum: [UP]
+        worker_id:
+          type: string
+          description: Worker the instance runs in (`WORKER_ID`).
+        node:
+          type: string
+          description: Physical node of the worker (`NODE_NAME`).
+
+    ReadyResponse:
+      type: object
+      required: [service, ready, worker_id, node]
+      properties:
+        service:
+          type: string
+          enum: [crawler-service, indexer-service, search-engine-service]
+        ready:
+          type: boolean
+        worker_id:
+          type: string
+        node:
+          type: string
+        reason:
+          type: string
+          description: Why the instance is not ready; present only when `ready` is false.
 
     BookSummary:
       type: object

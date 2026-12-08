@@ -11,6 +11,15 @@
       }
     },
     {
+      "name": "ready",
+      "path": "/ready",
+      "status": 200,
+      "body": {
+        "service": "indexer-service",
+        "ready": true
+      }
+    },
+    {
       "name": "status: the 20 corpus books are indexed",
       "path": "/index/status",
       "status": 200,

@@ -1,8 +1,11 @@
 package com.thescratchers.searchengine.indexer;
 
-import com.google.gson.Gson;
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
+import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
+import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
+import com.thescratchers.searchengine.common.infrastructure.Readiness;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
 import com.thescratchers.searchengine.indexer.architecture.operations.IndexingService;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer;
@@ -15,8 +18,6 @@ import io.javalin.Javalin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
-
 /**
  * Entry point and composition root of the Indexer Service: the only class that knows which adapter
  * implements each port.
@@ -26,7 +27,8 @@ import java.util.Map;
  * The service writes the datamart {@code DATA_DIR/datamarts/datamart.db}, creating it on start-up,
  * consumes {@code BookDownloaded} events, publishes {@code BookIndexed} events, and reads the
  * ingestion log {@code DATA_DIR/datalake/ingestion.db} read-only to locate available books for the
- * administrative endpoints. It starts even if the broker is down and connects when it is back.
+ * administrative endpoints. It starts even if the broker is down and connects when it is back. The
+ * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
  */
 public final class IndexerApp {
 
@@ -36,8 +38,10 @@ public final class IndexerApp {
     /** File name of the ingestion log inside the datalake (owned by the Crawler Service). */
     public static final String INGESTION_DB = "ingestion.db";
 
+    /** Name of the role in Consul and in {@code WORKER_ROLES}. */
+    public static final String ROLE = "indexer";
+
     private static final Logger LOG = LoggerFactory.getLogger(IndexerApp.class);
-    private static final Gson GSON = new Gson();
 
     private IndexerApp() {
     }
@@ -53,22 +57,51 @@ public final class IndexerApp {
         BookDownloadedConsumer consumer =
                 new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2));
 
-        Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service);
+        WorkerIdentity identity = WorkerIdentity.fromConfig();
+        Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(index, consumer));
         consumer.start();
+        ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            consul.close();
             consumer.close();
             publisher.close();
             app.stop();
         }, "indexer-shutdown"));
     }
 
-    /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
+    /** Starts the HTTP server on {@code port} ({@code 0} picks a free port), always ready. */
     public static Javalin start(int port, IndexingService service) {
+        return start(port, service, WorkerIdentity.fromConfig(), Readiness.Check.alwaysReady());
+    }
+
+    /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
+    public static Javalin start(int port, IndexingService service, WorkerIdentity identity, Readiness.Check readiness) {
         Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
-        app.get("/health", ctx -> ctx.result(GSON.toJson(Map.of("service", SERVICE_NAME, "status", "UP"))));
+        app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
+        app.get("/ready", ctx -> {
+            HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());
+            ctx.status(response.status()).result(response.body());
+        });
         new IndexingController(service).register(app);
         app.start(port);
         LOG.info("{} listening on port {}", SERVICE_NAME, app.port());
         return app;
+    }
+
+    /**
+     * Readiness of the indexer in Design A (documents/cluster.md, section 6.2): the datamart answers a
+     * query and the consumer is connected to the broker.
+     */
+    public static Readiness.Check readiness(SqliteDatamartStore index, BookDownloadedConsumer consumer) {
+        return Readiness.Check.all(
+                () -> {
+                    try {
+                        index.countBooks();
+                        return Readiness.ok();
+                    } catch (StorageException e) {
+                        return Readiness.notReady("datamart is not open: " + e.getMessage());
+                    }
+                },
+                () -> consumer.isConsuming() ? Readiness.ok() : Readiness.notReady("consumer is not connected to the broker"));
     }
 }

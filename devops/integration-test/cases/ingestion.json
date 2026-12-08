@@ -11,6 +11,15 @@
       }
     },
     {
+      "name": "ready",
+      "path": "/ready",
+      "status": 200,
+      "body": {
+        "service": "crawler-service",
+        "ready": true
+      }
+    },
+    {
       "name": "list: the 20 corpus books are available",
       "path": "/ingest/list",
       "status": 200,
