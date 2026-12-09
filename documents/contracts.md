@@ -17,6 +17,7 @@ Read through `common.Config` (environment variable → JVM system property → d
 | `BROKER_URL` | `tcp://localhost:61616` | all services |
 | `INDEXER_WORKERS` | `2` | indexer-service (consumer threads per process) |
 | `CRAWLER_WORKERS` | `1` | crawler-service (crawl queue consumer threads per process) |
+| `TASK_LOG_SEARCH` | `true` | search-engine-service (`false` drops the `task=search` log line) |
 | `GUTENBERG_BASE_URL` | `https://www.gutenberg.org` | crawler-service |
 | `GUTENBERG_TIMEOUT_SECONDS` | `30` | crawler-service |
 | `DATALAKE_LAYOUT` | `time_based` | crawler-service |

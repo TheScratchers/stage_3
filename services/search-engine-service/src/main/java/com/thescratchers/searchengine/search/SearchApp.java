@@ -30,6 +30,7 @@ import org.slf4j.LoggerFactory;
  * {@code BookIndexed} events). The service starts and answers requests even if the datamart or
  * the broker are not available yet; {@code GET /ready} tells whether it can answer searches. The
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
+ * {@code TASK_LOG_SEARCH=false} turns off the {@code task=search} log line (headers stay).
  */
 public final class SearchApp {
 
@@ -84,7 +85,12 @@ public final class SearchApp {
             // Browser front-ends may be served from another origin (see documents/openapi.yaml).
             config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.anyHost()));
         });
-        RequestTracing.install(app, identity, new RequestTracing.TaskRoute(HandlerType.GET, "/search", TaskLog.SEARCH));
+        if (Config.getBoolean("TASK_LOG_SEARCH", true)) {
+            RequestTracing.install(app, identity, new RequestTracing.TaskRoute(HandlerType.GET, "/search", TaskLog.SEARCH));
+        } else {
+            // Benchmarks: keep the tracing headers, drop the one log line per search.
+            RequestTracing.install(app, identity);
+        }
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
         app.get("/ready", ctx -> {
             HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());
