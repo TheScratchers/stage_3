@@ -7,9 +7,12 @@ import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
+import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
 import com.thescratchers.searchengine.crawler.architecture.operations.IngestionService;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqCrawlQueue;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.BrokerConnectionMonitor;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.FileSystemDatalake;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.SqliteIngestionLog;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.gutenberg.GutenbergHttpClient;
@@ -22,13 +25,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.function.BooleanSupplier;
 
 /**
  * Entry point and composition root of the Crawler Service: the only class that knows which adapter
  * implements each port.
  *
  * <p>Configuration: {@code CRAWLER_PORT} (default 7001), {@code DATA_DIR}, {@code BROKER_URL},
- * {@code GUTENBERG_BASE_URL}, {@code GUTENBERG_TIMEOUT_SECONDS} and {@code DATALAKE_LAYOUT}, plus the
+ * {@code GUTENBERG_BASE_URL}, {@code GUTENBERG_TIMEOUT_SECONDS}, {@code DATALAKE_LAYOUT} and
+ * {@code CRAWLER_WORKERS} (threads taking books from the crawl work queue, default 1), plus the
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md}. The HTTP API is specified
  * in {@code documents/openapi.yaml}.
  */
@@ -51,15 +56,20 @@ public final class CrawlerApp {
             WorkerIdentity identity = WorkerIdentity.fromConfig();
             Path datalake = Config.datalakeDir();
             SqliteIngestionLog log = new SqliteIngestionLog(datalake.resolve(SqliteIngestionLog.FILE_NAME));
-            BrokerConnectionMonitor broker =
-                    new BrokerConnectionMonitor(Config.get("BROKER_URL", "tcp://localhost:61616")).start();
+            String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
+            BrokerConnectionMonitor broker = new BrokerConnectionMonitor(brokerUrl).start();
+            IngestionService service = createService(log);
+            CrawlRequestConsumer consumer =
+                    new CrawlRequestConsumer(brokerUrl, service, Config.getInt("CRAWLER_WORKERS", 1));
 
-            Javalin app = start(Config.getInt("CRAWLER_PORT", 7001), createService(log), identity,
-                    readiness(datalake, log, broker));
+            Javalin app = start(Config.getInt("CRAWLER_PORT", 7001), service, identity,
+                    readiness(datalake, log, broker, consumer::isConsuming), new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()));
+            consumer.start();
             ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                 consul.close();
                 app.stop();
+                consumer.close();
                 broker.close();
             }, "crawler-shutdown"));
         } catch (StorageException | RuntimeException e) {
@@ -70,18 +80,32 @@ public final class CrawlerApp {
 
     /** Starts the HTTP server on {@code port} ({@code 0} picks a free port), always ready. */
     public static Javalin start(int port, IngestionService service) {
-        return start(port, service, WorkerIdentity.fromConfig(), Readiness.Check.alwaysReady());
+        return start(port, service, WorkerIdentity.fromConfig(), Readiness.Check.alwaysReady(), null);
+    }
+
+    /** Same as {@link #start(int, IngestionService)}, also serving {@code POST /crawl/{book_id}}. */
+    public static Javalin start(int port, IngestionService service, CrawlScheduler scheduler) {
+        return start(port, service, WorkerIdentity.fromConfig(), Readiness.Check.alwaysReady(), scheduler);
     }
 
     /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
     public static Javalin start(int port, IngestionService service, WorkerIdentity identity, Readiness.Check readiness) {
+        return start(port, service, identity, readiness, null);
+    }
+
+    /**
+     * Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running;
+     * {@code POST /crawl/{book_id}} is served when {@code scheduler} is not {@code null}.
+     */
+    public static Javalin start(int port, IngestionService service, WorkerIdentity identity, Readiness.Check readiness,
+                                CrawlScheduler scheduler) {
         Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
         app.get("/ready", ctx -> {
             HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());
             ctx.status(response.status()).result(response.body());
         });
-        new IngestionController(service).register(app);
+        new IngestionController(service, scheduler).register(app);
         app.start(port);
         LOG.info("{} listening on port {}", SERVICE_NAME, app.port());
         return app;
@@ -89,9 +113,11 @@ public final class CrawlerApp {
 
     /**
      * Readiness of the crawler (documents/cluster.md, section 6.2): the datalake directory is
-     * writable, the ingestion log answers a query and the broker connection is open.
+     * writable, the ingestion log answers a query, the broker connection is open and every worker of
+     * the crawl queue consumer is taking requests.
      */
-    public static Readiness.Check readiness(Path datalake, SqliteIngestionLog log, BrokerConnectionMonitor broker) {
+    public static Readiness.Check readiness(Path datalake, SqliteIngestionLog log, BrokerConnectionMonitor broker,
+                                            BooleanSupplier crawlConsumer) {
         return Readiness.Check.all(
                 () -> datalakeWritable(datalake),
                 () -> {
@@ -102,7 +128,9 @@ public final class CrawlerApp {
                         return Readiness.notReady("ingestion log is not reachable: " + e.getMessage());
                     }
                 },
-                () -> broker.isConnected() ? Readiness.ok() : Readiness.notReady("broker connection is not open"));
+                () -> broker.isConnected() ? Readiness.ok() : Readiness.notReady("broker connection is not open"),
+                () -> crawlConsumer.getAsBoolean() ? Readiness.ok()
+                        : Readiness.notReady("crawl queue consumer is not consuming"));
     }
 
     private static Readiness datalakeWritable(Path datalake) {

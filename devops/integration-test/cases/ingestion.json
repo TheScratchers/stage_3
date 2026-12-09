@@ -90,6 +90,28 @@
       }
     },
     {
+      "name": "crawl: queue an ingested book for any crawler (harmless re-announcement)",
+      "method": "POST",
+      "path": "/crawl/1342",
+      "status": 202,
+      "body": {
+        "book_id": 1342,
+        "status": "queued"
+      }
+    },
+    {
+      "name": "crawl with an invalid id",
+      "method": "POST",
+      "path": "/crawl/0",
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_PARAMETER",
+          "message": "book_id must be a positive integer"
+        }
+      }
+    },
+    {
       "name": "ingest a book that does not exist on Gutenberg",
       "method": "POST",
       "path": "/ingest/99999999",

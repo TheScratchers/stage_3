@@ -16,6 +16,7 @@ Read through `common.Config` (environment variable → JVM system property → d
 | `SEARCH_PORT` | `7003` | search-engine-service (replicas: 7013, 7023, …) |
 | `BROKER_URL` | `tcp://localhost:61616` | all services |
 | `INDEXER_WORKERS` | `2` | indexer-service (consumer threads per process) |
+| `CRAWLER_WORKERS` | `1` | crawler-service (crawl queue consumer threads per process) |
 | `GUTENBERG_BASE_URL` | `https://www.gutenberg.org` | crawler-service |
 | `GUTENBERG_TIMEOUT_SECONDS` | `30` | crawler-service |
 | `DATALAKE_LAYOUT` | `time_based` | crawler-service |
@@ -82,6 +83,7 @@ JSON serialised with Gson, `snake_case` fields, persistent delivery.
 
 | Destination | Type | Producer | Consumer | Payload |
 |---|---|---|---|---|
+| `crawl.requests` | queue | Crawler (`POST /crawl/{book_id}`) | Crawler (competing consumers, grouped by `JMSXGroupID=book-<id>`) | `{"event":"CrawlRequested","version":1,"book_id":1342,"task_id":"0b9e…"}` |
 | `books.downloaded` | queue | Ingestion | Indexing (competing consumers) | `{"event":"BookDownloaded","version":1,"book_id":1342,"header_path":"...","body_path":"...","ingested_at":"2026-10-21T14:05:00Z"}` |
 | `books.indexed` | topic | Indexing | Search (refreshes caches and filter values) | `{"event":"BookIndexed","version":1,"book_id":1342,"terms":5321,"indexed_at":"2026-10-21T14:05:03Z"}` |
 
