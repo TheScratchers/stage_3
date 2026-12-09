@@ -63,6 +63,7 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `CONSUL_URL` | `http://localhost:8500` | all | Local Consul agent |
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
 | `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
+| `CRAWLER_WORKERS` | `1` | crawler | Threads taking books from the crawl work queue (section 7.1) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
 | `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
@@ -122,6 +123,7 @@ Every role exposes both endpoints; they answer different questions.
 | `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body` | crawler | P2 | Read a stored document from the node that holds a replica |
 | `GET /index/versions` | indexer, search (A) | M2 | Version held for each index origin (section 9.1) |
 | `GET /index/changes?origin=&after=&limit=` | indexer, search (A) | M2 | Changes of one origin after a version, in order (section 9.1) |
+| `POST /crawl/{book_id}` | crawler | P1 | Add a book to the crawl work queue (section 7.1) |
 | further routes | — | the task that needs them | Added to `openapi.yaml` in the same pull request |
 
 `GET /ready` and the new `/health` fields are added to `openapi.yaml` by the pull request that
@@ -129,12 +131,28 @@ implements them.
 
 ## 7. Coordination
 
-### 7.1 Crawling — Open — owner: P1
+### 7.1 Crawling — owner: P1
 
-Decided constraints: a book is downloaded by one crawler at a time; a crawler that dies before
-finishing loses its claim and the book is retried by another one; a completed book is never
-downloaded again (`already_available` stays idempotent). P1 documents here how work is queued,
-claimed, acknowledged and retried.
+- **Queue.** Books to crawl wait in the persistent ActiveMQ queue `crawl.requests`
+  (`contracts.md` section 4). `POST /crawl/{book_id}` on any crawler adds one and answers `202` with
+  its `task_id` at once; the download happens later on whichever crawler takes it.
+  `POST /ingest/{book_id}` still ingests on the crawler that receives it.
+- **Claim.** Every crawler runs `CRAWLER_WORKERS` consumer threads (competing consumers, prefetch 1),
+  so the broker hands each request to one crawler, and an idle crawler of any node takes the next
+  one. Requests carry `JMSXGroupID=book-<book_id>`: two requests for the same book go to the same
+  crawler, one after the other, so a book is never downloaded by two crawlers at once.
+- **Acknowledgement.** A consumer uses a transacted session and commits it only after the book is
+  stored, recorded as available and announced with `BookDownloaded`. A book that Gutenberg answers
+  `404` for is also acknowledged (recorded as failed): retrying cannot succeed.
+- **Retry.** Any other failure (Gutenberg error or timeout, storage error, broker unavailable when
+  announcing, i.e. the `503` of section 7.5) rolls the session back. A crawler that dies holds an
+  open transaction that the broker drops with its connection. The broker redelivers the request up
+  to 5 times and then moves it to `ActiveMQ.DLQ`, where it stays as evidence of the failed task.
+  Because of the message group (`JMSXGroupID=book-<id>`), a failed book is retried on the **same
+  crawler while it is alive**; only if that crawler dies does the group move to another one.
+- **No duplicate downloads.** Ingesting is idempotent: a book already recorded as available is not
+  downloaded again, only announced again. Until P2 shares the ingestion log, a crawler only sees the
+  books stored on its own node.
 
 ### 7.2 Document placement — Open — owner: P2
 

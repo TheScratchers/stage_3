@@ -5,7 +5,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
+import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
+import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
 import com.thescratchers.searchengine.crawler.architecture.operations.IngestionService;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -17,8 +19,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * HTTP layer of the Ingestion API ({@code POST /ingest/{book_id}}, {@code GET /ingest/status/{book_id}}
- * and {@code GET /ingest/list}). It only translates between HTTP and {@link IngestionService}, and
+ * HTTP layer of the Ingestion API ({@code POST /ingest/{book_id}}, {@code GET /ingest/status/{book_id}},
+ * {@code GET /ingest/list} and, when a {@link CrawlScheduler} is given, {@code POST /crawl/{book_id}}).
+ * It only translates between HTTP and the use cases, and
  * maps every failure to the common error envelope with the status documented in
  * {@code documents/openapi.yaml}. Internal error details are logged, never returned to the client.
  */
@@ -30,9 +33,16 @@ public final class IngestionController {
             .create();
 
     private final IngestionService service;
+    private final CrawlScheduler scheduler;
 
     public IngestionController(IngestionService service) {
+        this(service, null);
+    }
+
+    /** @param scheduler crawl work queue, or {@code null} to leave {@code POST /crawl/{book_id}} out */
+    public IngestionController(IngestionService service, CrawlScheduler scheduler) {
         this.service = service;
+        this.scheduler = scheduler;
     }
 
     /** Registers the routes and the error mapping on {@code app}. */
@@ -40,6 +50,9 @@ public final class IngestionController {
         app.post("/ingest/{book_id}", this::ingest);
         app.get("/ingest/status/{book_id}", this::status);
         app.get("/ingest/list", this::list);
+        if (scheduler != null) {
+            app.post("/crawl/{book_id}", this::crawl);
+        }
 
         app.exception(InvalidBookIdException.class,
                 (e, ctx) -> error(ctx, 400, "INVALID_PARAMETER", "book_id must be a positive integer"));
@@ -57,6 +70,11 @@ public final class IngestionController {
     private void ingest(Context ctx) throws Exception {
         IngestResult result = service.ingest(bookId(ctx));
         json(ctx, 200, result);
+    }
+
+    private void crawl(Context ctx) throws Exception {
+        CrawlRequest request = scheduler.schedule(bookId(ctx));
+        json(ctx, 202, Map.of("book_id", request.bookId(), "task_id", request.taskId(), "status", "queued"));
     }
 
     private void status(Context ctx) throws Exception {
