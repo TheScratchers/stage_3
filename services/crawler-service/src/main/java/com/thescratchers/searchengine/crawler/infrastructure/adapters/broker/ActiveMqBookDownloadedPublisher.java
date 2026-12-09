@@ -3,6 +3,7 @@ package com.thescratchers.searchengine.crawler.infrastructure.adapters.broker;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.thescratchers.searchengine.common.infrastructure.BrokerUrls;
 import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
@@ -25,6 +26,10 @@ import java.util.Objects;
  * {@link BookDownloadedPublisher} adapter that publishes persistent {@link BookDownloadedEvent}
  * messages to the {@code books.downloaded} ActiveMQ queue.
  *
+ * <p>It publishes inside {@code POST /ingest/{book_id}}, so a {@code failover:} {@code BROKER_URL}
+ * gets {@code timeout=3000} ({@link BrokerUrls#forPublisher}): with no broker reachable a publish
+ * fails after 3 s and the request answers {@code 503} instead of blocking.
+ *
  * <p>Thread-safe for publishing: manages connection lifecycle lazily, reconnecting if disconnected,
  * and creates short-lived sessions per send.
  */
@@ -44,9 +49,17 @@ public final class ActiveMqBookDownloadedPublisher implements BookDownloadedPubl
         this.connectionFactory = Objects.requireNonNull(connectionFactory, "connectionFactory");
     }
 
+    /** Publisher for {@code BROKER_URL}. */
     public static ActiveMqBookDownloadedPublisher fromConfig() {
-        String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
-        ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(brokerUrl);
+        return forBrokerUrl(Config.get("BROKER_URL", "tcp://localhost:61616"));
+    }
+
+    /** Publisher for {@code brokerUrl}, with the publish timeout of {@link BrokerUrls#forPublisher}. */
+    public static ActiveMqBookDownloadedPublisher forBrokerUrl(String brokerUrl) {
+        ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(BrokerUrls.forPublisher(brokerUrl));
+        // The failover timeout covers sends; opening the connection needs its own limit.
+        factory.setConnectResponseTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
+        factory.setSendTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
         return new ActiveMqBookDownloadedPublisher(factory);
     }
 

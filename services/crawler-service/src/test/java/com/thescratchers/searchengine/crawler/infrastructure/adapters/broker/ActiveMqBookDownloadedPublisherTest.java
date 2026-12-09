@@ -1,5 +1,6 @@
 package com.thescratchers.searchengine.crawler.infrastructure.adapters.broker;
 
+import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
 import jakarta.jms.Connection;
 import jakarta.jms.Message;
@@ -10,10 +11,14 @@ import jakarta.jms.TextMessage;
 import org.apache.activemq.ActiveMQConnectionFactory;
 import org.junit.jupiter.api.Test;
 
+import java.net.ServerSocket;
+import java.time.Duration;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ActiveMqBookDownloadedPublisherTest {
@@ -47,6 +52,22 @@ class ActiveMqBookDownloadedPublisherTest {
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    void withAFailoverUrlAndNoBrokerAPublishFailsInsteadOfBlockingTheRequest() throws Exception {
+        int closedPort;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            closedPort = socket.getLocalPort();
+        }
+        String cluster = "failover:(tcp://127.0.0.1:" + closedPort + ")?randomize=false&priorityBackup=true";
+        BookDownloadedEvent event = BookDownloadedEvent.of(1342, "datalake/1342.header.txt", "datalake/1342.body.txt",
+                Instant.parse("2026-10-26T14:00:00Z"));
+
+        try (ActiveMqBookDownloadedPublisher publisher = ActiveMqBookDownloadedPublisher.forBrokerUrl(cluster)) {
+            assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> assertThrows(EventPublicationException.class, () -> publisher.publish(event)));
         }
     }
 }

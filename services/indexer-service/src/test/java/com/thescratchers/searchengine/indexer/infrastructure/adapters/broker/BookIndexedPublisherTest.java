@@ -45,4 +45,36 @@ class BookIndexedPublisherTest {
                     () -> publisher.onIndexed(new IndexResult(1342, 6730, 128559)));
         }
     }
+
+    @Test
+    void withAFailoverUrlAndNoBrokerThePublisherGivesUpInsteadOfWaiting() throws Exception {
+        String unreachable;
+        try (TestBroker broker = new TestBroker(tempDir)) {
+            unreachable = broker.url();
+        }
+
+        String cluster = "failover:(" + unreachable + ")?randomize=false&priorityBackup=true";
+        try (BookIndexedPublisher publisher = new BookIndexedPublisher(cluster)) {
+            assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> publisher.onIndexed(new IndexResult(1342, 6730, 128559)));
+        }
+    }
+
+    @Test
+    void withTheFirstBrokerDownThePublisherReachesTheSecond() throws Exception {
+        String down;
+        try (TestBroker gone = new TestBroker(tempDir.resolve("gone"))) {
+            down = gone.url();
+        }
+        try (TestBroker broker = new TestBroker(tempDir.resolve("up"));
+             BookIndexedPublisher publisher = new BookIndexedPublisher(
+                     "failover:(" + down + "," + broker.url() + ")?randomize=false&priorityBackup=true")) {
+            MessageConsumer indexed = broker.subscribeIndexed();
+
+            publisher.onIndexed(new IndexResult(1342, 6730, 128559));
+
+            JsonObject event = JsonParser.parseString(TestBroker.text(indexed.receive(30_000))).getAsJsonObject();
+            assertEquals(1342, event.get("book_id").getAsInt());
+        }
+    }
 }
