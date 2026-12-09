@@ -383,7 +383,7 @@ Evidence for the node-by-task matrix comes from the logs and responses, never fr
 ## 11. Remaining dependencies
 
 Replicating the application services does not remove these dependencies; their failure is part of
-the fault tests and is reported, never hidden:
+the fault tests (tools: `devops/chaos/`, owner P5; runs: P6) and is reported, never hidden:
 
 - **Nginx gateway**: a single instance on `n1` in the baseline; if it fails, the public API is
   unavailable even if every search instance is ready.
