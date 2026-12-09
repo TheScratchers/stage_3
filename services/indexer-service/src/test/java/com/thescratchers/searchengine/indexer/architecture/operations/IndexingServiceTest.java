@@ -75,6 +75,9 @@ class IndexingServiceTest {
     void rebuildIndexesEveryAvailableBookAndRemovesTheOthers() throws Exception {
         log.available(1342).available(11).failed(5);
         store.indexBook(new BookRecord(84, "Frankenstein", null, "en", 1993), Map.of("monster", 1));
+        // A rebuild only removes books indexed strictly before it started, compared in milliseconds:
+        // make sure the stale book does not share the millisecond in which the rebuild starts.
+        Thread.sleep(5);
 
         RebuildResult result = service.rebuild();
 

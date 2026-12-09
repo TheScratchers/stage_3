@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Starts one worker of a cluster node in Docker (bash / Linux / macOS).
+#
+# Usage, from the repository root, after ./devops/builds/build-images.sh:
+#   ./devops/deployment/node-up.sh <design> <node> [worker]
+#   ./devops/deployment/node-up.sh a n1            # worker n1-w1 and the infrastructure of n1, Design A
+#   ./devops/deployment/node-up.sh b n2            # worker n2-w1 and the infrastructure of n2, Design B
+#   ./devops/deployment/node-up.sh a n1 2          # process scaling: worker n1-w2, ports +10
+#   WORKER_ROLES=search ./devops/deployment/node-up.sh a n3
+#
+# Node addresses come from devops/deployment/cluster.env. Optional settings (environment variables):
+#   WORKER_ROLES     roles of the worker              (default crawler,indexer,search)
+#   INDEXER_WORKERS  consumer threads of the indexer  (default 2)
+#   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
+#   IMAGE_TAG        image tag to run                 (default latest)
+# Worker w1 also starts the infrastructure of its node: the Consul agent (a server on the nodes of
+# CONSUL_SERVER_NODES), the broker on the nodes of BROKER_NODES and the gateway on GATEWAY_NODE.
+# Worker w<n> uses the role ports 7001/7002/7003 shifted by 10*(n-1).
+# Waits until every role of the worker answers /health.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+
+usage() { echo "Usage: $0 <a|b> <node, e.g. n1> [worker number, default 1]" >&2; exit 2; }
+[ $# -ge 2 ] || usage
+design="$1"; node="$2"; worker="${3:-1}"
+case "$design" in a|b) ;; *) usage ;; esac
+echo "$node" | grep -Eq '^n[0-9]+$' || usage
+echo "$worker" | grep -Eq '^[1-9][0-9]*$' || usage
+
+# shellcheck disable=SC1091
+set -a; . devops/deployment/cluster.env; set +a
+
+node_var="$(echo "$node" | tr '[:lower:]' '[:upper:]')_HOST"
+node_host="${!node_var:-}"
+[ -n "$node_host" ] || { echo "$node_var is not set in devops/deployment/cluster.env" >&2; exit 1; }
+
+export NODE_NAME="$node"
+export WORKER_ID="$node-w$worker"
+# Other nodes reach this worker at its node address. On a single computer, Consul and the gateway
+# reach it through the IPv4 gateway of Docker's bridge network, where the ports are published
+# (host.docker.internal would also resolve to an IPv6 address that Nginx tries first).
+if [ "$node_host" = "host-gateway" ]; then
+    ADVERTISE_HOST="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null || true)"
+    export ADVERTISE_HOST="${ADVERTISE_HOST:-host.docker.internal}"
+else
+    export ADVERTISE_HOST="$node_host"
+fi
+shift_ports=$((10 * (worker - 1)))
+export CRAWLER_PORT=$((7001 + shift_ports)) INDEXER_PORT=$((7002 + shift_ports)) SEARCH_PORT=$((7003 + shift_ports))
+export HAZELCAST_PORT=$((5701 + worker - 1))
+
+in_list() { echo " $2 " | grep -q " $1 "; }
+host_of() { local var; var="$(echo "$1" | tr '[:lower:]' '[:upper:]')_HOST"; echo "${!var:-}"; }
+
+profiles=()
+if [ "$worker" -eq 1 ]; then
+    profiles+=(--profile consul)
+    in_list "$node" "$BROKER_NODES" && profiles+=(--profile broker)
+    [ "$node" = "$GATEWAY_NODE" ] && profiles+=(--profile gateway)
+fi
+
+# Consul agent: on one computer a single server; in the lab a server on CONSUL_SERVER_NODES (or a
+# client) that advertises the node address and joins the other servers.
+if [ "$node_host" = "host-gateway" ]; then
+    CONSUL_ARGS="-server -bootstrap-expect=1"
+else
+    CONSUL_ARGS="-advertise=$node_host"
+    servers=0
+    for server in $CONSUL_SERVER_NODES; do
+        servers=$((servers + 1))
+        [ "$server" = "$node" ] || CONSUL_ARGS="$CONSUL_ARGS -retry-join=$(host_of "$server")"
+    done
+    in_list "$node" "$CONSUL_SERVER_NODES" && CONSUL_ARGS="-server -bootstrap-expect=$servers $CONSUL_ARGS"
+fi
+export CONSUL_ARGS
+
+echo "Starting $WORKER_ID (Design $(echo "$design" | tr '[:lower:]' '[:upper:]'), roles ${WORKER_ROLES:-crawler,indexer,search})"
+docker compose -f "devops/deployment/design-$design/compose.yaml" ${profiles[@]+"${profiles[@]}"} up -d
+
+roles="${WORKER_ROLES:-crawler,indexer,search}"
+urls=()
+case ",$roles," in *,crawler,*) urls+=("http://localhost:$CRAWLER_PORT") ;; esac
+case ",$roles," in *,indexer,*) urls+=("http://localhost:$INDEXER_PORT") ;; esac
+case ",$roles," in *,search,*) urls+=("http://localhost:$SEARCH_PORT") ;; esac
+for url in "${urls[@]}"; do
+    for _ in $(seq 1 120); do
+        if curl -fsS "$url/health" 2>/dev/null | grep -q '"UP"'; then break; fi
+        sleep 0.5
+    done
+    curl -fsS "$url/health" 2>/dev/null | grep -q '"UP"' || {
+        echo "Timed out waiting for $url/health; see: docker logs ts-$design-$WORKER_ID-worker-1" >&2
+        exit 1
+    }
+    echo "  up: $url"
+done
+if [ "$worker" -eq 1 ] && [ "$node" = "$GATEWAY_NODE" ]; then
+    echo "Gateway: http://localhost:${GATEWAY_PORT:-80}/api/search?q=...   Consul UI: http://localhost:8500/ui"
+fi
+echo "Logs: docker logs -f ts-$design-$WORKER_ID-worker-1   Stop: ./devops/deployment/node-down.sh $design $node $worker"

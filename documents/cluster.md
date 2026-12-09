@@ -199,7 +199,7 @@ Decided constraints:
     request answers `503 UNAVAILABLE`; repeating the request does not download the book again but
     publishes its `BookDownloaded` again. The caller is responsible for retrying until it gets
     `200`: the distributed crawl work queue (P1) treats a `503` as a failed attempt and retries
-    it, and the `load-corpus` scripts retry with a delay (A2; today they do not);
+    it, and the `load-corpus` scripts retry with a delay (A2);
   - indexer endpoints: the book stays indexed, the lost `BookIndexed` is logged and the request
     answers `2xx`. No update is lost: Design A copies also poll for changes, and in Design B the
     update is already visible. Only the cached search filters depend on the event, until the next

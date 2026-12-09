@@ -11,6 +11,15 @@
       }
     },
     {
+      "name": "ready: the index can be read",
+      "path": "/ready",
+      "status": 200,
+      "body": {
+        "service": "search-engine-service",
+        "ready": true
+      }
+    },
+    {
       "name": "keyword: one term, ordered by score then book_id, default page",
       "path": "/search?q=adventure",
       "status": 200,

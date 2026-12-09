@@ -1,0 +1,5 @@
+# The images only need the executable jars and the worker entrypoint (devops/builds/Dockerfile).
+**
+!services/*/target/*.jar
+!devops/builds/worker-entrypoint.sh
+!devops/builds/gateway/

@@ -1,0 +1,63 @@
+{{- /*
+  Nginx configuration of the gateway, rendered by consul-template (documents/cluster.md, sections
+  6.1 and 8). The upstream holds only the search instances of this design whose /ready check is
+  passing; consul-template renders it again and reloads Nginx whenever that set changes.
+*/ -}}
+{{- define "route" }}
+        {{- if . }}
+        rewrite ^/api(/.*)$ $1 break;
+        proxy_pass http://search;
+        error_page 502 504 = @unavailable;
+        {{- else }}
+        return 503 '{"error":{"code":"UNAVAILABLE","message":"No search instance is ready"}}';
+        {{- end }}
+{{- end -}}
+{{- $instances := service (printf "%s.search|passing" (env "DESIGN_TAG")) -}}
+{{- if $instances }}
+upstream search {
+    # Two random ready instances, the one with fewer active requests wins: an even spread even at
+    # low load, where every Nginx worker process would otherwise start its round-robin on the first.
+    random two least_conn;
+{{- range $instances }}
+    server {{ .Address }}:{{ .Port }} max_fails=1 fail_timeout=5s;  # {{ .ID }}
+{{- end }}
+    keepalive 32;
+}
+{{- end }}
+
+server {
+    listen 80;
+    default_type application/json;
+
+    # Which instance answered, for the node-by-task evidence (documents/cluster.md, section 10).
+    add_header X-Upstream-Addr $upstream_addr always;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_connect_timeout 1s;
+    proxy_read_timeout 10s;
+    # An instance that fails before answering is skipped and the request goes to the next one.
+    proxy_next_upstream error timeout http_502 http_503;
+    proxy_next_upstream_tries 3;
+
+    # Public API: /api/<route> -> /<route> on one ready search instance (section 6.1).
+    location = /api/search {
+        {{- template "route" $instances }}
+    }
+    location = /api/search/filters {
+        {{- template "route" $instances }}
+    }
+    location ~ ^/api/books/[^/]+$ {
+        {{- template "route" $instances }}
+    }
+
+    location / {
+        return 404 '{"error":{"code":"NOT_FOUND","message":"Only GET /api/search, /api/search/filters and /api/books/{book_id} are public"}}';
+    }
+
+    location @unavailable {
+        return 503 '{"error":{"code":"UNAVAILABLE","message":"No search instance is ready"}}';
+    }
+}

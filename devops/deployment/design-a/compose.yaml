@@ -1,0 +1,93 @@
+# Design A on one node (documents/cluster.md, sections 2-5 and 8): a worker and the supporting
+# infrastructure of the node, each in its profile:
+#   consul   the node's Consul agent (a server on n1-n3), on every node
+#   broker   an ActiveMQ broker, on n1 (primary) and n2 (failover)
+#   gateway  Nginx + consul-template, the public entry point, on n1
+#
+# Started by devops/deployment/node-up.sh (or .ps1), which sets every variable below from
+# devops/deployment/cluster.env and its arguments; see devops/deployment/README.md.
+#
+# Each container publishes its ports on the host, and the names n1, n2, n3 resolve to the host
+# addresses of cluster.env, so the cluster BROKER_URL of the contract works unchanged inside them.
+# host.docker.internal is the host itself: the worker reaches its node's Consul agent through it.
+
+name: ts-a-${WORKER_ID:?run devops/deployment/node-up}
+
+x-cluster-hosts: &cluster-hosts
+  - "n1:${N1_HOST:?}"
+  - "n2:${N2_HOST:?}"
+  - "n3:${N3_HOST:?}"
+  - "host.docker.internal:host-gateway"
+
+services:
+  consul:
+    image: hashicorp/consul:${CONSUL_VERSION:-1.20}
+    profiles: [consul]
+    restart: unless-stopped
+    extra_hosts: *cluster-hosts
+    environment:
+      CONSUL_BIND_INTERFACE: eth0
+    # CONSUL_ARGS (set by node-up): -server -bootstrap-expect=<n>, -advertise and -retry-join.
+    command: agent -ui -client=0.0.0.0 -node=${NODE_NAME:?} -data-dir=/consul/data ${CONSUL_ARGS:-}
+    ports:
+      - "8500:8500"
+      - "8300:8300"
+      - "8301:8301"
+      - "8301:8301/udp"
+      - "8302:8302"
+      - "8302:8302/udp"
+    volumes:
+      - consul-data:/consul/data
+
+  gateway:
+    image: thescratchers/gateway:${IMAGE_TAG:-latest}
+    profiles: [gateway]
+    restart: unless-stopped
+    extra_hosts: *cluster-hosts
+    environment:
+      CONSUL_HTTP_ADDR: host.docker.internal:8500
+      DESIGN_TAG: design-a
+    ports:
+      - "${GATEWAY_PORT:-80}:80"
+
+  broker:
+    image: thescratchers/broker:${IMAGE_TAG:-latest}
+    profiles: [broker]
+    restart: unless-stopped
+    environment:
+      BROKER_URL: tcp://0.0.0.0:61616
+      JAVA_OPTS: ${BROKER_JAVA_OPTS:--Xmx512m}
+    ports:
+      - "61616:61616"
+    volumes:
+      - broker-data:/data
+
+  worker:
+    image: thescratchers/worker:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    stop_grace_period: 20s
+    extra_hosts: *cluster-hosts
+    environment:
+      NODE_NAME: ${NODE_NAME:?}
+      WORKER_ID: ${WORKER_ID:?}
+      WORKER_ROLES: ${WORKER_ROLES:-crawler,indexer,search}
+      ADVERTISE_HOST: ${ADVERTISE_HOST:-}
+      CONSUL_URL: ${CONSUL_URL:-http://host.docker.internal:8500}
+      INDEX_BACKEND: sqlite
+      BROKER_URL: ${BROKER_URL:-failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true}
+      CRAWLER_PORT: ${CRAWLER_PORT:-7001}
+      INDEXER_PORT: ${INDEXER_PORT:-7002}
+      SEARCH_PORT: ${SEARCH_PORT:-7003}
+      INDEXER_WORKERS: ${INDEXER_WORKERS:-2}
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx1g}
+    ports:
+      - "${CRAWLER_PORT:-7001}:${CRAWLER_PORT:-7001}"
+      - "${INDEXER_PORT:-7002}:${INDEXER_PORT:-7002}"
+      - "${SEARCH_PORT:-7003}:${SEARCH_PORT:-7003}"
+    volumes:
+      - worker-data:/data
+
+volumes:
+  consul-data:
+  broker-data:
+  worker-data:
