@@ -15,6 +15,9 @@ info:
       `NOT_FOUND` (404), `CONFLICT` (409), `UPSTREAM_ERROR` (502), `UNAVAILABLE` (503) and
       `INTERNAL_ERROR` (500).
     - Unknown query parameters are ignored.
+    - Every response carries `X-Request-Id` (the incoming value when it is 1–128 characters of
+      `A-Z a-z 0-9 . _ : -`, otherwise a new UUID) and `X-Worker-Id` (the worker that answered);
+      see `documents/cluster.md`, section 10.
 
     ## Endpoint inventory
 
@@ -326,6 +329,38 @@ paths:
                 error: {code: NOT_FOUND, message: Book 99999999 does not exist on Project Gutenberg}
         '502':
           $ref: '#/components/responses/UpstreamError'
+        '503':
+          $ref: '#/components/responses/BrokerUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /crawl/{book_id}:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    post:
+      tags: [Ingestion (internal)]
+      operationId: queueCrawl
+      summary: Add a book to the crawl work queue shared by every crawler
+      description: |
+        Puts a `CrawlRequested` message on the `crawl.requests` queue and answers at once. Any crawler
+        of the cluster takes it, ingests the book as `POST /ingest/{book_id}` does and acknowledges it
+        only once the book is stored and announced; on failure the request is retried on the same
+        crawler while it is alive (another one takes it if that crawler dies), up to 5 times, and
+        then moved to `ActiveMQ.DLQ` (`documents/cluster.md` section 7.1).
+      x-provider: Crawler Service
+      x-consumers: [Corpus-loading scripts, benchmarks, fault tests]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '202':
+          description: Book queued; `task_id` identifies the crawl task in the logs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrawlResponse'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
         '503':
           $ref: '#/components/responses/BrokerUnavailable'
         '500':
@@ -949,6 +984,24 @@ components:
         book_id: 1342
         status: downloaded
         path: /data/datalake/20261026/17/1342
+
+    CrawlResponse:
+      type: object
+      required: [book_id, task_id, status]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        task_id:
+          type: string
+          description: Identifier of the crawl task (UUID).
+        status:
+          type: string
+          enum: [queued]
+      example:
+        book_id: 1342
+        task_id: 0b9e5c1e-4d7a-4f0e-9a51-2f3c8d6e7a10
+        status: queued
 
     IngestStatusResponse:
       type: object

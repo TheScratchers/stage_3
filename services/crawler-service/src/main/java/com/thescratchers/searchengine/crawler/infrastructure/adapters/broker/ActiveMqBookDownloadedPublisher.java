@@ -5,6 +5,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.thescratchers.searchengine.common.infrastructure.BrokerUrls;
 import com.thescratchers.searchengine.common.infrastructure.Config;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
 import com.thescratchers.searchengine.crawler.architecture.ports.BookDownloadedPublisher;
@@ -43,24 +44,40 @@ public final class ActiveMqBookDownloadedPublisher implements BookDownloadedPubl
             .create();
 
     private final ConnectionFactory connectionFactory;
+    private final String workerId;
     private Connection connection;
 
     public ActiveMqBookDownloadedPublisher(ConnectionFactory connectionFactory) {
+        this(connectionFactory, null);
+    }
+
+    /** @param workerId worker reported in every event ({@code worker_id}), or {@code null} to leave it out */
+    public ActiveMqBookDownloadedPublisher(ConnectionFactory connectionFactory, String workerId) {
         this.connectionFactory = Objects.requireNonNull(connectionFactory, "connectionFactory");
+        this.workerId = workerId;
     }
 
     /** Publisher for {@code BROKER_URL}. */
     public static ActiveMqBookDownloadedPublisher fromConfig() {
-        return forBrokerUrl(Config.get("BROKER_URL", "tcp://localhost:61616"));
+        return forBrokerUrl(Config.get("BROKER_URL", "tcp://localhost:61616"), WorkerIdentity.fromConfig().workerId());
     }
 
-    /** Publisher for {@code brokerUrl}, with the publish timeout of {@link BrokerUrls#forPublisher}. */
+    /** Publisher for {@code brokerUrl} without a worker id (tests). */
     public static ActiveMqBookDownloadedPublisher forBrokerUrl(String brokerUrl) {
+        return forBrokerUrl(brokerUrl, null);
+    }
+
+    /**
+     * Publisher for {@code brokerUrl}, with the publish timeout of {@link BrokerUrls#forPublisher}.
+     *
+     * @param workerId worker reported in every event ({@code worker_id}), or {@code null} to leave it out
+     */
+    public static ActiveMqBookDownloadedPublisher forBrokerUrl(String brokerUrl, String workerId) {
         ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(BrokerUrls.forPublisher(brokerUrl));
         // The failover timeout covers sends; opening the connection needs its own limit.
         factory.setConnectResponseTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
         factory.setSendTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
-        return new ActiveMqBookDownloadedPublisher(factory);
+        return new ActiveMqBookDownloadedPublisher(factory, workerId);
     }
 
     /**
@@ -86,7 +103,7 @@ public final class ActiveMqBookDownloadedPublisher implements BookDownloadedPubl
             Queue queue = session.createQueue(QUEUE_NAME);
             try (MessageProducer producer = session.createProducer(queue)) {
                 producer.setDeliveryMode(DeliveryMode.PERSISTENT);
-                TextMessage message = session.createTextMessage(GSON.toJson(event));
+                TextMessage message = session.createTextMessage(GSON.toJson(event.withWorkerId(workerId)));
                 producer.send(message);
                 LOG.info("Published BookDownloaded event for book {} to queue {}", event.bookId(), QUEUE_NAME);
             }

@@ -47,6 +47,26 @@ public final class Config {
         }
     }
 
+    /**
+     * Returns the configured boolean for {@code key} ({@code true} or {@code false}, any case), or
+     * {@code defaultValue} when it is unset.
+     *
+     * @throws IllegalArgumentException if the value is set but is neither {@code true} nor {@code false}
+     */
+    public static boolean getBoolean(String key, boolean defaultValue) {
+        String value = get(key, null);
+        if (value == null) {
+            return defaultValue;
+        }
+        if (value.equalsIgnoreCase("true")) {
+            return true;
+        }
+        if (value.equalsIgnoreCase("false")) {
+            return false;
+        }
+        throw new IllegalArgumentException(key + " must be true or false but was '" + value + "'");
+    }
+
     /** Root data directory ({@code DATA_DIR}, default {@code ./data}). */
     public static Path dataDir() {
         return Path.of(get(DATA_DIR, DEFAULT_DATA_DIR));

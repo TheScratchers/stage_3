@@ -63,6 +63,8 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `CONSUL_URL` | `http://localhost:8500` | all | Local Consul agent |
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
 | `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
+| `CRAWLER_WORKERS` | `1` | crawler | Threads taking books from the crawl work queue (section 7.1) |
+| `TASK_LOG_SEARCH` | `true` | search | `false` turns off the `task=search` log line (section 10) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
 | `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
@@ -110,7 +112,7 @@ Every role exposes both endpoints; they answer different questions.
 
 | Role | Ready when |
 |---|---|
-| crawler | datalake directory writable, ingestion log reachable, broker connection open |
+| crawler | datalake directory writable, ingestion log reachable, broker connection open, every crawl queue worker taking requests (section 7.1) |
 | indexer | index store reachable (A: datamart open; B: member of the Hazelcast cluster), consumer connected to the broker |
 | search (A) | the local copy has caught up since it started and its lag is under `INDEX_MAX_LAG_SECONDS` (section 9.1) |
 | search (B) | **Open — owner: M4**, together with the choice of Hazelcast member or client for search. A partition migration alone must not make every search instance unready, because reads are still served from the backups |
@@ -122,6 +124,7 @@ Every role exposes both endpoints; they answer different questions.
 | `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body` | crawler | P2 | Read a stored document from the node that holds a replica |
 | `GET /index/versions` | indexer, search (A) | M2 | Version held for each index origin (section 9.1) |
 | `GET /index/changes?origin=&after=&limit=` | indexer, search (A) | M2 | Changes of one origin after a version, in order (section 9.1) |
+| `POST /crawl/{book_id}` | crawler | P1 | Add a book to the crawl work queue (section 7.1) |
 | further routes | — | the task that needs them | Added to `openapi.yaml` in the same pull request |
 
 `GET /ready` and the new `/health` fields are added to `openapi.yaml` by the pull request that
@@ -129,12 +132,32 @@ implements them.
 
 ## 7. Coordination
 
-### 7.1 Crawling — Open — owner: P1
+### 7.1 Crawling — owner: P1
 
-Decided constraints: a book is downloaded by one crawler at a time; a crawler that dies before
-finishing loses its claim and the book is retried by another one; a completed book is never
-downloaded again (`already_available` stays idempotent). P1 documents here how work is queued,
-claimed, acknowledged and retried.
+- **Queue.** Books to crawl wait in the persistent ActiveMQ queue `crawl.requests`
+  (`contracts.md` section 4). `POST /crawl/{book_id}` on any crawler adds one and answers `202` with
+  its `task_id` at once; the download happens later on whichever crawler takes it. Queueing follows
+  the publisher rule of section 7.5: with no broker reachable it answers `503` within about 3 s.
+  `POST /ingest/{book_id}` still ingests on the crawler that receives it.
+- **Claim.** Every crawler runs `CRAWLER_WORKERS` consumer threads (competing consumers, prefetch 1),
+  so the broker hands each request to one crawler, and an idle crawler of any node takes the next
+  one. Requests carry `JMSXGroupID=book-<book_id>`: two requests for the same book go to the same
+  crawler, one after the other, so a book is never downloaded by two crawlers at once.
+- **Acknowledgement.** A consumer uses a transacted session and commits it only after the book is
+  stored, recorded as available and announced with `BookDownloaded`. A book that Gutenberg answers
+  `404` for is also acknowledged (recorded as failed): retrying cannot succeed.
+- **Retry.** Any other failure (Gutenberg error or timeout, storage error, broker unavailable when
+  announcing, i.e. the `503` of section 7.5) rolls the session back. A crawler that dies holds an
+  open transaction that the broker drops with its connection. The broker redelivers the request up
+  to 5 times and then moves it to `ActiveMQ.DLQ`, where it stays as evidence of the failed task.
+  Because of the message group (`JMSXGroupID=book-<id>`), a failed book is retried on the **same
+  crawler while it is alive**; only if that crawler dies does the group move to another one.
+- **Workers do not die.** A broker error in a worker (a commit or rollback that fails, a broken
+  session) does not end it: it opens a new session and goes on, and the uncommitted request goes
+  back to the queue. While a worker has no session, the crawler is not ready (section 6.2).
+- **No duplicate downloads.** Ingesting is idempotent: a book already recorded as available is not
+  downloaded again, only announced again. Until P2 shares the ingestion log, a crawler only sees the
+  books stored on its own node.
 
 ### 7.2 Document placement — Open — owner: P2
 
@@ -380,12 +403,31 @@ Evidence for the node-by-task matrix comes from the logs and responses, never fr
   service reuses the incoming value or creates a UUID, returns it in the response together with
   `X-Worker-Id`, and logs it.
 - A crawl or index task carries `task_id` from the request that created it through its events, so
-  one book can be followed across workers.
-- Every completed task writes one log line in this format:
+  one book can be followed across workers:
+  - `POST /ingest/{book_id}`: the request id; `POST /crawl/{book_id}`: the `task_id` it returns;
+  - `BookDownloaded` carries that `task_id` and the `worker_id` that stored the book;
+  - `BookIndexed` from the queue consumer carries the same `task_id` and the `worker_id` that indexed
+    the book. `BookIndexed` from `POST /index/update/{book_id}` and the rebuild carries only
+    `worker_id`.
+- Every completed task writes one log line (logger `task`) in this format:
 
   ```text
   task=<ingest|index|search> task_id=<id> book_id=<id or -> worker=<WORKER_ID> node=<NODE_NAME> outcome=<ok|failed|duplicate> ms=<elapsed>
   ```
+
+  | Task | Written by | `task_id` | `duplicate` when |
+  |---|---|---|---|
+  | `ingest` | `POST /ingest/{book_id}`; the crawl queue consumer, once per attempt | request id; crawl `task_id` | the book was already available |
+  | `index` | `POST /index/update/{book_id}`; the `books.downloaded` consumer, once per attempt | request id; `task_id` of the event (`-` if absent) | — |
+  | `search` | `GET /search` | request id | — |
+
+  An HTTP task is `ok` below status 400 and `failed` otherwise. A failed queue attempt that is
+  retried writes `failed`, and its retry writes its own line.
+- `TASK_LOG_SEARCH=false` turns off only the `task=search` lines (the headers stay). One line per
+  search costs about 7 % throughput under load (8 clients, Docker), so M5 benchmarks state whether
+  it was on, and use the same value for both designs.
+- Implementation: `common.infrastructure.RequestTracing` (headers and HTTP task lines) and
+  `TaskLog` (the line format), installed by every `*App`.
 
 ## 11. Remaining dependencies
 

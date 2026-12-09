@@ -29,10 +29,17 @@ public final class BookIndexedPublisher implements IndexListener, AutoCloseable 
     private static final int TIMEOUT_MS = BrokerUrls.PUBLISH_TIMEOUT_MS;
 
     private final ActiveMQConnectionFactory factory;
+    private final String workerId;
     private Connection connection;
 
     /** @param brokerUrl broker URL ({@code BROKER_URL}), direct or {@code failover:} */
     public BookIndexedPublisher(String brokerUrl) {
+        this(brokerUrl, null);
+    }
+
+    /** @param workerId worker reported in every event ({@code worker_id}), or {@code null} to leave it out */
+    public BookIndexedPublisher(String brokerUrl, String workerId) {
+        this.workerId = workerId;
         this.factory = new ActiveMQConnectionFactory(BrokerUrls.forPublisher(brokerUrl));
         this.factory.setConnectResponseTimeout(TIMEOUT_MS);
         this.factory.setSendTimeout(TIMEOUT_MS);
@@ -49,7 +56,7 @@ public final class BookIndexedPublisher implements IndexListener, AutoCloseable 
             try (Session session = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
                  MessageProducer producer = session.createProducer(session.createTopic(Broker.INDEXED_TOPIC))) {
                 producer.setDeliveryMode(DeliveryMode.PERSISTENT);
-                producer.send(session.createTextMessage(Broker.GSON.toJson(BookIndexedEvent.of(result))));
+                producer.send(session.createTextMessage(Broker.GSON.toJson(BookIndexedEvent.of(result, null, workerId))));
             }
         } catch (JMSException e) {
             LOG.warn("BookIndexed for book {} was not published; Search refreshes its filters on the next event: {}",

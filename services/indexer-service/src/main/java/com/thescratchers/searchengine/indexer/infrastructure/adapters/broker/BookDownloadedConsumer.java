@@ -1,6 +1,8 @@
 package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.architecture.model.BookFiles;
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
@@ -52,6 +54,8 @@ public final class BookDownloadedConsumer implements AutoCloseable {
     private final ActiveMQConnectionFactory factory;
     private final BookIndexer indexer;
     private final int workers;
+    private final WorkerIdentity identity;
+    private final TaskLog taskLog;
     private final Thread connector;
     private final List<Thread> workerThreads = new ArrayList<>();
     private volatile Connection connection;
@@ -64,6 +68,11 @@ public final class BookDownloadedConsumer implements AutoCloseable {
      * @param workers   number of consumer threads ({@code INDEXER_WORKERS}), at least 1
      */
     public BookDownloadedConsumer(String brokerUrl, BookIndexer indexer, int workers) {
+        this(brokerUrl, indexer, workers, WorkerIdentity.fromConfig());
+    }
+
+    /** @param identity worker reported in {@code BookIndexed} and in the task log lines */
+    public BookDownloadedConsumer(String brokerUrl, BookIndexer indexer, int workers, WorkerIdentity identity) {
         if (workers < 1) {
             throw new IllegalArgumentException("INDEXER_WORKERS must be at least 1 but was " + workers);
         }
@@ -72,6 +81,8 @@ public final class BookDownloadedConsumer implements AutoCloseable {
         this.factory.getPrefetchPolicy().setQueuePrefetch(1);
         this.indexer = indexer;
         this.workers = workers;
+        this.identity = identity;
+        this.taskLog = new TaskLog(identity);
         this.connector = new Thread(this::connect, "indexing-consumer-connector");
         this.connector.setDaemon(true);
     }
@@ -126,16 +137,27 @@ public final class BookDownloadedConsumer implements AutoCloseable {
 
     /** Processes one message inside the session's transaction; see the class comment. */
     private void handle(Session session, MessageProducer producer, Message message) throws JMSException {
+        long started = System.nanoTime();
+        BookDownloadedEvent event = null;
         try {
-            BookDownloadedEvent event = parse(message);
+            event = parse(message);
             IndexResult result = indexer.index(new BookFiles(event.bookId(), Path.of(event.headerPath()), Path.of(event.bodyPath())));
-            producer.send(session.createTextMessage(Broker.GSON.toJson(BookIndexedEvent.of(result))));
+            BookIndexedEvent indexed = BookIndexedEvent.of(result, event.taskId(), identity.workerId());
+            producer.send(session.createTextMessage(Broker.GSON.toJson(indexed)));
             session.commit();
+            completed(event, TaskLog.OK, started);
         } catch (IOException | StorageException | JMSException | RuntimeException e) {
             LOG.warn("Could not process message {} (delivery {}); it is returned to the broker: {}",
                     message.getJMSMessageID(), deliveryCount(message), e.getMessage());
             session.rollback();
+            if (event != null) {
+                completed(event, TaskLog.FAILED, started);
+            }
         }
+    }
+
+    private void completed(BookDownloadedEvent event, String outcome, long started) {
+        taskLog.completed(TaskLog.INDEX, event.taskId(), event.bookId(), outcome, (System.nanoTime() - started) / 1_000_000);
     }
 
     private static BookDownloadedEvent parse(Message message) throws JMSException {

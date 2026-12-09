@@ -22,6 +22,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,6 +52,10 @@ class CrawlerAppReadinessTest {
     }
 
     private void startWithBroker(String brokerUrl) throws Exception {
+        startWithBroker(brokerUrl, () -> true);
+    }
+
+    private void startWithBroker(String brokerUrl, BooleanSupplier crawlConsumer) throws Exception {
         Path datalake = tempDir.resolve("datalake");
         SqliteIngestionLog log = new SqliteIngestionLog(datalake.resolve(SqliteIngestionLog.FILE_NAME));
         BookDownloader downloader = new BookDownloader(
@@ -59,7 +64,7 @@ class CrawlerAppReadinessTest {
         publisher = new ActiveMqBookDownloadedPublisher(new ActiveMQConnectionFactory(brokerUrl));
         monitor = new BrokerConnectionMonitor(brokerUrl).start();
         app = CrawlerApp.start(0, new IngestionService(downloader, log, publisher), IDENTITY,
-                CrawlerApp.readiness(datalake, log, monitor));
+                CrawlerApp.readiness(datalake, log, monitor, crawlConsumer));
     }
 
     private HttpResponse<String> get(String path) throws Exception {
@@ -105,5 +110,15 @@ class CrawlerAppReadinessTest {
         assertTrue(response.body().contains("broker connection is not open"), response.body());
         // Liveness is independent of readiness.
         assertEquals(200, get("/health").statusCode());
+    }
+
+    @Test
+    void notReadyWhileTheCrawlConsumerIsNotConsuming() throws Exception {
+        startWithBroker("vm://crawler-idle?broker.persistent=false&broker.useJmx=false", () -> false);
+
+        HttpResponse<String> response = get("/ready");
+
+        assertEquals(503, response.statusCode());
+        assertTrue(response.body().contains("crawl queue consumer is not consuming"), response.body());
     }
 }

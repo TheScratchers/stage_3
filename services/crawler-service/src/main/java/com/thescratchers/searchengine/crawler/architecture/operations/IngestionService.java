@@ -56,12 +56,21 @@ public final class IngestionService {
      */
     public IngestResult ingest(int bookId)
             throws DownloadException, IOException, StorageException, EventPublicationException {
+        return ingest(bookId, null);
+    }
+
+    /**
+     * Same as {@link #ingest(int)}, carrying {@code taskId} in the {@code BookDownloaded} event so the
+     * book can be followed across workers (cluster contract, section 10).
+     */
+    public IngestResult ingest(int bookId, String taskId)
+            throws DownloadException, IOException, StorageException, EventPublicationException {
         requireValidId(bookId);
         Optional<IngestionRecord> existing = log.findById(bookId);
         if (existing.isPresent() && existing.get().isAvailable()) {
-            return announceAgain(existing.get());
+            return announceAgain(existing.get(), taskId);
         }
-        return downloadAndAnnounce(bookId);
+        return downloadAndAnnounce(bookId, taskId);
     }
 
     /** Returns the ingestion status ({@code available} or {@code failed}) of {@code bookId}, if any. */
@@ -75,14 +84,14 @@ public final class IngestionService {
         return log.listAvailable();
     }
 
-    private IngestResult announceAgain(IngestionRecord record) throws EventPublicationException {
+    private IngestResult announceAgain(IngestionRecord record, String taskId) throws EventPublicationException {
         int bookId = record.bookId();
         LOG.info("Book {} is already available in the datalake; skipping download and publishing event", bookId);
-        publisher.publish(BookDownloadedEvent.of(bookId, record.headerPath(), record.bodyPath(), record.ingestedAt()));
+        publisher.publish(BookDownloadedEvent.of(bookId, record.headerPath(), record.bodyPath(), record.ingestedAt(), taskId));
         return new IngestResult(bookId, IngestResult.STATUS_ALREADY_AVAILABLE, prefixOf(record.headerPath(), bookId));
     }
 
-    private IngestResult downloadAndAnnounce(int bookId)
+    private IngestResult downloadAndAnnounce(int bookId, String taskId)
             throws DownloadException, IOException, StorageException, EventPublicationException {
         StoredBook stored;
         try {
@@ -94,7 +103,7 @@ public final class IngestionService {
         String headerPath = stored.headerFile().toAbsolutePath().normalize().toString();
         String bodyPath = stored.bodyFile().toAbsolutePath().normalize().toString();
         log.recordAvailable(bookId, headerPath, bodyPath, stored.ingestedAt());
-        publisher.publish(BookDownloadedEvent.of(bookId, headerPath, bodyPath, stored.ingestedAt()));
+        publisher.publish(BookDownloadedEvent.of(bookId, headerPath, bodyPath, stored.ingestedAt(), taskId));
         String prefix = stored.directory().resolve(String.valueOf(bookId)).toAbsolutePath().normalize().toString();
         return new IngestResult(bookId, IngestResult.STATUS_DOWNLOADED, prefix);
     }
