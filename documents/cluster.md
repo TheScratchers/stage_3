@@ -64,6 +64,8 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
 | `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
+| `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
+| `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
 | `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:5701` list of cluster members (TCP-IP join, no multicast) |
 | `HAZELCAST_BACKUP_COUNT` | `1` | indexer, search (B) | Synchronous backups of every partition |
 | `HAZELCAST_CLUSTER_NAME` | `thescratchers` | indexer, search (B) | Keeps lab clusters of different groups apart |
@@ -110,7 +112,7 @@ Every role exposes both endpoints; they answer different questions.
 |---|---|
 | crawler | datalake directory writable, ingestion log reachable, broker connection open |
 | indexer | index store reachable (A: datamart open; B: member of the Hazelcast cluster), consumer connected to the broker |
-| search (A) | local index present and its version ≥ the version it must serve (section 9, Open — owner: M1) |
+| search (A) | the local copy has caught up since it started and its lag is under `INDEX_MAX_LAG_SECONDS` (section 9.1) |
 | search (B) | **Open — owner: M4**, together with the choice of Hazelcast member or client for search. A partition migration alone must not make every search instance unready, because reads are still served from the backups |
 
 ### 6.3 Internal endpoints added in Stage 3
@@ -118,6 +120,8 @@ Every role exposes both endpoints; they answer different questions.
 | Route | Role | Owner task | Purpose |
 |---|---|---|---|
 | `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body` | crawler | P2 | Read a stored document from the node that holds a replica |
+| `GET /index/versions` | indexer, search (A) | M2 | Version held for each index origin (section 9.1) |
+| `GET /index/changes?origin=&after=&limit=` | indexer, search (A) | M2 | Changes of one origin after a version, in order (section 9.1) |
 | further routes | — | the task that needs them | Added to `openapi.yaml` in the same pull request |
 
 `GET /ready` and the new `/health` fields are added to `openapi.yaml` by the pull request that
@@ -139,14 +143,24 @@ nodes hold it complete; the event lists where it can be read; an indexer on any 
 through the `DocumentReader` port without manual copies. P2 documents placement, durability and the
 shared view of the ingestion log.
 
-### 7.3 Indexing — Open — owner: M1
+### 7.3 Indexing
 
-Decided constraints (from `contracts.md`): competing consumers on `books.downloaded`; a message is
-acknowledged only after the update is committed; re-indexing is idempotent; redelivery handles
-retries and `ActiveMQ.DLQ` receives a message after 5 redeliveries. M1 documents which updates each
-indexer owns and when an update counts as published in each design.
-`books.indexed` is a non-durable topic, so a Design A copy that was down misses its events; M1
-also documents how such a copy catches up (for example by index version) before it reports ready.
+- **Ownership.** Indexers are competing consumers on `books.downloaded`: the indexer that receives
+  a message owns that update until it acknowledges it. No indexer owns a fixed set of books.
+- **Completion.** A message is acknowledged only after the update is committed:
+  - Design A: the SQLite transaction in the indexer's own `datamart.db`;
+  - Design B: the `books` entry of the new generation, including its synchronous backups
+    (section 9.2).
+- **Retries.** An indexer that fails or dies before acknowledging leaves the message to the broker,
+  which redelivers it to any indexer; after 5 redeliveries it goes to `ActiveMQ.DLQ`. Repeating an
+  update is harmless because indexing a book is idempotent.
+- **Publication.** A committed update is not necessarily visible yet: section 9 defines when a search
+  sees it. In both designs `BookIndexed` is only a notification, and no update depends on it.
+- **Rebuild.** `POST /index/rebuild` removes the books missing from the ingestion log it reads, so it
+  is not used in the cluster until that log is shared (P2).
+  - Design A: it and `GET /index/status` cover only the books held by the indexer that receives the
+    request. To remove every unavailable book, the rebuild is sent to each indexer, one at a time.
+  - Design B: one request to any indexer covers the whole index.
 
 ### 7.4 Events
 
@@ -157,7 +171,7 @@ additive.
 | Event | Added fields |
 |---|---|
 | `BookDownloaded` | `task_id`, `worker_id`, `locations` (where the document can be read, defined by P2) |
-| `BookIndexed` | `task_id`, `worker_id`, `index_version` (defined by M1) |
+| `BookIndexed` | `task_id`, `worker_id`; in Design A also `index_origin` (string) and `index_version` (integer), which identify the change (section 9.1) |
 
 ### 7.5 Brokers — details owner: P3
 
@@ -186,11 +200,10 @@ Decided constraints:
     publishes its `BookDownloaded` again. The caller is responsible for retrying until it gets
     `200`: the distributed crawl work queue (P1) treats a `503` as a failed attempt and retries
     it, and the `load-corpus` scripts retry with a delay (A2; today they do not);
-  - indexer endpoints: today the book stays indexed, the lost `BookIndexed` is logged and the
-    request answers `2xx`, because the event only refreshes the search filter cache. This rule is
-    **provisional**: in Design A, `BookIndexed` will carry `index_version` and publish the changes
-    to the local copies, so losing it is not acceptable; M1 replaces this rule in its pull
-    request.
+  - indexer endpoints: the book stays indexed, the lost `BookIndexed` is logged and the request
+    answers `2xx`. No update is lost: Design A copies also poll for changes, and in Design B the
+    update is already visible. Only the cached search filters depend on the event, until the next
+    one arrives.
 
 P3 documents how the messages left on `n2` when the clients return to `n1` are drained, and
 measures the failover and failback times.
@@ -221,10 +234,136 @@ measures the failover and failback times.
 | `INDEX_BACKEND` | `sqlite` | `hazelcast` |
 | Index placement | One complete SQLite index per search instance | Partitions and `HAZELCAST_BACKUP_COUNT` backups in the RAM of the cluster members |
 | Ports involved | `IndexStore`, `IndexReader` (SQLite adapters) | `IndexStore`, `IndexReader` (Hazelcast adapters) |
-| Publication and visibility | **Open — owner: M1/M2** | **Open — owner: M1/M4** |
+| Publication | Every copy pulls the changes it is missing | None: indexers write to the shared index |
+| Visible to a search | When the copy that answers has applied the change | When the indexer commits the book |
+| Durability of the index | On the disk of every copy | In RAM only: rebuilt from the documents after a full stop |
+| Implemented by | M2 (publication), A4 (reader, readiness) | M4 (store), A4 (reader) |
 
 The use cases (`operations`) are the same in both designs; only the adapters wired in each `*App`
 change with `INDEX_BACKEND`.
+
+### 9.1 Design A — publication to the local copies
+
+**Files.** Each indexer writes only its own `datamart.db`, which holds just the books it indexed.
+Each search instance writes only its own complete copy, `DATA_DIR/datamarts/search-copy.db`. Every
+file still has a single writer, and a worker needs no file from another role.
+
+**Versions.** There is no global version counter; every indexer numbers its own changes.
+
+- An **origin** is one indexer database, identified by `index_origin` = `<WORKER_ID>:<uuid>`. The
+  UUID is created with the database and stored in it, so an indexer that loses its disk becomes a new
+  origin instead of reusing numbers.
+- `index_version` is 1, 2, 3, … within an origin. It is assigned inside the transaction that commits
+  the change, so version order is commit order. Removing a book is also a change and leaves a
+  tombstone.
+- The version of a copy is the last version applied **for each origin**, for example
+  `{"n1-w1:3f2a…": 41, "n2-w1:9c07…": 38}`. It is stored in the same transaction as the changes.
+
+**Pull.** A copy asks its `INDEX_PEERS` for the changes it is missing when a `BookIndexed` arrives and
+also every second. A copy that was down, or that missed an event, catches up in the same way.
+
+1. `GET /index/versions` returns the versions the peer holds:
+   `{"versions":{"n1-w1:3f2a…":42}}`.
+2. `GET /index/changes?origin=n1-w1:3f2a…&after=41&limit=10` returns changes in version order, each
+   with everything needed to apply it:
+
+   ```json
+   {"origin":"n1-w1:3f2a…","up_to":42,"changes":[
+     {"index_version":42,"type":"upsert","indexed_at":"2026-12-15T17:30:00Z",
+      "book":{"book_id":1342,"title":"…","author":"…","language":"en","year":1998},
+      "postings":{"pride":50,"prejudice":8}}]}
+   ```
+
+   A removal has `"type":"delete"`, its time in `indexed_at`, and a `book` with only `book_id`.
+3. The copy applies the page in one transaction and moves its version for that origin to `up_to`. It
+   repeats until it holds the version reported by the peer. Versions can be skipped, because only the
+   latest change of each book is kept.
+
+Search copies serve both routes too, for every origin they hold, so a new copy can be completed
+while an origin is down. They keep no history per origin: for each book, a copy stores only the
+winning change (or its tombstone) with its origin, version and `indexed_at`. A change that lost a
+conflict is therefore not returned, but `up_to` still covers it; the puller gets the winning change
+when it pulls the other origin.
+
+**Conflicts.** When two origins have changed the same book, the change with the later `indexed_at`
+wins (ties: the greater `index_origin`), so all copies converge whatever order they pull in. A losing
+change is skipped but still advances the version. Two upserts of the same document have the
+same content, so the clocks only matter between an upsert and a removal. Removals come from
+`POST /index/rebuild`, so node clocks must be synchronised (NTP) before it is used in the cluster.
+
+**Readiness.** Requiring the newest version at all times would remove every copy from the pool
+whenever a book is indexed. Instead:
+
+1. *Starting:* the copy asks every peer for its versions (timeout 3 s) and becomes ready once it
+   reaches the highest one reported for each origin. If no peer answers, a copy that already has data
+   becomes ready after `INDEX_MAX_LAG_SECONDS`, and an empty one stays unready.
+2. *Running:* it stays ready unless a version it has seen on a reachable peer has been waiting for
+   longer than `INDEX_MAX_LAG_SECONDS`.
+
+Versions that only an unreachable peer holds are not required, so losing a node does not make the
+survivors unready.
+
+M2 exposes the state of the pull inside search, and `/ready` (A4) uses it: whether the starting
+catch-up has finished and, for each origin, the version applied and the current lag.
+
+**Guarantees and limits.**
+
+- Copies may differ for a short time: two consecutive queries routed to different copies can see
+  different states. The target is about 1 s; M5 measures it as freshness, from `indexed_at` until
+  every ready copy has applied the change.
+- A change that no copy has pulled yet exists only on its origin. If that node stops, the change is
+  delayed until it returns; if its disk is lost, the book must be indexed again from the datalake.
+- If a peer stops after serving a page that skips a losing change and before serving the winning one,
+  that book is delayed until another peer serves the winning change. If no peer still holds it, the
+  book must be indexed again.
+- Each copy costs a complete index on disk, plus the indexer's own database. M5 reports both.
+
+### 9.2 Design B — distributed index
+
+**Placement.** Three Hazelcast `IMap`s, each with `HAZELCAST_BACKUP_COUNT` synchronous backups:
+
+| Map | Key | Value |
+|---|---|---|
+| `books` | `book_id` | metadata, `indexed_at` and current **generation** |
+| `postings` | term | for each `book_id`, its frequency in each stored generation |
+| `book_terms` | `book_id` | every term that may hold postings of the book, needed to remove them |
+
+A query reads one `postings` entry per term from the members that own them. A backup only protects
+against the loss of a computer if it is on another one, so when a node runs more than one member, M4
+must configure host-aware partition groups and give each member its own port.
+
+**Visibility.** Writes to several keys are not atomic, so each time a book is indexed it gets a new,
+unique generation:
+
+1. add the new terms to `book_terms`, keeping those already there, and then write the postings of the
+   new generation next to the current ones;
+2. put the `books` entry with the new generation: **this is the commit**, and the update is visible
+   from here on;
+3. remove the postings of every other generation, and then leave only the new terms in `book_terms`.
+
+A reader reads the postings first and `books` next, and ignores postings that are not of the current generation; if it finds only an older generation
+for a book, it reads the postings again. It therefore sees each book in its previous or in its new
+version. If an indexer dies before step 2, nothing becomes visible and the message is redelivered; the
+next indexing of the book removes what was left.
+
+**Concurrent writes.**
+
+- *Different books, same term:* indexers share the `postings` entries, so a plain get and put would
+  lose updates. Every change to `postings`, including removals, uses an `EntryProcessor`, which is
+  atomic per key.
+- *Same book:* a `BookDownloaded` can be published twice (section 7.5) and reach two indexers. An
+  indexer holds the Hazelcast lock of the `book_id` in `books` during the three steps, and also while
+  it removes a book. Reads do not wait for the lock, and Hazelcast releases it if its holder dies.
+
+**Guarantees and limits.**
+
+- With one backup the index survives the loss of one node. Losing two at once, or a second one before
+  the backups are restored, can lose partitions; stopping every member loses the whole index.
+- Lost data is restored with `POST /index/rebuild`, which needs the documents to be readable from
+  that indexer (P2, M3).
+- Stop words are indexed, so the `postings` entries of common terms (`the`, `and`) grow with the
+  number of books and every update of those terms goes to the member that owns them. M6 measures this.
+- Member or client for search, and its readiness, stay open in section 6.2 (M4).
 
 ## 10. Tracing
 
