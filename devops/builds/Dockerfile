@@ -10,6 +10,7 @@
 #   crawler, indexer, search, broker
 #            one service per image, for running a role on its own or the broker
 #   gateway  Nginx + consul-template: the public /api routes to the ready search instances
+#   monitor  the resource monitor of a node (devops/monitor), run by devops/monitor/monitor-up
 
 FROM eclipse-temurin:21-jre AS base
 ENV DATA_DIR=/data \
@@ -50,6 +51,13 @@ RUN chmod +x /app/worker-entrypoint.sh
 ENV WORKER_ROLES=crawler,indexer,search
 EXPOSE 7001 7002 7003 5701
 ENTRYPOINT ["/app/worker-entrypoint.sh"]
+
+# Resource monitor of a node (devops/monitor/README.md): run with the node's process namespace
+# (--pid host) and the Docker socket, so that it sees every process of every container.
+FROM base AS monitor
+COPY devops/monitor/target/node-monitor.jar /app/node-monitor.jar
+ENV JAVA_OPTS="-Xmx64m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/node-monitor.jar --out /results \"$@\"", "monitor"]
 
 # Gateway (documents/cluster.md, section 8): Nginx whose upstream consul-template renders from the
 # passing search instances in Consul. Needs no jar.

@@ -19,6 +19,7 @@
         <module>services/indexer-service</module>
         <module>services/search-engine-service</module>
         <module>devops/integration-test</module>
+        <module>devops/monitor</module>
         <module>benchmarks/load-client</module>
         <module>benchmarks/integration</module>
     </modules>
