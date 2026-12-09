@@ -210,12 +210,19 @@ Decided constraints:
 - Messages persisted on a broker that fails wait on that broker until it returns; they are not
   lost, but they are not delivered meanwhile.
 - Publishers that run inside an HTTP request (`BookDownloaded` from the crawler, `BookIndexed`
-  from the indexer endpoints) must never block that request: when `BROKER_URL` uses `failover:`
-  they add `timeout=3000` to it, so a send fails after 3 s instead of waiting for a broker.
-  Consumers and subscribers keep waiting and reconnecting in the background. **Not implemented
-  yet:** today both publishers (`ActiveMqBookDownloadedPublisher`, `BookIndexedPublisher`) use
-  `BROKER_URL` as given, so with the cluster value and both brokers down a request would block.
-  P3 implements this rule, with a test, in the pull request that introduces the failover URL.
+  from the indexer endpoints) must never block that request. When `BROKER_URL` uses `failover:`
+  they add three options to it (`common.infrastructure.BrokerUrls.forPublisher`):
+  - `timeout=3000`: a message send waits at most 3 s for a broker;
+  - `startupMaxReconnectAttempts=1`: opening a connection tries each broker of the list once and
+    then fails. `timeout` alone does not cover it: without this option, opening a connection with
+    both brokers down waits forever;
+  - `nested.connectionTimeout=3000`: a TCP connection to a node that does not answer (powered off
+    rather than refusing) gives up after 3 s instead of 30 s.
+
+  So with no broker reachable a publish fails in at most 3 s per broker of the list; with `n1`
+  down it still reaches `n2`. Consumers and subscribers keep the URL as given and keep waiting and
+  reconnecting in the background. Tests: `BrokerUrlsTest`, `BookIndexedPublisherTest`,
+  `ActiveMqBookDownloadedPublisherTest`.
 - When that send fails, the work already done is kept and the HTTP answer is the one of
   `contracts.md` and `openapi.yaml`:
   - crawler (`POST /ingest/{book_id}`): the book stays stored and recorded as available, and the

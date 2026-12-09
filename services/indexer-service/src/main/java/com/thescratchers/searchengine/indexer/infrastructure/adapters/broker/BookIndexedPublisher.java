@@ -1,5 +1,6 @@
 package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
 
+import com.thescratchers.searchengine.common.infrastructure.BrokerUrls;
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
 import com.thescratchers.searchengine.indexer.architecture.ports.IndexListener;
 import jakarta.jms.Connection;
@@ -17,22 +18,21 @@ import org.slf4j.LoggerFactory;
  * books indexed from the queue.
  *
  * <p>It runs inside an HTTP request after the book has been committed, so it must neither fail
- * nor block that request. Unlike the queue consumer it therefore does not use the
- * {@code failover:} transport, which waits for the broker to come back: it connects directly,
- * gives up after {@value #TIMEOUT_MS} ms, logs the problem and drops the connection so that the
- * next publication tries again. Search does not lose correctness, only the freshness of its filter
+ * nor block that request: it gives up after {@value #TIMEOUT_MS} ms (a {@code failover:} URL gets
+ * {@code timeout=3000}, see {@link BrokerUrls#forPublisher}), logs the problem and drops the
+ * connection so that the next publication tries again. Search does not lose correctness, only the freshness of its filter
  * cache until the next event. Thread-safe: publications are serialised on the shared connection.
  */
 public final class BookIndexedPublisher implements IndexListener, AutoCloseable {
 
     private static final Logger LOG = LoggerFactory.getLogger(BookIndexedPublisher.class);
-    private static final int TIMEOUT_MS = 3000;
+    private static final int TIMEOUT_MS = BrokerUrls.PUBLISH_TIMEOUT_MS;
 
     private final ActiveMQConnectionFactory factory;
     private final String workerId;
     private Connection connection;
 
-    /** @param brokerUrl broker URL ({@code BROKER_URL}), e.g. {@code tcp://localhost:61616} */
+    /** @param brokerUrl broker URL ({@code BROKER_URL}), direct or {@code failover:} */
     public BookIndexedPublisher(String brokerUrl) {
         this(brokerUrl, null);
     }
@@ -40,7 +40,7 @@ public final class BookIndexedPublisher implements IndexListener, AutoCloseable 
     /** @param workerId worker reported in every event ({@code worker_id}), or {@code null} to leave it out */
     public BookIndexedPublisher(String brokerUrl, String workerId) {
         this.workerId = workerId;
-        this.factory = new ActiveMQConnectionFactory(brokerUrl);
+        this.factory = new ActiveMQConnectionFactory(BrokerUrls.forPublisher(brokerUrl));
         this.factory.setConnectResponseTimeout(TIMEOUT_MS);
         this.factory.setSendTimeout(TIMEOUT_MS);
     }
