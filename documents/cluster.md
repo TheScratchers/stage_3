@@ -259,6 +259,9 @@ the fault tests and is reported, never hidden:
   `20261215-1730_design-b_3nodes_r2`.
 - Results of a run live in `benchmarks/results/<run id>/` with `command.txt`, `host.txt` (one per
   node), the raw measurements and a summary. The report always cites the run id.
+- Resource use per node comes from the node monitor, started on every node with the run id
+  (`devops/monitor/monitor-up`): `resources-<node>.csv` and `resources-summary-<node>.csv`, which
+  include the supporting processes (Consul, Nginx, brokers) and the monitor itself.
 - Paired runs use the same corpus, tokenizer, query set, expected results, resource budgets and load
   settings. Query equivalence between the designs is checked on the same logical index state
   before any speed comparison.

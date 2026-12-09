@@ -34,7 +34,7 @@ stage_3/
 │   ├── integration-test/         # data-driven HTTP checks of the APIs and end-to-end pipeline
 │   ├── delivery/                 # versioned distributable artifacts
 │   ├── deployment/               # start, load and stop the system: plain JVMs or one Docker worker per node
-│   └── monitor/                  # health and resource monitoring of the cluster
+│   └── monitor/                  # node monitor: CPU, memory and network of every process and container
 ├── benchmarks/                   # load-client/ (HTTP load generator), integration/ (experiments)
 ├── samples/                      # fixed corpus: books.txt, words.txt and the 20 books split in books/
 └── documents/                    # contracts.md, cluster.md and openapi.yaml
@@ -182,6 +182,9 @@ into `<id>.header.txt` and `<id>.body.txt`, so tests run offline.
   latency percentiles per concurrency level together with the CPU and heap used by the load client
   itself (`client-resources.csv`), so a throughput ceiling can be attributed to the services or to
   the load generator. `benchmarks/integration` runs every integration experiment with one command.
+- Resource use of each cluster node (CPU and memory per process, network per container, node
+  totals): `./devops/monitor/monitor-up.sh n1 <run id>` on every node and `monitor-down.sh n1` at the
+  end; see [`devops/monitor/README.md`](devops/monitor/README.md).
 
 See [`benchmarks/README.md`](benchmarks/README.md) for the experiments and the result files.
 
