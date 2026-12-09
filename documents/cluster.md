@@ -64,6 +64,7 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `INDEX_BACKEND` | `sqlite` | indexer, search | `sqlite` = Design A, `hazelcast` = Design B |
 | `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
 | `CRAWLER_WORKERS` | `1` | crawler | Threads taking books from the crawl work queue (section 7.1) |
+| `TASK_LOG_SEARCH` | `true` | search | `false` turns off the `task=search` log line (section 10) |
 | `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
 | `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
@@ -395,12 +396,31 @@ Evidence for the node-by-task matrix comes from the logs and responses, never fr
   service reuses the incoming value or creates a UUID, returns it in the response together with
   `X-Worker-Id`, and logs it.
 - A crawl or index task carries `task_id` from the request that created it through its events, so
-  one book can be followed across workers.
-- Every completed task writes one log line in this format:
+  one book can be followed across workers:
+  - `POST /ingest/{book_id}`: the request id; `POST /crawl/{book_id}`: the `task_id` it returns;
+  - `BookDownloaded` carries that `task_id` and the `worker_id` that stored the book;
+  - `BookIndexed` from the queue consumer carries the same `task_id` and the `worker_id` that indexed
+    the book. `BookIndexed` from `POST /index/update/{book_id}` and the rebuild carries only
+    `worker_id`.
+- Every completed task writes one log line (logger `task`) in this format:
 
   ```text
   task=<ingest|index|search> task_id=<id> book_id=<id or -> worker=<WORKER_ID> node=<NODE_NAME> outcome=<ok|failed|duplicate> ms=<elapsed>
   ```
+
+  | Task | Written by | `task_id` | `duplicate` when |
+  |---|---|---|---|
+  | `ingest` | `POST /ingest/{book_id}`; the crawl queue consumer, once per attempt | request id; crawl `task_id` | the book was already available |
+  | `index` | `POST /index/update/{book_id}`; the `books.downloaded` consumer, once per attempt | request id; `task_id` of the event (`-` if absent) | — |
+  | `search` | `GET /search` | request id | — |
+
+  An HTTP task is `ok` below status 400 and `failed` otherwise. A failed queue attempt that is
+  retried writes `failed`, and its retry writes its own line.
+- `TASK_LOG_SEARCH=false` turns off only the `task=search` lines (the headers stay). One line per
+  search costs about 7 % throughput under load (8 clients, Docker), so M5 benchmarks state whether
+  it was on, and use the same value for both designs.
+- Implementation: `common.infrastructure.RequestTracing` (headers and HTTP task lines) and
+  `TaskLog` (the line format), installed by every `*App`.
 
 ## 11. Remaining dependencies
 

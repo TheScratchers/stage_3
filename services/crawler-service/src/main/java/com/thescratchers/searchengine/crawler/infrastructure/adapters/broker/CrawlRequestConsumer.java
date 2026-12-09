@@ -1,5 +1,7 @@
 package com.thescratchers.searchengine.crawler.infrastructure.adapters.broker;
 
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
@@ -48,6 +50,7 @@ public final class CrawlRequestConsumer implements AutoCloseable {
     private final ConnectionFactory factory;
     private final IngestionService ingestion;
     private final int workers;
+    private final TaskLog taskLog;
     private final Thread connector;
     private final List<Thread> workerThreads = new ArrayList<>();
     private final AtomicInteger activeWorkers = new AtomicInteger();
@@ -60,17 +63,23 @@ public final class CrawlRequestConsumer implements AutoCloseable {
      * @param workers   consumer threads ({@code CRAWLER_WORKERS}), at least 1
      */
     public CrawlRequestConsumer(String brokerUrl, IngestionService ingestion, int workers) {
-        this(factoryFor(brokerUrl), ingestion, workers);
+        this(brokerUrl, ingestion, workers, WorkerIdentity.fromConfig());
     }
 
-    /** Same as the public constructor, on a given connection factory (tests). */
-    CrawlRequestConsumer(ConnectionFactory factory, IngestionService ingestion, int workers) {
+    /** @param identity worker reported in the task log lines */
+    public CrawlRequestConsumer(String brokerUrl, IngestionService ingestion, int workers, WorkerIdentity identity) {
+        this(factoryFor(brokerUrl), ingestion, workers, identity);
+    }
+
+    /** Same as the public constructors, on a given connection factory (tests). */
+    CrawlRequestConsumer(ConnectionFactory factory, IngestionService ingestion, int workers, WorkerIdentity identity) {
         if (workers < 1) {
             throw new IllegalArgumentException("CRAWLER_WORKERS must be at least 1 but was " + workers);
         }
         this.factory = factory;
         this.ingestion = ingestion;
         this.workers = workers;
+        this.taskLog = new TaskLog(identity);
         this.connector = new Thread(this::connect, "crawl-consumer-connector");
         this.connector.setDaemon(true);
     }
@@ -152,31 +161,40 @@ public final class CrawlRequestConsumer implements AutoCloseable {
     }
 
     private void handle(Session session, Message message) throws JMSException {
+        long started = System.nanoTime();
         CrawlRequest request = null;
         try {
             request = parse(message);
-            IngestResult result = ingestion.ingest(request.bookId());
+            IngestResult result = ingestion.ingest(request.bookId(), request.taskId());
             session.commit();
-            LOG.info("Crawl task {} for book {} done: {}", request.taskId(), request.bookId(), result.status());
+            boolean duplicate = IngestResult.STATUS_ALREADY_AVAILABLE.equals(result.status());
+            completed(request, duplicate ? TaskLog.DUPLICATE : TaskLog.OK, started);
         } catch (DownloadException e) {
             if (e.reason() == DownloadException.Reason.NOT_FOUND) {
                 session.commit();
-                LOG.info("Crawl task {} dropped: book {} does not exist on Project Gutenberg",
-                        request.taskId(), request.bookId());
+                LOG.info("Book {} does not exist on Project Gutenberg; crawl task dropped", request.bookId());
+                completed(request, TaskLog.FAILED, started);
             } else {
-                retry(session, message, request, e);
+                retry(session, message, request, e, started);
             }
         } catch (Exception e) {
-            retry(session, message, request, e);
+            retry(session, message, request, e, started);
         }
     }
 
-    private static void retry(Session session, Message message, CrawlRequest request, Exception cause)
+    private void retry(Session session, Message message, CrawlRequest request, Exception cause, long started)
             throws JMSException {
         LOG.warn("Crawl task {} failed (delivery {}); it goes back to the queue: {}",
                 request == null ? message.getJMSMessageID() : request.taskId(), deliveryCount(message),
                 cause.getMessage());
         session.rollback();
+        if (request != null) {
+            completed(request, TaskLog.FAILED, started);
+        }
+    }
+
+    private void completed(CrawlRequest request, String outcome, long started) {
+        taskLog.completed(TaskLog.INGEST, request.taskId(), request.bookId(), outcome, (System.nanoTime() - started) / 1_000_000);
     }
 
     private static CrawlRequest parse(Message message) throws JMSException {

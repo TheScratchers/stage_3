@@ -17,6 +17,7 @@ Read through `common.Config` (environment variable → JVM system property → d
 | `BROKER_URL` | `tcp://localhost:61616` | all services |
 | `INDEXER_WORKERS` | `2` | indexer-service (consumer threads per process) |
 | `CRAWLER_WORKERS` | `1` | crawler-service (crawl queue consumer threads per process) |
+| `TASK_LOG_SEARCH` | `true` | search-engine-service (`false` drops the `task=search` log line) |
 | `GUTENBERG_BASE_URL` | `https://www.gutenberg.org` | crawler-service |
 | `GUTENBERG_TIMEOUT_SECONDS` | `30` | crawler-service |
 | `DATALAKE_LAYOUT` | `time_based` | crawler-service |
@@ -89,6 +90,8 @@ JSON serialised with Gson, `snake_case` fields, persistent delivery.
 
 - The consumer acknowledges a message only after its work has been committed; on failure there is
   no acknowledgement and the broker redelivers it. After 5 redeliveries it goes to `ActiveMQ.DLQ`.
+- Stage 3 adds `task_id` and `worker_id` to `BookDownloaded` and `BookIndexed`; they are left out
+  when unknown (`documents/cluster.md`, section 10). Consumers ignore fields they do not know.
 - Duplicates are harmless because indexing is idempotent. No ordering between different books is
   assumed.
 

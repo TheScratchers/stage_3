@@ -1,6 +1,9 @@
 package com.thescratchers.searchengine.crawler;
 
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
+import com.thescratchers.searchengine.common.infrastructure.Readiness;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
+import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
 import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
@@ -24,19 +27,24 @@ import java.net.http.HttpResponse;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@code POST /crawl/{book_id}} puts the book in the crawl work queue and answers at once. */
+/**
+ * {@code POST /crawl/{book_id}} puts the book in the crawl work queue and answers at once; ingest
+ * requests carry their request id to the {@code BookDownloaded} event.
+ */
 class CrawlerAppCrawlRouteTest {
 
     @TempDir
     Path tempDir;
 
     private final List<CrawlRequest> queued = new ArrayList<>();
+    private final List<BookDownloadedEvent> announced = new ArrayList<>();
     private boolean brokerDown;
     private Javalin app;
 
@@ -44,15 +52,17 @@ class CrawlerAppCrawlRouteTest {
     void setUp() throws Exception {
         BookDownloader downloader = new BookDownloader(new GutenbergHttpClient("http://localhost:1", Duration.ofSeconds(1)),
                 new FileSystemDatalake(tempDir, DatalakeLayout.TIME_BASED), Clock.systemUTC());
-        IngestionService service = new IngestionService(downloader,
-                new SqliteIngestionLog(tempDir.resolve("ingestion.db")), event -> { });
+        SqliteIngestionLog log = new SqliteIngestionLog(tempDir.resolve("ingestion.db"));
+        log.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", Instant.parse("2026-12-01T10:00:00Z"));
+        IngestionService service = new IngestionService(downloader, log, announced::add);
         CrawlScheduler scheduler = new CrawlScheduler(request -> {
             if (brokerDown) {
                 throw new EventPublicationException("broker down", null);
             }
             queued.add(request);
         });
-        app = CrawlerApp.start(0, service, scheduler);
+        app = CrawlerApp.start(0, service, new WorkerIdentity("n1", "n1-w1", "10.0.0.1"),
+                Readiness.Check.alwaysReady(), scheduler);
     }
 
     @AfterEach
@@ -112,6 +122,19 @@ class CrawlerAppCrawlRouteTest {
                 real.stop();
             }
         }
+    }
+
+    @Test
+    void anIngestRequestPassesItsRequestIdToBookDownloaded() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + "/ingest/1342"))
+                .header("X-Request-Id", "req-7").POST(HttpRequest.BodyPublishers.noBody()).build();
+
+        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertEquals("req-7", response.headers().firstValue("X-Request-Id").orElseThrow());
+        assertEquals("n1-w1", response.headers().firstValue("X-Worker-Id").orElseThrow());
+        assertEquals("req-7", announced.get(0).taskId());
     }
 
     private HttpResponse<String> post(String path) throws Exception {

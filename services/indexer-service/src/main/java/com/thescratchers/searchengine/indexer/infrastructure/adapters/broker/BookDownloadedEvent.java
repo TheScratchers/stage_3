@@ -10,9 +10,10 @@ package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
  * @param headerPath header file, to be used as published
  * @param bodyPath   body file, to be used as published
  * @param ingestedAt ingestion time, ISO-8601 UTC
+ * @param taskId     task that ingested the book (cluster contract, section 10), or {@code null}
  */
 public record BookDownloadedEvent(String event, int version, int bookId, String headerPath, String bodyPath,
-                                  String ingestedAt) {
+                                  String ingestedAt, String taskId) {
 
     /** Value of {@link #event()} for this event type. */
     public static final String NAME = "BookDownloaded";

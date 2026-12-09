@@ -5,6 +5,8 @@ import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
+import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.search.architecture.domain.IndexUnavailableException;
 import com.thescratchers.searchengine.search.architecture.operations.FilterValuesCache;
@@ -14,6 +16,7 @@ import com.thescratchers.searchengine.search.infrastructure.adapters.broker.Book
 import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteDatamartReader;
 import com.thescratchers.searchengine.search.infrastructure.adapters.web.SearchController;
 import io.javalin.Javalin;
+import io.javalin.http.HandlerType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,6 +30,7 @@ import org.slf4j.LoggerFactory;
  * {@code BookIndexed} events). The service starts and answers requests even if the datamart or
  * the broker are not available yet; {@code GET /ready} tells whether it can answer searches. The
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
+ * {@code TASK_LOG_SEARCH=false} turns off the {@code task=search} log line (headers stay).
  */
 public final class SearchApp {
 
@@ -81,6 +85,12 @@ public final class SearchApp {
             // Browser front-ends may be served from another origin (see documents/openapi.yaml).
             config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.anyHost()));
         });
+        if (Config.getBoolean("TASK_LOG_SEARCH", true)) {
+            RequestTracing.install(app, identity, new RequestTracing.TaskRoute(HandlerType.GET, "/search", TaskLog.SEARCH));
+        } else {
+            // Benchmarks: keep the tracing headers, drop the one log line per search.
+            RequestTracing.install(app, identity);
+        }
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
         app.get("/ready", ctx -> {
             HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());
