@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.function.BooleanSupplier;
 
 /**
  * Entry point and composition root of the Crawler Service: the only class that knows which adapter
@@ -62,7 +63,7 @@ public final class CrawlerApp {
                     new CrawlRequestConsumer(brokerUrl, service, Config.getInt("CRAWLER_WORKERS", 1));
 
             Javalin app = start(Config.getInt("CRAWLER_PORT", 7001), service, identity,
-                    readiness(datalake, log, broker), new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()));
+                    readiness(datalake, log, broker, consumer::isConsuming), new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()));
             consumer.start();
             ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -112,9 +113,11 @@ public final class CrawlerApp {
 
     /**
      * Readiness of the crawler (documents/cluster.md, section 6.2): the datalake directory is
-     * writable, the ingestion log answers a query and the broker connection is open.
+     * writable, the ingestion log answers a query, the broker connection is open and every worker of
+     * the crawl queue consumer is taking requests.
      */
-    public static Readiness.Check readiness(Path datalake, SqliteIngestionLog log, BrokerConnectionMonitor broker) {
+    public static Readiness.Check readiness(Path datalake, SqliteIngestionLog log, BrokerConnectionMonitor broker,
+                                            BooleanSupplier crawlConsumer) {
         return Readiness.Check.all(
                 () -> datalakeWritable(datalake),
                 () -> {
@@ -125,7 +128,9 @@ public final class CrawlerApp {
                         return Readiness.notReady("ingestion log is not reachable: " + e.getMessage());
                     }
                 },
-                () -> broker.isConnected() ? Readiness.ok() : Readiness.notReady("broker connection is not open"));
+                () -> broker.isConnected() ? Readiness.ok() : Readiness.notReady("broker connection is not open"),
+                () -> crawlConsumer.getAsBoolean() ? Readiness.ok()
+                        : Readiness.notReady("crawl queue consumer is not consuming"));
     }
 
     private static Readiness datalakeWritable(Path datalake) {

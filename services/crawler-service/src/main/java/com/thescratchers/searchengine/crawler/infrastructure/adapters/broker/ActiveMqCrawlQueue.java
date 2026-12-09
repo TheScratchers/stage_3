@@ -1,5 +1,6 @@
 package com.thescratchers.searchengine.crawler.infrastructure.adapters.broker;
 
+import com.thescratchers.searchengine.common.infrastructure.BrokerUrls;
 import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
@@ -30,8 +31,21 @@ public final class ActiveMqCrawlQueue implements CrawlQueue, AutoCloseable {
         this.connectionFactory = Objects.requireNonNull(connectionFactory, "connectionFactory");
     }
 
+    /** Queue on {@code BROKER_URL}. */
     public static ActiveMqCrawlQueue fromConfig() {
-        return new ActiveMqCrawlQueue(new ActiveMQConnectionFactory(Config.get("BROKER_URL", "tcp://localhost:61616")));
+        return forBrokerUrl(Config.get("BROKER_URL", "tcp://localhost:61616"));
+    }
+
+    /**
+     * Queue on {@code brokerUrl}. It submits inside {@code POST /crawl/{book_id}}, so it follows the
+     * publisher rule of {@code documents/cluster.md} section 7.5 ({@link BrokerUrls#forPublisher}):
+     * with no broker reachable a submit fails within about 3 s and the request answers {@code 503}.
+     */
+    public static ActiveMqCrawlQueue forBrokerUrl(String brokerUrl) {
+        ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(BrokerUrls.forPublisher(brokerUrl));
+        factory.setConnectResponseTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
+        factory.setSendTimeout(BrokerUrls.PUBLISH_TIMEOUT_MS);
+        return new ActiveMqCrawlQueue(factory);
     }
 
     @Override

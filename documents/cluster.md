@@ -111,7 +111,7 @@ Every role exposes both endpoints; they answer different questions.
 
 | Role | Ready when |
 |---|---|
-| crawler | datalake directory writable, ingestion log reachable, broker connection open |
+| crawler | datalake directory writable, ingestion log reachable, broker connection open, every crawl queue worker taking requests (section 7.1) |
 | indexer | index store reachable (A: datamart open; B: member of the Hazelcast cluster), consumer connected to the broker |
 | search (A) | the local copy has caught up since it started and its lag is under `INDEX_MAX_LAG_SECONDS` (section 9.1) |
 | search (B) | **Open — owner: M4**, together with the choice of Hazelcast member or client for search. A partition migration alone must not make every search instance unready, because reads are still served from the backups |
@@ -135,7 +135,8 @@ implements them.
 
 - **Queue.** Books to crawl wait in the persistent ActiveMQ queue `crawl.requests`
   (`contracts.md` section 4). `POST /crawl/{book_id}` on any crawler adds one and answers `202` with
-  its `task_id` at once; the download happens later on whichever crawler takes it.
+  its `task_id` at once; the download happens later on whichever crawler takes it. Queueing follows
+  the publisher rule of section 7.5: with no broker reachable it answers `503` within about 3 s.
   `POST /ingest/{book_id}` still ingests on the crawler that receives it.
 - **Claim.** Every crawler runs `CRAWLER_WORKERS` consumer threads (competing consumers, prefetch 1),
   so the broker hands each request to one crawler, and an idle crawler of any node takes the next
@@ -150,6 +151,9 @@ implements them.
   to 5 times and then moves it to `ActiveMQ.DLQ`, where it stays as evidence of the failed task.
   Because of the message group (`JMSXGroupID=book-<id>`), a failed book is retried on the **same
   crawler while it is alive**; only if that crawler dies does the group move to another one.
+- **Workers do not die.** A broker error in a worker (a commit or rollback that fails, a broken
+  session) does not end it: it opens a new session and goes on, and the uncommitted request goes
+  back to the queue. While a worker has no session, the crawler is not ready (section 6.2).
 - **No duplicate downloads.** Ingesting is idempotent: a book already recorded as available is not
   downloaded again, only announced again. Until P2 shares the ingestion log, a crawler only sees the
   books stored on its own node.

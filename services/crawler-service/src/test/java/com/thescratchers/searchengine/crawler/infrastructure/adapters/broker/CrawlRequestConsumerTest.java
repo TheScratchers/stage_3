@@ -10,7 +10,11 @@ import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.F
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.SqliteIngestionLog;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.gutenberg.GutenbergHttpClient;
 import io.javalin.Javalin;
+import jakarta.jms.Connection;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.JMSException;
 import jakarta.jms.MessageConsumer;
+import jakarta.jms.Session;
 import jakarta.jms.TextMessage;
 import org.apache.activemq.ActiveMQConnectionFactory;
 import org.junit.jupiter.api.AfterEach;
@@ -18,18 +22,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -173,6 +184,73 @@ class CrawlRequestConsumerTest {
         assertNotNull(announced);
         assertTrue(announced.getText().contains("\"book_id\":" + SLOW));
         assertTrue(survivorLog.findById(SLOW).orElseThrow().isAvailable());
+    }
+
+    @Test
+    void aWorkerWhoseCommitFailsKeepsTakingRequests() throws Exception {
+        AtomicInteger failedCommits = new AtomicInteger();
+        CrawlRequestConsumer consumer = new CrawlRequestConsumer(
+                failingFirstCommit(CrawlRequestConsumer.factoryFor(broker.url()), failedCommits), crawler("n1"), 1);
+        resources.add(consumer);
+        consumer.start();
+
+        scheduler.schedule(1342);
+        scheduler.schedule(84);
+
+        Set<String> announced = new HashSet<>();
+        for (int i = 0; i < 10 && announced.size() < 2; i++) {
+            TextMessage message = (TextMessage) broker.receive(CrawlTestBroker.DOWNLOADED_QUEUE, WAIT_MS);
+            assertNotNull(message, "BookDownloaded after " + announced);
+            announced.add(message.getText().contains("\"book_id\":1342") ? "1342" : "84");
+        }
+        assertEquals(Set.of("1342", "84"), announced);
+        assertEquals(1, failedCommits.get());
+        for (int i = 0; i < 50 && !consumer.isConsuming(); i++) {
+            Thread.sleep(100);
+        }
+        assertTrue(consumer.isConsuming());
+    }
+
+    @Test
+    void isNotConsumingOnceClosed() throws Exception {
+        CrawlRequestConsumer consumer = start(crawler("n1"), 2);
+        for (int i = 0; i < 50 && !consumer.isConsuming(); i++) {
+            Thread.sleep(100);
+        }
+        assertTrue(consumer.isConsuming());
+
+        consumer.close();
+
+        assertFalse(consumer.isConsuming());
+    }
+
+    /**
+     * A factory whose first {@code Session.commit()} breaks the session (closes it) and fails, as a
+     * commit does when the broker connection drops at that moment.
+     */
+    private static ConnectionFactory failingFirstCommit(ConnectionFactory real, AtomicInteger failedCommits) {
+        return proxy(ConnectionFactory.class, real, (method, result) ->
+                result instanceof Connection connection ? proxy(Connection.class, connection, (m, r) ->
+                        r instanceof Session session ? proxy(Session.class, session, null, failedCommits) : r, null) : result,
+                null);
+    }
+
+    private static <T> T proxy(Class<T> type, T target, BiFunction<Method, Object, Object> wrapResult,
+                               AtomicInteger failedCommits) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (p, method, args) -> {
+            if (failedCommits != null && method.getName().equals("commit") && failedCommits.get() == 0) {
+                failedCommits.incrementAndGet();
+                ((Session) target).close();
+                throw new JMSException("commit failed: connection dropped (test)");
+            }
+            Object result;
+            try {
+                result = method.invoke(target, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+            return wrapResult == null ? result : wrapResult.apply(method, result);
+        }));
     }
 
     private CrawlRequestConsumer start(IngestionService crawler, int workers) {

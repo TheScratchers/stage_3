@@ -5,6 +5,7 @@ import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
 import com.thescratchers.searchengine.crawler.architecture.operations.IngestionService;
 import jakarta.jms.Connection;
+import jakarta.jms.ConnectionFactory;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import jakarta.jms.MessageConsumer;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Takes books from the {@code crawl.requests} queue and ingests them (cluster contract, section 7.1).
@@ -43,11 +45,12 @@ public final class CrawlRequestConsumer implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(CrawlRequestConsumer.class);
     private static final long RECEIVE_TIMEOUT_MS = 1000;
 
-    private final ActiveMQConnectionFactory factory;
+    private final ConnectionFactory factory;
     private final IngestionService ingestion;
     private final int workers;
     private final Thread connector;
     private final List<Thread> workerThreads = new ArrayList<>();
+    private final AtomicInteger activeWorkers = new AtomicInteger();
     private volatile Connection connection;
     private volatile boolean closed;
 
@@ -57,12 +60,15 @@ public final class CrawlRequestConsumer implements AutoCloseable {
      * @param workers   consumer threads ({@code CRAWLER_WORKERS}), at least 1
      */
     public CrawlRequestConsumer(String brokerUrl, IngestionService ingestion, int workers) {
+        this(factoryFor(brokerUrl), ingestion, workers);
+    }
+
+    /** Same as the public constructor, on a given connection factory (tests). */
+    CrawlRequestConsumer(ConnectionFactory factory, IngestionService ingestion, int workers) {
         if (workers < 1) {
             throw new IllegalArgumentException("CRAWLER_WORKERS must be at least 1 but was " + workers);
         }
-        this.factory = new ActiveMQConnectionFactory(failoverUrl(brokerUrl));
-        this.factory.getRedeliveryPolicy().setMaximumRedeliveries(0);
-        this.factory.getPrefetchPolicy().setQueuePrefetch(1);
+        this.factory = factory;
         this.ingestion = ingestion;
         this.workers = workers;
         this.connector = new Thread(this::connect, "crawl-consumer-connector");
@@ -97,20 +103,52 @@ public final class CrawlRequestConsumer implements AutoCloseable {
         }
     }
 
+    /**
+     * Takes requests until the consumer is closed. A broker error (a failed commit or rollback, a
+     * broken session) never ends the worker: it opens a new session and goes on. The uncommitted
+     * request goes back to the queue with the old session.
+     */
     private void work(Connection conn) {
-        try (Session session = conn.createSession(true, Session.SESSION_TRANSACTED);
-             MessageConsumer consumer = session.createConsumer(session.createQueue(CrawlMessages.QUEUE))) {
-            while (!closed) {
-                Message message = consumer.receive(RECEIVE_TIMEOUT_MS);
-                if (message != null) {
-                    handle(session, message);
+        while (!closed) {
+            try (Session session = conn.createSession(true, Session.SESSION_TRANSACTED);
+                 MessageConsumer consumer = session.createConsumer(session.createQueue(CrawlMessages.QUEUE))) {
+                activeWorkers.incrementAndGet();
+                try {
+                    while (!closed) {
+                        Message message = consumer.receive(RECEIVE_TIMEOUT_MS);
+                        if (message != null) {
+                            handle(session, message);
+                        }
+                    }
+                } finally {
+                    activeWorkers.decrementAndGet();
                 }
-            }
-        } catch (JMSException e) {
-            if (!closed) {
-                LOG.error("Worker {} stopped because of a broker error", Thread.currentThread().getName(), e);
+            } catch (JMSException | RuntimeException e) {
+                if (closed) {
+                    return;
+                }
+                LOG.warn("Worker {} lost its session ({}); opening a new one", Thread.currentThread().getName(),
+                        e.getMessage());
+                pause();
             }
         }
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(RECEIVE_TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Whether every worker has an open session on the queue, for the crawler's readiness
+     * ({@code GET /ready}). It is false before the connection opens, while a worker replaces a
+     * broken session and after {@link #close()}.
+     */
+    public boolean isConsuming() {
+        return !closed && activeWorkers.get() == workers;
     }
 
     private void handle(Session session, Message message) throws JMSException {
@@ -154,6 +192,14 @@ public final class CrawlRequestConsumer implements AutoCloseable {
         } catch (JMSException e) {
             return 1;
         }
+    }
+
+    /** Connection factory for {@code brokerUrl}: failover transport, prefetch 1, no client redelivery. */
+    static ActiveMQConnectionFactory factoryFor(String brokerUrl) {
+        ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(failoverUrl(brokerUrl));
+        factory.getRedeliveryPolicy().setMaximumRedeliveries(0);
+        factory.getPrefetchPolicy().setQueuePrefetch(1);
+        return factory;
     }
 
     /** Wraps {@code brokerUrl} in the {@code failover:} transport unless it already uses it. */

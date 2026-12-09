@@ -5,6 +5,7 @@ import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
 import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
 import com.thescratchers.searchengine.crawler.architecture.operations.IngestionService;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqCrawlQueue;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.DatalakeLayout;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.FileSystemDatalake;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.SqliteIngestionLog;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -86,8 +88,38 @@ class CrawlerAppCrawlRouteTest {
         assertTrue(response.body().contains("UNAVAILABLE"));
     }
 
+    @Test
+    void withTheClusterFailoverUrlAndNoBrokerItAnswers503WithinSeconds() throws Exception {
+        int closedPort;
+        try (ServerSocket socket = new ServerSocket(0)) {
+            closedPort = socket.getLocalPort();
+        }
+        String cluster = "failover:(tcp://127.0.0.1:" + closedPort + ")?randomize=false&priorityBackup=true";
+        IngestionService service = new IngestionService(new BookDownloader(
+                new GutenbergHttpClient("http://localhost:1", Duration.ofSeconds(1)),
+                new FileSystemDatalake(tempDir.resolve("real"), DatalakeLayout.TIME_BASED), Clock.systemUTC()),
+                new SqliteIngestionLog(tempDir.resolve("real.db")), event -> { });
+        try (ActiveMqCrawlQueue queue = ActiveMqCrawlQueue.forBrokerUrl(cluster)) {
+            Javalin real = CrawlerApp.start(0, service, new CrawlScheduler(queue));
+            try {
+                long start = System.nanoTime();
+                HttpResponse<String> response = post(real, "/crawl/1342");
+                long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+
+                assertEquals(503, response.statusCode());
+                assertTrue(elapsedMs < 10_000, "answered after " + elapsedMs + " ms");
+            } finally {
+                real.stop();
+            }
+        }
+    }
+
     private HttpResponse<String> post(String path) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + app.port() + path))
+        return post(app, path);
+    }
+
+    private static HttpResponse<String> post(Javalin target, String path) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + target.port() + path))
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
     }
