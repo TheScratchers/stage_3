@@ -1,5 +1,7 @@
-# The images only need the executable jars and the worker entrypoint (devops/builds/Dockerfile).
+# The images only need the executable jars, the worker entrypoint and the gateway files
+# (devops/builds/Dockerfile).
 **
 !services/*/target/*.jar
+!devops/monitor/target/node-monitor.jar
 !devops/builds/worker-entrypoint.sh
 !devops/builds/gateway/

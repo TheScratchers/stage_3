@@ -5,8 +5,8 @@
 #   $env:IMAGE_TAG = "run42"; .\devops\builds\build-images.ps1
 #
 # Builds thescratchers/<image>:<IMAGE_TAG> and thescratchers/<image>:latest for the worker, the three
-# services and the broker. IMAGE_TAG defaults to the short id of the current commit, so the image
-# used by every run can be traced back to its source.
+# services, the broker, the gateway and the node monitor. IMAGE_TAG defaults to the short id of the
+# current commit, so the image used by every run can be traced back to its source.
 
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "..\..")
@@ -18,8 +18,11 @@ foreach ($module in "broker", "crawler-service", "indexer-service", "search-engi
         throw "Missing services\$module\target\$module.jar: run mvn clean verify first."
     }
 }
+if (-not (Test-Path "devops\monitor\target\node-monitor.jar")) {
+    throw "Missing devops\monitor\target\node-monitor.jar: run mvn clean verify first."
+}
 
-foreach ($image in "worker", "crawler", "indexer", "search", "broker", "gateway") {
+foreach ($image in "worker", "crawler", "indexer", "search", "broker", "gateway", "monitor") {
     Write-Host "Building thescratchers/${image}:$tag"
     # docker reports progress on stderr: only its exit code tells whether it failed.
     $ErrorActionPreference = "Continue"
