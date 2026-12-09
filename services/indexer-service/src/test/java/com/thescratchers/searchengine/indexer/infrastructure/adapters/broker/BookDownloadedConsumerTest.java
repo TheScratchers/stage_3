@@ -2,6 +2,7 @@ package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.IngestionLogFixture;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.FileSystemDocumentReader;
@@ -83,6 +84,21 @@ class BookDownloadedConsumerTest {
     }
 
     @Test
+    void bookIndexedCarriesTheTaskOfTheDownloadAndTheWorker() throws Exception {
+        MessageConsumer indexed = broker.subscribeIndexed();
+        start(1);
+        JsonObject downloaded = JsonParser.parseString(TestBroker.downloadedEvent(1342)).getAsJsonObject();
+        downloaded.addProperty("task_id", "req-42");
+        downloaded.addProperty("worker_id", "n1-w1");
+
+        broker.sendDownloaded(downloaded.toString());
+
+        JsonObject published = JsonParser.parseString(TestBroker.text(indexed.receive(WAIT_MS))).getAsJsonObject();
+        assertEquals("req-42", published.get("task_id").getAsString());
+        assertEquals("n3-w1", published.get("worker_id").getAsString());
+    }
+
+    @Test
     void duplicateEventsAreHarmless() throws Exception {
         MessageConsumer indexed = broker.subscribeIndexed();
         start(2);
@@ -161,7 +177,8 @@ class BookDownloadedConsumerTest {
     }
 
     private void start(int workers) {
-        consumer = new BookDownloadedConsumer(broker.url(), new BookIndexer(new FileSystemDocumentReader(), store), workers);
+        consumer = new BookDownloadedConsumer(broker.url(), new BookIndexer(new FileSystemDocumentReader(), store), workers,
+                new WorkerIdentity("n3", "n3-w1", "10.0.0.3"));
         consumer.start();
     }
 }

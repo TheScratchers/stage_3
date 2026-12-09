@@ -395,12 +395,28 @@ Evidence for the node-by-task matrix comes from the logs and responses, never fr
   service reuses the incoming value or creates a UUID, returns it in the response together with
   `X-Worker-Id`, and logs it.
 - A crawl or index task carries `task_id` from the request that created it through its events, so
-  one book can be followed across workers.
-- Every completed task writes one log line in this format:
+  one book can be followed across workers:
+  - `POST /ingest/{book_id}`: the request id; `POST /crawl/{book_id}`: the `task_id` it returns;
+  - `BookDownloaded` carries that `task_id` and the `worker_id` that stored the book;
+  - `BookIndexed` from the queue consumer carries the same `task_id` and the `worker_id` that indexed
+    the book. `BookIndexed` from `POST /index/update/{book_id}` and the rebuild carries only
+    `worker_id`.
+- Every completed task writes one log line (logger `task`) in this format:
 
   ```text
   task=<ingest|index|search> task_id=<id> book_id=<id or -> worker=<WORKER_ID> node=<NODE_NAME> outcome=<ok|failed|duplicate> ms=<elapsed>
   ```
+
+  | Task | Written by | `task_id` | `duplicate` when |
+  |---|---|---|---|
+  | `ingest` | `POST /ingest/{book_id}`; the crawl queue consumer, once per attempt | request id; crawl `task_id` | the book was already available |
+  | `index` | `POST /index/update/{book_id}`; the `books.downloaded` consumer, once per attempt | request id; `task_id` of the event (`-` if absent) | — |
+  | `search` | `GET /search` | request id | — |
+
+  An HTTP task is `ok` below status 400 and `failed` otherwise. A failed queue attempt that is
+  retried writes `failed`, and its retry writes its own line.
+- Implementation: `common.infrastructure.RequestTracing` (headers and HTTP task lines) and
+  `TaskLog` (the line format), installed by every `*App`.
 
 ## 11. Remaining dependencies
 

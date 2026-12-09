@@ -3,6 +3,8 @@ package com.thescratchers.searchengine.crawler.infrastructure.adapters.web;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
@@ -68,7 +70,10 @@ public final class IngestionController {
     }
 
     private void ingest(Context ctx) throws Exception {
-        IngestResult result = service.ingest(bookId(ctx));
+        IngestResult result = service.ingest(bookId(ctx), RequestTracing.requestId(ctx));
+        if (IngestResult.STATUS_ALREADY_AVAILABLE.equals(result.status())) {
+            RequestTracing.outcome(ctx, TaskLog.DUPLICATE);
+        }
         json(ctx, 200, result);
     }
 

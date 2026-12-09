@@ -5,6 +5,8 @@ import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
+import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
 import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
@@ -18,6 +20,7 @@ import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.S
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.gutenberg.GutenbergHttpClient;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.web.IngestionController;
 import io.javalin.Javalin;
+import io.javalin.http.HandlerType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -60,7 +63,7 @@ public final class CrawlerApp {
             BrokerConnectionMonitor broker = new BrokerConnectionMonitor(brokerUrl).start();
             IngestionService service = createService(log);
             CrawlRequestConsumer consumer =
-                    new CrawlRequestConsumer(brokerUrl, service, Config.getInt("CRAWLER_WORKERS", 1));
+                    new CrawlRequestConsumer(brokerUrl, service, Config.getInt("CRAWLER_WORKERS", 1), identity);
 
             Javalin app = start(Config.getInt("CRAWLER_PORT", 7001), service, identity,
                     readiness(datalake, log, broker, consumer::isConsuming), new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()));
@@ -100,6 +103,8 @@ public final class CrawlerApp {
     public static Javalin start(int port, IngestionService service, WorkerIdentity identity, Readiness.Check readiness,
                                 CrawlScheduler scheduler) {
         Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
+        RequestTracing.install(app, identity,
+                new RequestTracing.TaskRoute(HandlerType.POST, "/ingest/{book_id}", TaskLog.INGEST));
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
         app.get("/ready", ctx -> {
             HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());

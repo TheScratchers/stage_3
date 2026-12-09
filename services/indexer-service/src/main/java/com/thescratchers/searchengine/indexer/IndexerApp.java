@@ -5,6 +5,8 @@ import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
+import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
+import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
 import com.thescratchers.searchengine.indexer.architecture.operations.IndexingService;
@@ -15,6 +17,7 @@ import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.I
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart.SqliteDatamartStore;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.web.IndexingController;
 import io.javalin.Javalin;
+import io.javalin.http.HandlerType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -49,15 +52,15 @@ public final class IndexerApp {
     /** Starts the service wired from the configuration and stops it when the JVM shuts down. */
     public static void main(String[] args) throws StorageException {
         String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
+        WorkerIdentity identity = WorkerIdentity.fromConfig();
         SqliteDatamartStore index = new SqliteDatamartStore(Config.datamartDb());
         BookIndexer indexer = new BookIndexer(new FileSystemDocumentReader(), index);
-        BookIndexedPublisher publisher = new BookIndexedPublisher(brokerUrl);
+        BookIndexedPublisher publisher = new BookIndexedPublisher(brokerUrl, identity.workerId());
         IndexingService service = new IndexingService(
                 new IngestionLogReader(Config.datalakeDir().resolve(INGESTION_DB)), indexer, index, publisher);
         BookDownloadedConsumer consumer =
-                new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2));
+                new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2), identity);
 
-        WorkerIdentity identity = WorkerIdentity.fromConfig();
         Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(index, consumer));
         consumer.start();
         ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
@@ -77,6 +80,8 @@ public final class IndexerApp {
     /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
     public static Javalin start(int port, IndexingService service, WorkerIdentity identity, Readiness.Check readiness) {
         Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
+        RequestTracing.install(app, identity,
+                new RequestTracing.TaskRoute(HandlerType.POST, "/index/update/{book_id}", TaskLog.INDEX));
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
         app.get("/ready", ctx -> {
             HealthEndpoints.Response response = HealthEndpoints.ready(SERVICE_NAME, identity, readiness.check());

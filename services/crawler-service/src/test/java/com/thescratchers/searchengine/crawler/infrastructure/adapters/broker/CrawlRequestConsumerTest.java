@@ -1,5 +1,6 @@
 package com.thescratchers.searchengine.crawler.infrastructure.adapters.broker;
 
+import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.SampleBooks;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
@@ -122,6 +123,8 @@ class CrawlRequestConsumerTest {
         TextMessage announced = (TextMessage) broker.receive(CrawlTestBroker.DOWNLOADED_QUEUE, WAIT_MS);
         assertNotNull(announced);
         assertTrue(announced.getText().contains("\"book_id\":1342"));
+        assertTrue(announced.getText().contains("\"task_id\":\"" + request.taskId() + "\""));
+        assertTrue(announced.getText().contains("\"worker_id\":\"n1-w1\""));
         assertTrue(log.findById(1342).orElseThrow().isAvailable());
         assertEquals(36, request.taskId().length());
     }
@@ -190,7 +193,8 @@ class CrawlRequestConsumerTest {
     void aWorkerWhoseCommitFailsKeepsTakingRequests() throws Exception {
         AtomicInteger failedCommits = new AtomicInteger();
         CrawlRequestConsumer consumer = new CrawlRequestConsumer(
-                failingFirstCommit(CrawlRequestConsumer.factoryFor(broker.url()), failedCommits), crawler("n1"), 1);
+                failingFirstCommit(CrawlRequestConsumer.factoryFor(broker.url()), failedCommits), crawler("n1"), 1,
+                new WorkerIdentity("n1", "n1-w1", "127.0.0.1"));
         resources.add(consumer);
         consumer.start();
 
@@ -268,7 +272,7 @@ class CrawlRequestConsumerTest {
     private IngestionService crawler(String node, SqliteIngestionLog log) {
         GutenbergHttpClient client = new GutenbergHttpClient("http://localhost:" + gutenberg.port(), Duration.ofSeconds(WAIT_MS / 1000));
         FileSystemDatalake datalake = new FileSystemDatalake(tempDir.resolve(node + "/datalake"), DatalakeLayout.TIME_BASED);
-        ActiveMqBookDownloadedPublisher publisher = new ActiveMqBookDownloadedPublisher(new ActiveMQConnectionFactory(broker.url()));
+        ActiveMqBookDownloadedPublisher publisher = new ActiveMqBookDownloadedPublisher(new ActiveMQConnectionFactory(broker.url()), node + "-w1");
         resources.add(publisher);
         return new IngestionService(new BookDownloader(client, datalake, Clock.systemUTC()), log, publisher);
     }

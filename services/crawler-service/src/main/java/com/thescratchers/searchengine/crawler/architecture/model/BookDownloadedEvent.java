@@ -12,6 +12,8 @@ import java.time.Instant;
  * @param headerPath absolute path to {@code <id>.header.txt} in the datalake
  * @param bodyPath   absolute path to {@code <id>.body.txt} in the datalake
  * @param ingestedAt ISO-8601 UTC timestamp of ingestion
+ * @param taskId     task that ingested the book (cluster contract, section 10), or {@code null}
+ * @param workerId   worker that stored the book, or {@code null}; filled in by the publisher
  */
 public record BookDownloadedEvent(
         String event,
@@ -19,13 +21,26 @@ public record BookDownloadedEvent(
         int bookId,
         String headerPath,
         String bodyPath,
-        String ingestedAt
+        String ingestedAt,
+        String taskId,
+        String workerId
 ) {
     public static final String EVENT_NAME = "BookDownloaded";
     public static final int CURRENT_VERSION = 1;
 
     public static BookDownloadedEvent of(int bookId, String headerPath, String bodyPath, Instant ingestedAt) {
-        return new BookDownloadedEvent(EVENT_NAME, CURRENT_VERSION, bookId, headerPath, bodyPath, ingestedAt.toString());
+        return of(bookId, headerPath, bodyPath, ingestedAt, null);
+    }
+
+    public static BookDownloadedEvent of(int bookId, String headerPath, String bodyPath, Instant ingestedAt,
+                                         String taskId) {
+        return new BookDownloadedEvent(EVENT_NAME, CURRENT_VERSION, bookId, headerPath, bodyPath, ingestedAt.toString(),
+                taskId, null);
+    }
+
+    /** The same event, announced by {@code workerId}. */
+    public BookDownloadedEvent withWorkerId(String workerId) {
+        return new BookDownloadedEvent(event, version, bookId, headerPath, bodyPath, ingestedAt, taskId, workerId);
     }
 }
 
