@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,6 +24,10 @@ import java.util.Map;
  * java -jar devops/integration-test/target/integration-test.jar pipeline [--gutenberg] [--keep]
  *     from the repository root: starts broker, Ingestion, Indexing and Search from their jars,
  *     loads samples/books.txt and runs the pipeline case files against the three services
+ * java -jar devops/integration-test/target/integration-test.jar integrity --crawlers h:7001,... --search http://n1/api
+ *     --replicas 2 --out &lt;DIR&gt; --label &lt;LABEL&gt; [--baseline &lt;earlier csv&gt;] [--expected samples/books]
+ *     from the repository root: data integrity of a running cluster ({@link IntegrityCheck}); writes
+ *     DIR/integrity-LABEL.csv and DIR/integrity-LABEL.txt; exit code 0 only if every book is intact
  * </pre>
  */
 public final class ApiCheck {
@@ -57,10 +62,15 @@ public final class ApiCheck {
             List<String> options = List.of(args).subList(1, args.length);
             System.exit(pipeline(options.contains("--gutenberg"), options.contains("--keep")));
         }
+        if (args.length >= 1 && args[0].equals("integrity")) {
+            System.exit(integrity(options(List.of(args).subList(1, args.length))));
+        }
         System.err.println("Usage:\n"
                 + "  java -jar integration-test.jar fixture <DATA_DIR>\n"
                 + "  java -jar integration-test.jar check <BASE_URL> <CASE_FILE>...\n"
-                + "  java -jar integration-test.jar pipeline [--gutenberg] [--keep]");
+                + "  java -jar integration-test.jar pipeline [--gutenberg] [--keep]\n"
+                + "  java -jar integration-test.jar integrity --crawlers <host:port,...> [--search <api url>]"
+                + " [--replicas 2] [--out <dir>] [--label <label>] [--baseline <csv>] [--expected <dir>]");
         System.exit(2);
     }
 
@@ -110,6 +120,57 @@ public final class ApiCheck {
                 gutenberg.close();
             }
         }
+    }
+
+    /** Runs the integrity check of a running cluster; returns the process exit code. */
+    private static int integrity(Map<String, String> options) throws IOException {
+        if (!options.containsKey("crawlers")) {
+            System.err.println("integrity needs --crawlers <host:port,...>");
+            return 2;
+        }
+        List<Integer> bookIds = readBookIds(Path.of(options.getOrDefault("books", "samples/books.txt")));
+        Map<Integer, String> baseline = Map.of();
+        Map<String, String> searchBaseline = Map.of();
+        if (options.containsKey("baseline")) {
+            Path books = Path.of(options.get("baseline"));
+            baseline = IntegrityCheck.readBaseline(books);
+            Path searches = searchesFile(books);
+            if (Files.isRegularFile(searches)) {
+                searchBaseline = IntegrityCheck.readSearchBaseline(searches);
+            }
+        }
+        IntegrityCheck check = new IntegrityCheck(List.of(options.get("crawlers").split(",")), options.get("search"),
+                Integer.parseInt(options.getOrDefault("replicas", "2")),
+                options.containsKey("expected") ? Path.of(options.get("expected")) : null, baseline, searchBaseline);
+        IntegrityCheck.Report report = check.check(bookIds,
+                Path.of(options.getOrDefault("cases", "devops/integration-test/cases/corpus-search.json")));
+        Path out = Path.of(options.getOrDefault("out", "."));
+        String label = options.getOrDefault("label", "check");
+        Files.createDirectories(out);
+        Path csv = out.resolve("integrity-" + label + ".csv");
+        IntegrityCheck.writeCsv(report, csv);
+        IntegrityCheck.writeSearches(report, searchesFile(csv));
+        String summary = IntegrityCheck.summary(report);
+        Files.writeString(out.resolve("integrity-" + label + ".txt"), summary, StandardCharsets.UTF_8);
+        System.out.print(summary);
+        return report.intact() ? 0 : 1;
+    }
+
+    /** {@code integrity-<label>-searches.csv} next to {@code integrity-<label>.csv}. */
+    private static Path searchesFile(Path booksCsv) {
+        return booksCsv.resolveSibling(booksCsv.getFileName().toString().replaceFirst("\\.csv$", "") + "-searches.csv");
+    }
+
+    /** {@code --name value} pairs. */
+    private static Map<String, String> options(List<String> args) {
+        Map<String, String> options = new HashMap<>();
+        for (int i = 0; i + 1 < args.size(); i += 2) {
+            if (!args.get(i).startsWith("--")) {
+                throw new IllegalArgumentException("Expected --option, got " + args.get(i));
+            }
+            options.put(args.get(i).substring(2), args.get(i + 1));
+        }
+        return options;
     }
 
     /** Prints one line per case and returns the number of failures. */

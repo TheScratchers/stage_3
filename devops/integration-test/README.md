@@ -45,6 +45,15 @@ stay in the printed `DATA_DIR/logs/`.
   book 84 to "Frankenstein; or, The modern Prometheus" since the corpus was captured in Stage 1.
 - `pipeline --keep` leaves the four services running after the checks, to try the API by hand.
 
+## Integrity of a running cluster
+
+`integrity --crawlers <host:port,...> --search <api url> --replicas <n> --out <dir> --label <label>
+[--baseline <earlier csv>] [--expected samples/books]` checks, for every book of
+`samples/books.txt`, which crawlers hold it and whether each copy has the expected checksum, and
+whether search sees it; then it sends the searches of `corpus-search.json` to the search URL and,
+with `--baseline`, compares each answer with the one recorded next to that file. It is what
+`devops/chaos/verify.sh` runs during the fault tests; see [`devops/chaos/README.md`](../chaos/README.md).
+
 ## Specification coverage
 
 `OpenApiContractTest` runs on every build and fails if a case file checks a route or a status code
