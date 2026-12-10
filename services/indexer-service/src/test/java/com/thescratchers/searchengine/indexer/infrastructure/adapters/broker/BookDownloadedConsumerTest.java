@@ -80,6 +80,8 @@ class BookDownloadedConsumerTest {
         assertEquals(1342, published.get("book_id").getAsInt());
         assertEquals(store.countPostings(1342), published.get("terms").getAsInt());
         assertTrue(published.get("indexed_at").getAsString().endsWith("Z"));
+        assertEquals(store.origin(), published.get("index_origin").getAsString());
+        assertEquals(1, published.get("index_version").getAsLong());
         assertTrue(store.booksForTerm("darcy").contains(1342));
     }
 

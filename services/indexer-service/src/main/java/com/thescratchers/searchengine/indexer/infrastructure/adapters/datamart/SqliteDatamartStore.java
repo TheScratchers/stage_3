@@ -5,6 +5,7 @@ import com.thescratchers.searchengine.common.infrastructure.Sqlite;
 import com.thescratchers.searchengine.common.infrastructure.SqliteIndexChanges;
 import com.thescratchers.searchengine.common.model.BookRecord;
 import com.thescratchers.searchengine.common.model.ChangeType;
+import com.thescratchers.searchengine.indexer.architecture.model.IndexVersion;
 import com.thescratchers.searchengine.indexer.architecture.ports.IndexStore;
 
 import java.io.IOException;
@@ -156,9 +157,10 @@ public final class SqliteDatamartStore implements IndexStore {
      * failure never leaves it half indexed.
      */
     @Override
-    public void indexBook(BookRecord book, Map<String, Integer> termFrequencies) throws StorageException {
+    public Optional<IndexVersion> indexBook(BookRecord book, Map<String, Integer> termFrequencies)
+            throws StorageException {
         String now = Instant.now().toString();
-        transaction("index book " + book.bookId(), conn -> {
+        long version = transaction("index book " + book.bookId(), conn -> {
             try (PreparedStatement delete = conn.prepareStatement(DELETE_POSTINGS)) {
                 delete.setInt(1, book.bookId());
                 delete.executeUpdate();
@@ -186,9 +188,9 @@ public final class SqliteDatamartStore implements IndexStore {
                 upsert.executeUpdate();
             }
             updateLastUpdate(conn, now);
-            recordChange(conn, ChangeType.UPSERT, book.bookId(), now);
-            return null;
+            return recordChange(conn, ChangeType.UPSERT, book.bookId(), now);
         });
+        return Optional.of(new IndexVersion(origin, version));
     }
 
     /**

@@ -4,6 +4,7 @@ import com.thescratchers.searchengine.common.infrastructure.Sqlite;
 import com.thescratchers.searchengine.common.model.BookRecord;
 import com.thescratchers.searchengine.indexer.architecture.model.BookFiles;
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
+import com.thescratchers.searchengine.indexer.architecture.model.IndexVersion;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.FileSystemDocumentReader;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart.SqliteDatamartStore;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,6 +68,12 @@ class BookIndexerTest {
         assertEquals(1342, result.bookId());
         assertEquals(store.countPostings(1342), result.distinctTerms());
         assertTrue(result.totalTokens() > result.distinctTerms());
+    }
+
+    @Test
+    void reportsTheVersionOfTheCommittedChange() throws Exception {
+        assertEquals(new IndexVersion(store.origin(), 1), index(1342).version());
+        assertEquals(new IndexVersion(store.origin(), 2), index(11).version());
     }
 
     @Test

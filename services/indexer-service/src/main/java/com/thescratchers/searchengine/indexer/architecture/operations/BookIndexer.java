@@ -7,6 +7,7 @@ import com.thescratchers.searchengine.indexer.architecture.domain.HeaderParser;
 import com.thescratchers.searchengine.indexer.architecture.model.BookContent;
 import com.thescratchers.searchengine.indexer.architecture.model.BookFiles;
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
+import com.thescratchers.searchengine.indexer.architecture.model.IndexVersion;
 import com.thescratchers.searchengine.indexer.architecture.model.ParsedHeader;
 import com.thescratchers.searchengine.indexer.architecture.ports.DocumentReader;
 import com.thescratchers.searchengine.indexer.architecture.ports.IndexStore;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Indexes one book: reads it through the {@link DocumentReader} port, parses its header, counts the
@@ -57,10 +59,10 @@ public final class BookIndexer {
         }
 
         int bookId = files.bookId();
-        index.indexBook(new BookRecord(bookId, header.title(), header.author(), header.language(), header.year()),
-                frequencies);
+        Optional<IndexVersion> version = index.indexBook(
+                new BookRecord(bookId, header.title(), header.author(), header.language(), header.year()), frequencies);
 
-        IndexResult result = new IndexResult(bookId, frequencies.size(), tokens.size());
+        IndexResult result = new IndexResult(bookId, frequencies.size(), tokens.size(), version.orElse(null));
         LOG.info("Indexed book {} ({} distinct terms, {} tokens)", bookId, result.distinctTerms(), result.totalTokens());
         return result;
     }
