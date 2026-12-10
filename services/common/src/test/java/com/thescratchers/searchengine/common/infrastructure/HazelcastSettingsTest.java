@@ -45,4 +45,16 @@ class HazelcastSettingsTest {
         assertEquals(PartitionGroupConfig.MemberGroupType.HOST_AWARE, config.getPartitionGroupConfig().getGroupType());
         HazelcastIndex.MAPS.forEach(map -> assertEquals(2, config.getMapConfig(map).getBackupCount()));
     }
+
+    @Test
+    void aSearchInstanceStartsItsClientWithoutWaitingForTheMembers() {
+        HazelcastSettings settings = new HazelcastSettings(List.of("n1:5701"), 5701, 1, "lab", "10.0.0.1", true);
+
+        assertEquals(false, settings.clientConfig().getConnectionStrategyConfig().isAsyncStart());
+        var async = settings.asyncClientConfig().getConnectionStrategyConfig();
+        assertEquals(true, async.isAsyncStart());
+        assertEquals(com.hazelcast.client.config.ClientConnectionStrategyConfig.ReconnectMode.ASYNC, async.getReconnectMode());
+        assertEquals(-1, async.getConnectionRetryConfig().getClusterConnectTimeoutMillis());
+        assertEquals(List.of("n1:5701"), settings.asyncClientConfig().getNetworkConfig().getAddresses());
+    }
 }

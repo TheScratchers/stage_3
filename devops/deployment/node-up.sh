@@ -73,6 +73,22 @@ if [ "$design" = "a" ] && [ -z "${INDEX_PEERS:-}" ]; then
     export INDEX_PEERS
 fi
 
+# Design B: the indexers are the Hazelcast members and the searches connect to them. The list holds
+# the member of every worker of every node (port 5700 + worker number) and is the same on every node.
+if [ "$design" = "b" ] && [ -z "${HAZELCAST_MEMBERS:-}" ]; then
+    members=""
+    for var in $(grep -oE '^N[0-9]+_HOST' devops/deployment/cluster.env); do
+        member_host="${!var}"
+        [ "$member_host" = "host-gateway" ] && member_host="$ADVERTISE_HOST"
+        for i in $(seq 1 "${WORKERS_PER_NODE:-1}"); do
+            members="$members,$member_host:$((5700 + i))"
+        done
+    done
+    # On a single computer every node is the same address: keep each member once.
+    HAZELCAST_MEMBERS="$(echo "${members#,}" | tr ',' '\n' | awk '!seen[$0]++' | paste -sd, -)"
+    export HAZELCAST_MEMBERS
+fi
+
 in_list() { echo " $2 " | grep -q " $1 "; }
 host_of() { local var; var="$(echo "$1" | tr '[:lower:]' '[:upper:]')_HOST"; echo "${!var:-}"; }
 
