@@ -24,8 +24,9 @@ import java.util.Optional;
  *
  * <p>A case file is a JSON object with a {@code description} and a list of {@code cases}. Each case
  * has a {@code name}, an optional {@code method} (default {@code GET}), a {@code path} with its
- * query string, optional request {@code headers}, the expected {@code status}, an optional
- * expected {@code body} fragment (compared with {@link JsonSubset}) and optional expected
+ * query string, optional request {@code headers}, an optional JSON {@code request_body}, the
+ * expected {@code status}, an optional expected {@code body} fragment (compared with
+ * {@link JsonSubset}) or {@code text_contains} for a plain-text answer, and optional expected
  * {@code response_headers}.
  */
 public final class CaseRunner {
@@ -85,6 +86,12 @@ public final class CaseRunner {
                 }
             }
         }
+        if (testCase.has("text_contains")) {
+            String expected = testCase.get("text_contains").getAsString();
+            if (!response.body().contains(expected)) {
+                return Optional.of("body does not contain '" + expected + "'");
+            }
+        }
         if (testCase.has("body")) {
             JsonElement actual;
             try {
@@ -101,7 +108,9 @@ public final class CaseRunner {
         String method = testCase.has("method") ? testCase.get("method").getAsString() : "GET";
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + testCase.get("path").getAsString()))
                 .timeout(TIMEOUT)
-                .method(method, HttpRequest.BodyPublishers.noBody());
+                .method(method, testCase.has("request_body")
+                        ? HttpRequest.BodyPublishers.ofString(testCase.get("request_body").toString())
+                        : HttpRequest.BodyPublishers.noBody());
         if (testCase.has("headers")) {
             for (Map.Entry<String, JsonElement> header : testCase.getAsJsonObject("headers").entrySet()) {
                 builder.header(header.getKey(), header.getValue().getAsString());

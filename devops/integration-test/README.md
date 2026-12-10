@@ -9,7 +9,7 @@ with the expected result written in a case file.
 |---|---|---|---|
 | [`cases/search.json`](cases/search.json) | Search (front-end API) | Fixture datamart | 44 |
 | [`cases/corpus-search.json`](cases/corpus-search.json) | Search (front-end API) | Real pipeline, fixed corpus | 20 |
-| [`cases/ingestion.json`](cases/ingestion.json) | Ingestion (internal API) | Real pipeline, fixed corpus | 10 |
+| [`cases/ingestion.json`](cases/ingestion.json) | Ingestion and datalake (internal API) | Real pipeline, fixed corpus | 19 |
 | [`cases/indexing.json`](cases/indexing.json) | Indexing (internal API) | Real pipeline, fixed corpus | 9 |
 
 Coordination through the broker has no HTTP endpoint of its own; the pipeline checks exercise it
@@ -29,7 +29,7 @@ with a fresh temporary `DATA_DIR` and free ports. It then ingests the 20 books o
 `samples/books.txt` with `POST /ingest/{id}` and waits until Indexing reports 20 books and Search
 lists 20 books in `/search/filters`. Finally it runs `corpus-search.json` against Search,
 `ingestion.json` against Ingestion and `indexing.json` against Indexing, stops every process and
-exits with `0` only if every check passes. Expected output: `39/39 checks passed`. The process logs
+exits with `0` only if every check passes. Expected output: `49/49 checks passed`. The process logs
 stay in the printed `DATA_DIR/logs/`.
 
 - **Exact results on the corpus.** For each word of `samples/words.txt`, `corpus-search.json` lists

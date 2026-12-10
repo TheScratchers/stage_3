@@ -10,6 +10,7 @@
 # Node addresses come from devops\deployment\cluster.env. Optional settings (environment variables):
 #   WORKER_ROLES     roles of the worker              (default crawler,indexer,search)
 #   INDEXER_WORKERS  consumer threads of the indexer  (default 2)
+#   DATALAKE_REPLICAS nodes that hold every book     (default 2; 1 on a single computer)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
 # Worker w1 also starts the infrastructure of its node: the Consul agent (a server on the nodes of
@@ -42,6 +43,8 @@ $env:WORKER_ID = "$Node-w$Worker"
 if ($nodeHost -eq "host-gateway") {
     $bridge = (docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}' 2>$null)
     $env:ADVERTISE_HOST = if ($LASTEXITCODE -eq 0 -and $bridge) { "$bridge".Trim() } else { "host.docker.internal" }
+    # A single computer is a single node: it cannot hold a second replica of a book.
+    if (-not $env:DATALAKE_REPLICAS) { $env:DATALAKE_REPLICAS = "1" }
 } else {
     $env:ADVERTISE_HOST = $nodeHost
 }

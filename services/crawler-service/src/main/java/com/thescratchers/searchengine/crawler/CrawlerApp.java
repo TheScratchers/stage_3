@@ -2,7 +2,9 @@ package com.thescratchers.searchengine.crawler;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
+import com.thescratchers.searchengine.common.infrastructure.ConsulCatalog;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
+import com.thescratchers.searchengine.common.infrastructure.DocumentsClient;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
 import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
@@ -10,14 +12,18 @@ import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader;
 import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
+import com.thescratchers.searchengine.crawler.architecture.operations.DocumentService;
 import com.thescratchers.searchengine.crawler.architecture.operations.IngestionService;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqCrawlQueue;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.BrokerConnectionMonitor;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.cluster.ClusterIngestionLog;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.cluster.HttpDocumentReplicas;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.FileSystemDatalake;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.datalake.SqliteIngestionLog;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.gutenberg.GutenbergHttpClient;
+import com.thescratchers.searchengine.crawler.infrastructure.adapters.web.DocumentController;
 import com.thescratchers.searchengine.crawler.infrastructure.adapters.web.IngestionController;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
@@ -35,10 +41,11 @@ import java.util.function.BooleanSupplier;
  * implements each port.
  *
  * <p>Configuration: {@code CRAWLER_PORT} (default 7001), {@code DATA_DIR}, {@code BROKER_URL},
- * {@code GUTENBERG_BASE_URL}, {@code GUTENBERG_TIMEOUT_SECONDS}, {@code DATALAKE_LAYOUT} and
- * {@code CRAWLER_WORKERS} (threads taking books from the crawl work queue, default 1), plus the
- * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md}. The HTTP API is specified
- * in {@code documents/openapi.yaml}.
+ * {@code GUTENBERG_BASE_URL}, {@code GUTENBERG_TIMEOUT_SECONDS}, {@code DATALAKE_LAYOUT},
+ * {@code CRAWLER_WORKERS} (threads taking books from the crawl work queue, default 1) and
+ * {@code DATALAKE_REPLICAS} (nodes that must hold a book before it is announced, default 1), plus
+ * the worker identity and {@code CONSUL_URL} of {@code documents/cluster.md}. The HTTP API is
+ * specified in {@code documents/openapi.yaml}.
  */
 public final class CrawlerApp {
 
@@ -50,6 +57,9 @@ public final class CrawlerApp {
 
     private static final Logger LOG = LoggerFactory.getLogger(CrawlerApp.class);
 
+    /** Largest request body accepted: a replica of a book ({@code PUT /documents/{book_id}}). */
+    private static final long MAX_REQUEST_BYTES = 64L * 1024 * 1024;
+
     private CrawlerApp() {
     }
 
@@ -58,15 +68,17 @@ public final class CrawlerApp {
         try {
             WorkerIdentity identity = WorkerIdentity.fromConfig();
             Path datalake = Config.datalakeDir();
+            int port = Config.getInt("CRAWLER_PORT", 7001);
             SqliteIngestionLog log = new SqliteIngestionLog(datalake.resolve(SqliteIngestionLog.FILE_NAME));
             String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
             BrokerConnectionMonitor broker = new BrokerConnectionMonitor(brokerUrl).start();
-            IngestionService service = createService(log);
+            FileSystemDatalake files = FileSystemDatalake.fromConfig();
+            IngestionService service = createService(log, files, identity, port);
             CrawlRequestConsumer consumer =
                     new CrawlRequestConsumer(brokerUrl, service, Config.getInt("CRAWLER_WORKERS", 1), identity);
 
-            Javalin app = start(Config.getInt("CRAWLER_PORT", 7001), service, identity,
-                    readiness(datalake, log, broker, consumer::isConsuming), new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()));
+            Javalin app = start(port, service, identity, readiness(datalake, log, broker, consumer::isConsuming),
+                    new CrawlScheduler(ActiveMqCrawlQueue.fromConfig()), new DocumentService(log, files));
             consumer.start();
             ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
             Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -102,7 +114,19 @@ public final class CrawlerApp {
      */
     public static Javalin start(int port, IngestionService service, WorkerIdentity identity, Readiness.Check readiness,
                                 CrawlScheduler scheduler) {
-        Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
+        return start(port, service, identity, readiness, scheduler, null);
+    }
+
+    /**
+     * Same as {@link #start(int, IngestionService, WorkerIdentity, Readiness.Check, CrawlScheduler)},
+     * also serving the internal {@code /documents} routes when {@code documents} is not {@code null}.
+     */
+    public static Javalin start(int port, IngestionService service, WorkerIdentity identity, Readiness.Check readiness,
+                                CrawlScheduler scheduler, DocumentService documents) {
+        Javalin app = Javalin.create(config -> {
+            config.http.defaultContentType = "application/json";
+            config.http.maxRequestSize = MAX_REQUEST_BYTES;
+        });
         RequestTracing.install(app, identity,
                 new RequestTracing.TaskRoute(HandlerType.POST, "/ingest/{book_id}", TaskLog.INGEST));
         app.get("/health", ctx -> ctx.result(HealthEndpoints.health(SERVICE_NAME, identity)));
@@ -111,6 +135,9 @@ public final class CrawlerApp {
             ctx.status(response.status()).result(response.body());
         });
         new IngestionController(service, scheduler).register(app);
+        if (documents != null) {
+            new DocumentController(documents).register(app);
+        }
         app.start(port);
         LOG.info("{} listening on port {}", SERVICE_NAME, app.port());
         return app;
@@ -147,9 +174,18 @@ public final class CrawlerApp {
         return Files.isWritable(datalake) ? Readiness.ok() : Readiness.notReady("datalake directory is not writable: " + datalake);
     }
 
-    private static IngestionService createService(SqliteIngestionLog log) {
-        BookDownloader downloader = new BookDownloader(GutenbergHttpClient.fromConfig(),
-                FileSystemDatalake.fromConfig(), Clock.systemUTC());
-        return new IngestionService(downloader, log, ActiveMqBookDownloadedPublisher.fromConfig());
+    /**
+     * Ingestion over the shared view of the ingestion log, replicating every book to
+     * {@code DATALAKE_REPLICAS} nodes (documents/cluster.md, section 7.2).
+     */
+    private static IngestionService createService(SqliteIngestionLog log, FileSystemDatalake files,
+                                                  WorkerIdentity identity, int port) {
+        BookDownloader downloader = new BookDownloader(GutenbergHttpClient.fromConfig(), files, Clock.systemUTC());
+        ConsulCatalog catalog = ConsulCatalog.fromConfig();
+        DocumentsClient client = new DocumentsClient();
+        HttpDocumentReplicas replicas = new HttpDocumentReplicas(catalog, client, identity,
+                identity.advertiseHost() + ":" + port, Config.getInt(HttpDocumentReplicas.REPLICAS_KEY, 1));
+        return new IngestionService(downloader, new ClusterIngestionLog(log, catalog, client, identity.workerId()),
+                ActiveMqBookDownloadedPublisher.fromConfig(), replicas);
     }
 }

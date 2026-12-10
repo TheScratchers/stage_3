@@ -3,7 +3,6 @@ package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
-import com.thescratchers.searchengine.indexer.architecture.model.BookFiles;
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
 import jakarta.jms.Connection;
@@ -21,7 +20,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -141,7 +139,7 @@ public final class BookDownloadedConsumer implements AutoCloseable {
         BookDownloadedEvent event = null;
         try {
             event = parse(message);
-            IndexResult result = indexer.index(new BookFiles(event.bookId(), Path.of(event.headerPath()), Path.of(event.bodyPath())));
+            IndexResult result = indexer.index(event.files());
             BookIndexedEvent indexed = BookIndexedEvent.of(result, event.taskId(), identity.workerId());
             producer.send(session.createTextMessage(Broker.GSON.toJson(indexed)));
             session.commit();

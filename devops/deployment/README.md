@@ -72,7 +72,10 @@ Measured on one computer (Docker Desktop, Design A): a search instance that beco
 gateway in about 0.7 s, and a crashed one leaves it in about 1.6 s with no failed request, since the
 gateway retries on the other instance. A6 measures these times on the lab cluster.
 
-Until P2 (datalake replication) is merged, an indexer can only read documents stored by the crawler
-of its own worker: on several nodes, a `BookDownloaded` taken by another worker's indexer fails, is
-redelivered and can end in `ActiveMQ.DLQ`. The readiness of a Design A search instance is "local
-index present"; the version condition is added by A4, and Design B's by M4.
+Every book is stored on `DATALAKE_REPLICAS` nodes (default 2; 1 on a single computer) before it is
+announced, and an indexer on any node reads it from the crawler of a node that holds it
+(`documents/cluster.md`, section 7.2), so any worker can take any `BookDownloaded`. A crawler only
+replicates to the crawlers of other nodes that are ready in Consul: with fewer than
+`DATALAKE_REPLICAS` nodes up, ingestion answers `503` and the crawl queue retries.
+
+The readiness of a Design A search instance is "local index present"; the version condition is added by A4, and Design B's by M4.

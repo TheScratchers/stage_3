@@ -65,7 +65,7 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `BROKER_URL` | `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true` in the cluster | all | Both brokers in priority order: every client uses `n1`, moves to `n2` only while `n1` is down and returns to `n1` when it is back (section 7.5) |
 | `CRAWLER_WORKERS` | `1` | crawler | Threads taking books from the crawl work queue (section 7.1) |
 | `TASK_LOG_SEARCH` | `true` | search | `false` turns off the `task=search` log line (section 10) |
-| `DATALAKE_REPLICAS` | `2` | crawler | Nodes that must hold a document before it is announced (section 7.2) |
+| `DATALAKE_REPLICAS` | `2` in the cluster (`1` without it) | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
 | `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
 | `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:5701` list of cluster members (TCP-IP join, no multicast) |
@@ -122,6 +122,7 @@ Every role exposes both endpoints; they answer different questions.
 | Route | Role | Owner task | Purpose |
 |---|---|---|---|
 | `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body` | crawler | P2 | Read a stored document from the node that holds a replica |
+| `GET /documents`, `GET /documents/{book_id}`, `PUT /documents/{book_id}` | crawler | P2 | List the books a node holds, find one, store a replica (section 7.2) |
 | `GET /index/versions` | indexer, search (A) | M2 | Version held for each index origin (section 9.1) |
 | `GET /index/changes?origin=&after=&limit=` | indexer, search (A) | M2 | Changes of one origin after a version, in order (section 9.1) |
 | `POST /crawl/{book_id}` | crawler | P1 | Add a book to the crawl work queue (section 7.1) |
@@ -155,16 +156,59 @@ implements them.
 - **Workers do not die.** A broker error in a worker (a commit or rollback that fails, a broken
   session) does not end it: it opens a new session and goes on, and the uncommitted request goes
   back to the queue. While a worker has no session, the crawler is not ready (section 6.2).
-- **No duplicate downloads.** Ingesting is idempotent: a book already recorded as available is not
-  downloaded again, only announced again. Until P2 shares the ingestion log, a crawler only sees the
-  books stored on its own node.
+- **No duplicate downloads.** Ingesting is idempotent: a book already recorded as available on any
+  node (the shared ingestion log, section 7.2) is not downloaded again, only announced again.
 
-### 7.2 Document placement — Open — owner: P2
+### 7.2 Document placement — owner: P2
 
 Decided constraints: a document is announced with `BookDownloaded` only after `DATALAKE_REPLICAS`
 nodes hold it complete; the event lists where it can be read; an indexer on any node reads it
-through the `DocumentReader` port without manual copies. P2 documents placement, durability and the
-shared view of the ingestion log.
+through the `DocumentReader` port without manual copies.
+
+- **Placement.** The crawler that downloads a book stores it in its own datalake and then sends it
+  with `PUT /documents/{book_id}` to crawlers of other nodes until `DATALAKE_REPLICAS` nodes hold it:
+  - one replica per node: another worker on the same node does not count, since it shares the
+    computer;
+  - candidates are the crawlers of the design that are ready in Consul;
+  - nodes are tried in an order that depends on the book (highest random weight), so books spread
+    evenly and a book always prefers the same nodes; a node that fails is skipped for the next one.
+- **Announcement.** Only then is the book recorded as available and `BookDownloaded` published, with
+  `locations`: the `host:port` of every crawler that holds it, the one that downloaded it first. If
+  fewer nodes could store it, nothing is recorded or published: `POST /ingest/{book_id}` answers
+  `503` and the crawl queue retries (section 7.1). A replica records the book as available on its
+  own node, with the downloading crawler and itself as locations.
+- **Reading.** An indexer reads a book from its local files when the paths of the event exist on its
+  node, and otherwise from the first location that answers `GET /documents/{book_id}/header` and
+  `/body`. A failure on every location is an indexing failure, so the message is redelivered.
+- **Shared ingestion log.** Each crawler keeps its own `ingestion.db`, with the books its node holds
+  and their locations; the shared view is the union of all of them:
+  - a crawler that does not hold a book asks the other crawlers (`GET /documents/{book_id}`) before
+    downloading it, so a book stored on any node is only announced again;
+  - `GET /ingest/status/{book_id}` and `GET /ingest/list` answer for the whole cluster;
+  - the indexer's book source (`POST /index/update/{book_id}`, `POST /index/rebuild`) merges its
+    node's log with every crawler's `GET /documents`.
+
+  A crawler that does not answer is skipped: its books are still reported by the other nodes that
+  hold them.
+- **Durability.** Documents are written to a temporary file and renamed, so a replica is either
+  absent or complete. With `DATALAKE_REPLICAS = 2` every document survives the loss of one node.
+  Limits:
+  - a replica lost with a node's disk is not created again; the book stays readable from the other
+    node;
+  - a book whose nodes are all lost is no longer reported by any crawler, so ingesting it again
+    downloads it again;
+  - with `DATALAKE_REPLICAS > 2`, an attempt that fails after storing some replicas leaves the book
+    available on fewer nodes than required;
+  - peers are found in Consul, so without Consul (one machine, `start-all`) `DATALAKE_REPLICAS`
+    must be `1`. That is the default of the services and of `node-up` on a single computer; the
+    cluster Compose files set `2`.
+- **Implementation.**
+  - crawler: `HttpDocumentReplicas`, `ClusterIngestionLog` and `DocumentController`;
+  - indexer: `ReplicatedDocumentReader` and `ClusterBookSource`;
+  - common: `ConsulCatalog` and `DocumentsClient`.
+
+  Tests: `HttpDocumentReplicasTest`, `ClusterIngestionLogTest`, `ClusterIngestionTest`,
+  `DocumentControllerTest`, `ReplicatedDocumentReaderTest` and `ClusterBookSourceTest`.
 
 ### 7.3 Indexing
 
@@ -179,8 +223,9 @@ shared view of the ingestion log.
   update is harmless because indexing a book is idempotent.
 - **Publication.** A committed update is not necessarily visible yet: section 9 defines when a search
   sees it. In both designs `BookIndexed` is only a notification, and no update depends on it.
-- **Rebuild.** `POST /index/rebuild` removes the books missing from the ingestion log it reads, so it
-  is not used in the cluster until that log is shared (P2).
+- **Rebuild.** `POST /index/rebuild` removes the books missing from the shared ingestion log
+  (section 7.2). A book whose nodes are all unreachable during the rebuild counts as missing, so it
+  is run with every node up.
   - Design A: it and `GET /index/status` cover only the books held by the indexer that receives the
     request. To remove every unavailable book, the rebuild is sent to each indexer, one at a time.
   - Design B: one request to any indexer covers the whole index.
@@ -193,7 +238,7 @@ additive.
 
 | Event | Added fields |
 |---|---|
-| `BookDownloaded` | `task_id`, `worker_id`, `locations` (where the document can be read, defined by P2) |
+| `BookDownloaded` | `task_id`, `worker_id`, `locations` (`host:port` of the crawlers that hold the document, section 7.2) |
 | `BookIndexed` | `task_id`, `worker_id`; in Design A also `index_origin` (string) and `index_version` (integer), which identify the change (section 9.1) |
 
 ### 7.5 Brokers — details owner: P3
