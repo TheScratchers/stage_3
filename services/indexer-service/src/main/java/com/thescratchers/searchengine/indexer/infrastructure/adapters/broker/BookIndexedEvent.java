@@ -1,6 +1,7 @@
 package com.thescratchers.searchengine.indexer.infrastructure.adapters.broker;
 
 import com.thescratchers.searchengine.indexer.architecture.model.IndexResult;
+import com.thescratchers.searchengine.indexer.architecture.model.IndexVersion;
 
 import java.time.Instant;
 
@@ -15,9 +16,12 @@ import java.time.Instant;
  * @param indexedAt time after the commit, ISO-8601 UTC
  * @param taskId    task the book came from (cluster contract, section 10), or {@code null}
  * @param workerId  worker that indexed the book, or {@code null}
+ * @param indexOrigin  Design A: index origin of the change (cluster contract, sections 7.4 and 9.1), or
+ *                     {@code null} (left out of the JSON) when the index does not number its changes
+ * @param indexVersion Design A: version of the change within {@code indexOrigin}, or {@code null}
  */
 public record BookIndexedEvent(String event, int version, int bookId, int terms, String indexedAt, String taskId,
-                               String workerId) {
+                               String workerId, String indexOrigin, Long indexVersion) {
 
     /** Value of {@link #event()} for this event type. */
     public static final String NAME = "BookIndexed";
@@ -32,7 +36,8 @@ public record BookIndexedEvent(String event, int version, int bookId, int terms,
 
     /** Builds the event for a book that {@code workerId} has just committed for task {@code taskId}. */
     public static BookIndexedEvent of(IndexResult result, String taskId, String workerId) {
+        IndexVersion change = result.version();
         return new BookIndexedEvent(NAME, VERSION, result.bookId(), result.distinctTerms(), Instant.now().toString(),
-                taskId, workerId);
+                taskId, workerId, change == null ? null : change.origin(), change == null ? null : change.version());
     }
 }

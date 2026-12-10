@@ -6,8 +6,10 @@ import com.thescratchers.searchengine.common.infrastructure.ConsulCatalog;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.DocumentsClient;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
+import com.thescratchers.searchengine.common.infrastructure.IndexSyncRoutes;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
 import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
+import com.thescratchers.searchengine.common.infrastructure.SqliteIndexChanges;
 import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
@@ -38,6 +40,10 @@ import org.slf4j.LoggerFactory;
  * A document that is not on this node is read from a crawler that holds a replica
  * ({@code documents/cluster.md}, section 7.2). It starts even if the broker is down and connects when it is back. The
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
+ *
+ * <p>Design A: the datamart is the index origin {@code <WORKER_ID>:<uuid>}, and its versioned
+ * changes are served on {@code GET /index/versions} and {@code GET /index/changes} for the search
+ * copies (documents/cluster.md, section 9.1).
  */
 public final class IndexerApp {
 
@@ -59,7 +65,7 @@ public final class IndexerApp {
     public static void main(String[] args) throws StorageException {
         String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
         WorkerIdentity identity = WorkerIdentity.fromConfig();
-        SqliteDatamartStore index = new SqliteDatamartStore(Config.datamartDb());
+        SqliteDatamartStore index = new SqliteDatamartStore(Config.datamartDb(), identity.workerId());
         DocumentsClient documents = new DocumentsClient();
         BookIndexer indexer = new BookIndexer(new ReplicatedDocumentReader(new FileSystemDocumentReader(), documents), index);
         BookIndexedPublisher publisher = new BookIndexedPublisher(brokerUrl, identity.workerId());
@@ -69,7 +75,8 @@ public final class IndexerApp {
         BookDownloadedConsumer consumer =
                 new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2), identity);
 
-        Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(index, consumer));
+        Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(index, consumer),
+                new IndexSyncRoutes(new SqliteIndexChanges(Config.datamartDb())));
         consumer.start();
         ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -85,8 +92,18 @@ public final class IndexerApp {
         return start(port, service, WorkerIdentity.fromConfig(), Readiness.Check.alwaysReady());
     }
 
-    /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
+    /** Starts the HTTP server on {@code port} ({@code 0} picks a free port), without the Design A routes. */
     public static Javalin start(int port, IndexingService service, WorkerIdentity identity, Readiness.Check readiness) {
+        return start(port, service, identity, readiness, null);
+    }
+
+    /**
+     * Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running.
+     *
+     * @param indexSync the Design A routes over the datamart, or {@code null} for none
+     */
+    public static Javalin start(int port, IndexingService service, WorkerIdentity identity, Readiness.Check readiness,
+                                IndexSyncRoutes indexSync) {
         Javalin app = Javalin.create(config -> config.http.defaultContentType = "application/json");
         RequestTracing.install(app, identity,
                 new RequestTracing.TaskRoute(HandlerType.POST, "/index/update/{book_id}", TaskLog.INDEX));
@@ -96,6 +113,9 @@ public final class IndexerApp {
             ctx.status(response.status()).result(response.body());
         });
         new IndexingController(service).register(app);
+        if (indexSync != null) {
+            indexSync.register(app);
+        }
         app.start(port);
         LOG.info("{} listening on port {}", SERVICE_NAME, app.port());
         return app;
