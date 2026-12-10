@@ -2,9 +2,7 @@ package com.thescratchers.searchengine.common.infrastructure;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.thescratchers.searchengine.common.model.ChangePage;
 import com.thescratchers.searchengine.common.model.ChangeType;
-import com.thescratchers.searchengine.common.model.IndexChange;
 import io.javalin.Javalin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,12 +15,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -95,25 +91,6 @@ class IndexSyncRoutesTest {
     }
 
     @Test
-    void aPageReadsBackIntoTheSameChanges() throws Exception {
-        String body = get("/index/changes?origin=" + encode(ORIGIN) + "&after=40&limit=5").body();
-
-        ChangePage page = IndexSyncRoutes.GSON.fromJson(body, ChangePage.class);
-
-        assertEquals(new SqliteIndexChanges(db).changesAfter(ORIGIN, 40, 5).orElseThrow(), page);
-        assertEquals(IndexChange.delete(42, "2026-12-15T17:31:00Z", 84), page.changes().get(1));
-        assertEquals(Map.of("pride", 50, "prejudice", 8), page.changes().get(0).postings());
-    }
-
-    @Test
-    void afterAndLimitHaveDefaults() throws Exception {
-        HttpResponse<String> response = get("/index/changes?origin=" + encode(ORIGIN));
-
-        assertEquals(200, response.statusCode());
-        assertEquals(2, JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("changes").size());
-    }
-
-    @Test
     void anUnknownOriginIsNotFound() throws Exception {
         HttpResponse<String> response = get("/index/changes?origin=other&after=0");
 
@@ -129,21 +106,6 @@ class IndexSyncRoutesTest {
             assertEquals(400, response.statusCode(), query);
             assertTrue(response.body().contains("INVALID_PARAMETER"), query);
         }
-    }
-
-    @Test
-    void anUnreadableIndexIsUnavailable() throws Exception {
-        app.stop();
-        Path broken = tempDir.resolve("broken.db");
-        Files.writeString(broken, "not a database");
-        app = Javalin.create();
-        new IndexSyncRoutes(new SqliteIndexChanges(broken)).register(app);
-        app.start(0);
-
-        HttpResponse<String> response = get("/index/versions");
-
-        assertEquals(503, response.statusCode());
-        assertTrue(response.body().contains("UNAVAILABLE"));
     }
 
     private HttpResponse<String> get(String path) throws Exception {

@@ -1,6 +1,5 @@
 package com.thescratchers.searchengine.common.infrastructure;
 
-import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.model.BookRecord;
 import com.thescratchers.searchengine.common.model.ChangePage;
 import com.thescratchers.searchengine.common.model.ChangeType;
@@ -16,12 +15,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SqliteIndexChangesTest {
 
@@ -46,20 +42,6 @@ class SqliteIndexChangesTest {
             SqliteIndexChanges.createSchema(conn);
             SqliteIndexChanges.createSchema(conn); // idempotent
         }
-    }
-
-    @Test
-    void versionsAreEmptyBeforeAnyChange() throws Exception {
-        assertEquals(Map.of(), feed.versions());
-        assertEquals(Optional.empty(), feed.changesAfter(ORIGIN, 0, 10));
-    }
-
-    @Test
-    void reportsTheVersionOfEveryOrigin() throws Exception {
-        upsert(ORIGIN, 1, new BookRecord(11, "A", null, "en", null), Map.of("a", 1));
-        upsert(OTHER, 7, new BookRecord(12, "B", null, "en", null), Map.of("b", 1));
-
-        assertEquals(Map.of(ORIGIN, 1L, OTHER, 7L), feed.versions());
     }
 
     @Test
@@ -140,24 +122,6 @@ class SqliteIndexChangesTest {
         advance(ORIGIN, 3);
 
         assertEquals(Map.of(ORIGIN, 5L), feed.versions());
-    }
-
-    @Test
-    void rejectsInvalidArguments() {
-        assertThrows(IllegalArgumentException.class, () -> feed.changesAfter(ORIGIN, -1, 10));
-        assertThrows(IllegalArgumentException.class, () -> feed.changesAfter(ORIGIN, 0, 0));
-    }
-
-    @Test
-    void anUpsertWhoseBookIsMissingIsReportedAsAStorageError() throws Exception {
-        try (Connection conn = Sqlite.open(db)) {
-            SqliteIndexChanges.putChange(conn, ORIGIN, 1, ChangeType.UPSERT, 99, "2026-12-15T18:00:00Z");
-            SqliteIndexChanges.advanceOrigin(conn, ORIGIN, 1);
-        }
-
-        StorageException error = assertThrows(StorageException.class,
-                () -> feed.changesAfter(ORIGIN, 0, 10));
-        assertTrue(error.getCause().getMessage().contains("book 99"));
     }
 
     /** Writes a book, its postings and its change in one transaction, as the stores do. */

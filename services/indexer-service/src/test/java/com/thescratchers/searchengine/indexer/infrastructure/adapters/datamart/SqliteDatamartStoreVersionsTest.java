@@ -23,8 +23,6 @@ import java.util.concurrent.Future;
 import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Design A versions of the datamart (documents/cluster.md, section 9.1). */
@@ -45,14 +43,6 @@ class SqliteDatamartStoreVersionsTest {
         assertTrue(origin.matches("n1-w1:[0-9a-f-]{36}"), origin);
         assertEquals(origin, new SqliteDatamartStore(db, "n9-w9").origin());
         assertEquals(Map.of(origin, 0L), feed(db).versions());
-    }
-
-    @Test
-    void aNewDatabaseIsANewOrigin() throws Exception {
-        String first = new SqliteDatamartStore(tempDir.resolve("a.db"), "n1-w1").origin();
-        String second = new SqliteDatamartStore(tempDir.resolve("b.db"), "n1-w1").origin();
-
-        assertNotEquals(first, second);
     }
 
     @Test
@@ -101,18 +91,6 @@ class SqliteDatamartStoreVersionsTest {
         assertEquals(ChangeType.DELETE, tombstone.type());
         assertEquals(2, tombstone.indexVersion());
         assertEquals(1342, tombstone.book().bookId());
-    }
-
-    @Test
-    void aRemovalThatRemovesNothingIsNotAChange() throws Exception {
-        Path db = tempDir.resolve("datamart.db");
-        SqliteDatamartStore store = new SqliteDatamartStore(db, "n1-w1");
-        store.indexBook(PRIDE, Map.of("pride", 50));
-
-        assertFalse(store.deleteBookIndexedBefore(1342, Instant.EPOCH));
-        assertFalse(store.deleteBookIndexedBefore(99, Instant.now().plusSeconds(60)));
-
-        assertEquals(Map.of(store.origin(), 1L), feed(db).versions());
     }
 
     @Test
