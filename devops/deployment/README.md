@@ -12,10 +12,12 @@ Two ways of running the system:
 1. On every node: clone the repository, run `mvn clean verify` and
    `./devops/builds/build-images.sh`, so every node runs the same commit.
 2. Write the IPv4 address of each node in [`cluster.env`](cluster.env) (identical on every node).
-3. Check that the clocks agree, because `POST /index/rebuild` compares timestamps between nodes
-   (see "Conflicts" in `documents/cluster.md`): `timedatectl` must show `System clock synchronized: yes` on
-   Linux, and `w32tm /query /status` a recent `Last Successful Sync Time` on Windows. If it does not,
-   fix it with `sudo timedatectl set-ntp true` (Linux) or `w32tm /resync` as administrator (Windows).
+3. Check that the clocks agree: several things compare timestamps taken on different nodes, namely
+   `POST /index/rebuild` (see "Conflicts" in `documents/cluster.md`), the freshness measurements and the
+   join and leave times of `devops/evidence`. `timedatectl` must show `System clock synchronized: yes`
+   on Linux, and `w32tm /query /status` a recent `Last Successful Sync Time` on Windows. If it does
+   not, fix it with `sudo timedatectl set-ntp true` (Linux) or `w32tm /resync` as administrator
+   (Windows).
 4. On each node, start its worker with the design to run:
 
    ```bash
