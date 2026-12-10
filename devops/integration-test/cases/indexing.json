@@ -1,5 +1,5 @@
 {
-  "description": "Internal Indexing API over the real pipeline after loading the corpus (and after ingestion.json): status, synchronous idempotent update, errors and a full rebuild. Run in this order.",
+  "description": "Internal Indexing API over the real pipeline after loading the corpus (and after ingestion.json): status, the Design A change feed, synchronous idempotent update, errors and a full rebuild. Run in this order.",
   "cases": [
     {
       "name": "health",
@@ -25,6 +25,35 @@
       "status": 200,
       "body": {
         "books_indexed": 20
+      }
+    },
+    {
+      "name": "index versions (Design A): the origin of this datamart",
+      "path": "/index/versions",
+      "status": 200,
+      "body": {
+        "versions": {}
+      }
+    },
+    {
+      "name": "index changes need an origin",
+      "path": "/index/changes?after=0",
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_PARAMETER",
+          "message": "origin is required"
+        }
+      }
+    },
+    {
+      "name": "index changes of an origin this indexer does not hold",
+      "path": "/index/changes?origin=n9-w9:unknown&after=0",
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND"
+        }
       }
     },
     {

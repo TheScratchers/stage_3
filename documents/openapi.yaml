@@ -30,12 +30,15 @@ info:
     | Ingestion (internal) | Start-up and corpus-loading scripts, administrators | `POST /ingest/{book_id}`, `GET /ingest/status/{book_id}`, `GET /ingest/list` |
     | Indexing (internal) | Administrators, recovery procedures | `POST /index/update/{book_id}`, `POST /index/rebuild`, `GET /index/status` |
     | Datalake (internal) | Other crawlers and the indexers of the cluster | `GET /documents`, `GET /documents/{book_id}`, `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body`, `PUT /documents/{book_id}` |
+    | Index sync (internal) | Search copies of Design A | `GET /index/versions`, `GET /index/changes` (indexer and search) |
     | Operations | Start-up scripts, integration tests, benchmarks, monitoring, Consul | `GET /health`, `GET /ready` (all services) |
 
     Service-to-service coordination uses ActiveMQ: Ingestion and Indexing exchange
     `BookDownloaded` and `BookIndexed` events, as specified in section 4 of
     `documents/contracts.md`. The only internal HTTP calls are the Datalake routes, with which
-    crawlers replicate the documents and any node reads them (`documents/cluster.md`, section 7.2).
+    crawlers replicate the documents and any node reads them (`documents/cluster.md`, section 7.2),
+    and, in Design A, the Index sync routes, with which every search copy pulls the index changes it
+    is missing from its peers (`documents/cluster.md`, section 9.1).
 
     ## Cross-origin access
 
@@ -67,6 +70,11 @@ tags:
     description: |
       Documents held by the datalake of one crawler's node (`documents/cluster.md`, section 7.2).
       Never exposed by the gateway. Each route answers only for the books stored on that node.
+  - name: Index sync (internal)
+    description: |
+      Design A only (`INDEX_BACKEND=sqlite`): the versioned change feed of an index database, served
+      by every indexer over its `datamart.db` and by every search copy over `search-copy.db`
+      (`documents/cluster.md`, section 9.1).
   - name: Operations
     description: Health checks used by scripts, tests, benchmarks and monitoring.
 
@@ -705,6 +713,110 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /index/versions:
+    servers:
+      - url: http://localhost:7002
+        description: Indexer Service
+      - url: http://localhost:7003
+        description: Search Service (Design A copy)
+    get:
+      tags: [Index sync (internal)]
+      operationId: getIndexVersions
+      summary: Version held for each index origin
+      description: |
+        An indexer reports its own origin; a search copy reports every origin it has pulled. A copy
+        asks every peer of `INDEX_PEERS` for it to know which changes it is missing.
+      x-provider: Indexer Service, Search Service (Design A)
+      x-consumers: [Search copies of Design A]
+      responses:
+        '200':
+          description: The versions, by origin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexVersionsResponse'
+              example:
+                versions:
+                  n1-w1:3f2a5c7e-0b1d-4e8a-9a8f-2c6d1e0f4b3a: 42
+        '503':
+          $ref: '#/components/responses/IndexUnavailable'
+
+  /index/changes:
+    servers:
+      - url: http://localhost:7002
+        description: Indexer Service
+      - url: http://localhost:7003
+        description: Search Service (Design A copy)
+    get:
+      tags: [Index sync (internal)]
+      operationId: getIndexChanges
+      summary: Changes of one index origin after a version, in version order
+      description: |
+        Only the latest change of each book is kept, so versions can be skipped. `up_to` is the
+        version the caller holds for the origin once it has applied the page: the version of the
+        last change when the page is full (ask again from there), otherwise the version of the origin,
+        which also covers the skipped versions. All of a page is read from one committed state.
+      x-provider: Indexer Service, Search Service (Design A)
+      x-consumers: [Search copies of Design A]
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          description: Index origin, `<WORKER_ID>:<uuid>`.
+          schema:
+            type: string
+            minLength: 1
+        - name: after
+          in: query
+          required: false
+          description: Return changes with a greater version.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of changes; a page carries the complete postings of each book.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: One page of changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndexChangesResponse'
+              example:
+                origin: n1-w1:3f2a5c7e-0b1d-4e8a-9a8f-2c6d1e0f4b3a
+                up_to: 42
+                changes:
+                  - index_version: 41
+                    type: upsert
+                    indexed_at: '2026-12-15T17:30:00Z'
+                    book: {book_id: 1342, title: Pride and Prejudice, author: Jane Austen, language: en, year: 1998}
+                    postings: {pride: 50, prejudice: 8}
+                  - index_version: 42
+                    type: delete
+                    indexed_at: '2026-12-15T17:31:00Z'
+                    book: {book_id: 84}
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          description: This instance holds no such origin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: {code: NOT_FOUND, message: index origin n9-w1:0000 is not held here}
+        '503':
+          $ref: '#/components/responses/IndexUnavailable'
+
   /health:
     servers:
       - url: http://localhost:7001
@@ -1280,3 +1392,69 @@ components:
           type: number
           minimum: 0
           description: Size of `datamart.db` plus its write-ahead log, in MiB rounded to two decimals.
+    IndexVersionsResponse:
+      type: object
+      required: [versions]
+      properties:
+        versions:
+          type: object
+          description: Version held for each index origin (`<WORKER_ID>:<uuid>`).
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
+    IndexChangesResponse:
+      type: object
+      required: [origin, up_to, changes]
+      properties:
+        origin:
+          type: string
+        up_to:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version the caller holds for `origin` once it has applied this page.
+        changes:
+          type: array
+          description: In ascending `index_version` order.
+          items:
+            $ref: '#/components/schemas/IndexChange'
+    IndexChange:
+      type: object
+      description: |
+        The latest change of one book within its origin. Fields with no value are left out: a
+        `delete` carries only `book.book_id` and no `postings`.
+      required: [index_version, type, indexed_at, book]
+      properties:
+        index_version:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          type: string
+          enum: [upsert, delete]
+        indexed_at:
+          type: string
+          format: date-time
+          description: Time of the change; the later one wins a conflict between origins (ties - the greater origin).
+        book:
+          type: object
+          required: [book_id]
+          properties:
+            book_id:
+              type: integer
+              minimum: 1
+            title:
+              type: string
+            author:
+              type: string
+            language:
+              type: string
+            year:
+              type: integer
+        postings:
+          type: object
+          description: Frequency of every term of the book (`upsert` only).
+          additionalProperties:
+            type: integer
+            minimum: 1
