@@ -387,8 +387,14 @@ whenever a book is indexed. Instead:
 Versions that only an unreachable peer holds are not required, so losing a node does not make the
 survivors unready.
 
-M2 exposes the state of the pull inside search, and `/ready` (A4) uses it: whether the starting
-catch-up has finished and, for each origin, the version applied and the current lag.
+`GET /ready` of a Design A search instance is that rule on top of its local index being readable
+(A4, `SearchApp.copyReadiness` over the state of the pull that M2 keeps: whether the starting
+catch-up has finished and, for each origin, the version applied and the current lag). When it is
+not ready the answer carries the reason, for example
+`index version 41 < 42 of origin n1-w1:3f2a, still catching up` while starting, or
+`..., waiting for more than 10 s` once running, and Consul takes the instance out of the gateway's
+pool until it recovers. Deployment: `node-up` sets `INDEX_PEERS` (every indexer and search instance
+of `cluster.env`) and `INDEX_MAX_LAG_SECONDS` for Design A.
 
 **Guarantees and limits.**
 

@@ -11,6 +11,10 @@
 #   WORKER_ROLES     roles of the worker              (default crawler,indexer,search)
 #   INDEXER_WORKERS  consumer threads of the indexer  (default 2)
 #   DATALAKE_REPLICAS nodes that hold every book     (default 2; 1 on a single computer)
+#   INDEX_PEERS      Design A: host:port of every indexer and search instance, for the index copies
+#                    (default: built from cluster.env, see WORKERS_PER_NODE)
+#   WORKERS_PER_NODE Design A: workers per node to list in INDEX_PEERS (default 1; same on every node)
+#   INDEX_MAX_LAG_SECONDS  Design A: lag after which a copy stops being ready (default 10)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
 # Worker w1 also starts the infrastructure of its node: the Consul agent (a server on the nodes of
@@ -53,6 +57,23 @@ $env:CRAWLER_PORT = 7001 + $shift
 $env:INDEXER_PORT = 7002 + $shift
 $env:SEARCH_PORT = 7003 + $shift
 $env:HAZELCAST_PORT = 5701 + $Worker - 1
+
+# Design A: every search instance keeps a copy of the index and pulls the changes of every indexer
+# and search instance of the cluster (it skips itself). The list is the same on every node.
+if ($Design -eq "a" -and -not $env:INDEX_PEERS) {
+    $perNode = if ($env:WORKERS_PER_NODE) { [int]$env:WORKERS_PER_NODE } else { 1 }
+    $peers = @()
+    foreach ($key in ($cluster.Keys | Where-Object { $_ -match '^N[0-9]+_HOST$' } | Sort-Object)) {
+        $peerHost = if ($cluster[$key] -eq "host-gateway") { $env:ADVERTISE_HOST } else { $cluster[$key] }
+        for ($i = 1; $i -le $perNode; $i++) {
+            $offset = 10 * ($i - 1)
+            $peers += "$($peerHost):$(7002 + $offset)"
+            $peers += "$($peerHost):$(7003 + $offset)"
+        }
+    }
+    # On a single computer every node is the same address: keep each peer once.
+    $env:INDEX_PEERS = ($peers | Select-Object -Unique) -join ","
+}
 
 function Test-InList($item, $list) { return (" " + $list + " ").Contains(" $item ") }
 

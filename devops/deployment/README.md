@@ -78,4 +78,10 @@ announced, and an indexer on any node reads it from the crawler of a node that h
 replicates to the crawlers of other nodes that are ready in Consul: with fewer than
 `DATALAKE_REPLICAS` nodes up, ingestion answers `503` and the crawl queue retries.
 
-The readiness of a Design A search instance is "local index present"; the version condition is added by A4, and Design B's by M4.
+Design A: every search instance keeps a copy of the index and pulls the changes of every indexer and
+search instance of `cluster.env`. `node-up` builds `INDEX_PEERS` from that file (the same list on every
+node; set `WORKERS_PER_NODE` on every node when it runs more than one worker per node, or give
+`INDEX_PEERS` explicitly), and `INDEX_MAX_LAG_SECONDS` (default 10) sets how long a copy may take to apply
+a change it knows about. A copy is ready for the gateway only when it has caught up with the peers that
+answer and none of the versions it has seen has waited longer than that; `GET /ready` says why it is not.
+Design B's readiness is added by M4.

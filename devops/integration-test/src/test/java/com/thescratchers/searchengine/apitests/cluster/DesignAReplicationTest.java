@@ -75,6 +75,11 @@ class DesignAReplicationTest {
             awaitTrue(() -> ids(search, "sea").equals(List.of(2)));
         }
 
+        // Caught up and with nothing missing, both copies are in the gateway's pool.
+        for (SearchApp.Instance search : List.of(s1, s2)) {
+            awaitTrue(() -> status(search, "/ready") == 200);
+        }
+
         // Book 2 is indexed again by the other indexer, later: its change wins on every copy.
         n2.store().indexBook(book(2, "Sea Tales (n2)"), Map.of("sea", 4, "ocean", 1));
         // Book 1 is removed by its indexer: the tombstone removes it from every copy.
@@ -103,6 +108,24 @@ class DesignAReplicationTest {
                 assertEquals(ids(s1, term), ids(search, term), term);
             }
         }
+    }
+
+    @Test
+    void aCopyIsNotReadyUntilItHasCaughtUpWithAPeer() throws Exception {
+        // Its only peer is not listening: the copy is empty and nobody answers, so it must stay out of the pool.
+        String search = "localhost:" + freePort();
+        SearchApp.Instance lonely = startSearch("n1", search, "localhost:" + freePort());
+        awaitTrue(() -> lonely.replicator().state().lastRoundAt() != null);
+        assertEquals(503, status(lonely, "/ready"));
+        assertTrue(get(lonely, "/ready").contains("no peer has answered"), get(lonely, "/ready"));
+
+        // A copy of the same cluster with an indexer that holds data becomes ready once it has pulled it.
+        Indexer indexer = startIndexer("n2");
+        indexer.store().indexBook(book(1, "River Tales"), Map.of("river", 5));
+        String address = "localhost:" + freePort();
+        SearchApp.Instance joined = startSearch("n3", address, indexer.address());
+        awaitTrue(() -> status(joined, "/ready") == 200);
+        assertEquals(List.of(1), ids(joined, "river"));
     }
 
     private Indexer startIndexer(String node) throws Exception {
@@ -144,6 +167,19 @@ class DesignAReplicationTest {
             return http.send(HttpRequest.newBuilder(
                             URI.create("http://localhost:" + search.app().port() + path)).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).body();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private int status(SearchApp.Instance search, String path) {
+        try {
+            return http.send(HttpRequest.newBuilder(
+                            URI.create("http://localhost:" + search.app().port() + path)).GET().build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode();
         } catch (IOException e) {
             throw new IllegalStateException(e);
         } catch (InterruptedException e) {
