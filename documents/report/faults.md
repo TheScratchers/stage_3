@@ -1,0 +1,57 @@
+## 5. Fault tolerance
+
+### 5.1 Method
+
+Faults are injected on purpose on the lab cluster with the tools of `devops/chaos/`, while a client
+keeps querying through the gateway:
+
+- `chaos.sh` crashes (`docker kill`), stops, freezes (`docker pause`) or recovers one container of a
+  node and appends the event, with its time in milliseconds, to `chaos-events.csv`;
+- `probe.sh` sends `GET /api/search` every 0.2 s and records every answer, its status and its
+  latency, plus a summary with the failures and the longest outage;
+- `drain.sh` empties the failover broker after a failback (section 4.4);
+- the task log lines (`task=ingest|index|search … worker=… node=… outcome=…`) and the node monitor
+  show which node did each task and what each node used.
+
+Every run has an id, and its files are in `benchmarks/results/<run id>/`. Availability (what the
+client sees) and integrity (whether data was lost or duplicated) are reported separately.
+
+### 5.2 Scenarios
+
+| # | Fault | Expected behaviour | Client failures / longest outage | Integrity | Run id |
+|---|---|---|---|---|---|
+| 1 | Crash of a search worker | Consul marks it critical, the gateway stops routing to it and retries the request in flight on another instance | TO FILL | TO FILL | TO FILL |
+| 2 | Freeze of a search worker | As 1, after the 1 s check timeout | TO FILL | TO FILL | TO FILL |
+| 3 | Crash of a crawler during a crawl | Its open transaction is dropped and the request is redelivered to the crawler that inherits the group; no book is lost | TO FILL | TO FILL | TO FILL |
+| 4 | Crash of an indexer during indexing | The unacknowledged `BookDownloaded` is redelivered to another indexer | TO FILL | TO FILL | TO FILL |
+| 5 | Crash of the `n1` broker and recovery | Clients move to `n2` and back; `drain.sh` moves what was left on `n2` | TO FILL | TO FILL | TO FILL |
+| 6 | Loss of a whole node (`n2`) | Search keeps answering from the other nodes; every book still has a readable replica | TO FILL | TO FILL | TO FILL |
+| 7 | Loss of one Consul server | Quorum holds; routing keeps changing | TO FILL | TO FILL | TO FILL |
+| 8 | Crash of the gateway | The public API is down until it returns; the workers are unaffected | TO FILL | TO FILL | TO FILL |
+
+Scenario 8 is the known single point of failure (cluster contract, section 11). It is measured and
+reported, not hidden.
+
+### 5.3 Integrity checks
+
+After each run:
+
+- every queued book is available in the shared ingestion log (`GET /ingest/list`) and held by
+  `DATALAKE_REPLICAS` nodes;
+- every available book is indexed (`GET /index/status`), and every search copy returns the same
+  results as before the fault for the queries of `samples/words.txt`;
+- `ActiveMQ.DLQ` is empty or its messages are explained;
+- the task log has one `ok` line per book for `ingest` and `index`. Retries appear as `failed`
+  followed by `ok`; `duplicate` marks a re-announcement, not a second download.
+
+### 5.4 Results
+
+TO FILL after the lab runs: one paragraph per scenario with what was observed, the probe summary
+and anything that differed from the expected behaviour.
+
+### 5.5 Known limits
+
+- The gateway on `n1` is a single instance (scenario 8).
+- With two Consul servers lost, routing stops changing until quorum returns, but Nginx keeps its
+  last upstream.
+- Losing both nodes that hold a book makes it unreadable until it is ingested again.
