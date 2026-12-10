@@ -50,7 +50,8 @@ stay in the printed `DATA_DIR/logs/`.
 `integrity --crawlers <host:port,...> --search <api url> --replicas <n> --out <dir> --label <label>
 [--baseline <earlier csv>] [--expected samples/books]` checks, for every book of
 `samples/books.txt`, which crawlers hold it and whether each copy has the expected checksum, and
-whether search sees it; then it runs `corpus-search.json` against the search URL. It is what
+whether search sees it; then it sends the searches of `corpus-search.json` to the search URL and,
+with `--baseline`, compares each answer with the one recorded next to that file. It is what
 `devops/chaos/verify.sh` runs during the fault tests; see [`devops/chaos/README.md`](../chaos/README.md).
 
 ## Specification coverage

@@ -48,8 +48,9 @@ recovery (`after`), and writes `integrity-<label>.csv` and `.txt` in the run dir
   every crawler) and that every copy has the SHA-256 recorded before the fault. A book is `OK`,
   `UNDER_REPLICATED`, `INACCESSIBLE` (only on a node that does not answer: temporary), `CORRUPT` or
   `LOST` (every crawler answered and none holds it: permanent loss);
-- that search sees every book through the gateway (`GET /api/books/{id}`) and returns the expected
-  results of `corpus-search.json`, the same queries and `book_id`s as the integration tests;
+- that search sees every book through the gateway (`GET /api/books/{id}`) and gives the same answer
+  as before the fault to the searches of `corpus-search.json` (the queries and `book_id`s of the
+  integration tests); before the fault, their differences from the fixed corpus are listed;
 - the messages left in `crawl.requests`, `books.downloaded` and `ActiveMQ.DLQ` of each broker: work
   not done yet, and work given up after its retries.
 

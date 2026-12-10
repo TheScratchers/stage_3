@@ -8,7 +8,7 @@ of a run (`benchmarks/results/<run id>/`, section 12).
 |---|---|---|
 | `chaos.sh <action> <design> <node> <component> [worker] [run id]` | Injects one fault into one component of a node | `chaos-events.csv` (one line per fault, with its time in ms) |
 | `probe.sh <name> <url> [run id]` | Requests a URL every 0.2 s while the faults happen | `probe-<name>.csv` (one line per request) and `probe-<name>-summary.txt` (failures and longest outage) |
-| `verify.sh <label> [run id]` | Data integrity of the cluster: every book held by `DATALAKE_REPLICAS` crawlers with the expected checksum, visible to search, the expected search results, and the queued and dead-lettered messages of every broker | `integrity-<label>.csv` (one line per book), `integrity-<label>.txt` (totals, ends with `INTACT` or `NOT INTACT`), `integrity-<label>-queues.csv` |
+| `verify.sh <label> [run id]` | Data integrity of the cluster: every book held by `DATALAKE_REPLICAS` crawlers with the expected checksum, visible to search, the expected search results, and the queued and dead-lettered messages of every broker | `integrity-<label>.csv` (one line per book), `integrity-<label>.txt` (totals, ends with `INTACT` or `NOT INTACT`), `integrity-<label>-searches.csv`, `integrity-<label>-queues.csv` |
 | `drain.sh <design> <from node> <to node> [run id]` | After a broker failback, moves the messages left on `<from node>` to `<to node>` (`documents/cluster.md` section 7.5) | `drain-<from node>.txt` (messages moved per queue) |
 
 Actions of `chaos.sh`:
@@ -74,12 +74,18 @@ is restored, with the run id of the fault test. Each book gets one status:
 | `CORRUPT` | A copy differs from the expected checksum |
 | `LOST` | Every crawler answered and none holds it (permanent loss) |
 
-The expected checksum of a book is the one recorded by `before` in the same run directory, so a copy
-that changes during the fault is reported. Whether search sees each book (`searchable`) and the
-expected results of `corpus-search.json` through the gateway are reported apart, together with the
-messages left in `crawl.requests`, `books.downloaded` and `ActiveMQ.DLQ` of each broker. In the lab
+A copy that stops answering between two requests of the check counts as out of reach, not corrupt.
+Whether search sees each book (`searchable`) is reported apart, and so are the searches of
+`corpus-search.json` sent through the gateway, together with the messages left in `crawl.requests`,
+`books.downloaded` and `ActiveMQ.DLQ` of each broker.
+
+`before` is the reference of the run: later labels compare the checksum of every copy and the
+answer of every search with the ones it recorded, so any change caused by the fault is reported.
+`before` itself only requires the copies of a book to agree and every search to answer. In the lab
 the crawlers download from gutenberg.org, which has edited some books since the fixed corpus was
-captured; `EXPECTED_DIR=samples/books` compares with the corpus only when the books were served from it.
+captured (the title of book 84), so its differences from `corpus-search.json` are listed as
+`DIFFERS FROM CORPUS` without making the cluster `NOT INTACT`. With `EXPECTED_DIR=samples/books`,
+when the books were served from the corpus, copies and searches must match it exactly.
 
 ```bash
 RUN=20261216-1000_design-a_3nodes_chaos-node_r1

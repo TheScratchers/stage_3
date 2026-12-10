@@ -8,20 +8,23 @@
 #
 # For every book of samples/books.txt it asks every crawler of cluster.env whether it holds the book,
 # compares the SHA-256 of each copy with the expected one, asks the gateway whether search sees it, and
-# runs the expected searches of corpus-search.json through the gateway (IntegrityCheck). Then it
+# sends the searches of corpus-search.json through the gateway (IntegrityCheck). Then it
 # counts the messages still queued and in ActiveMQ.DLQ on every broker (BrokerQueues). Writes to
 # benchmarks/results/<run id>/:
 #   integrity-<label>.csv         one line per book: status, holders, unreachable crawlers, search
 #   integrity-<label>.txt         totals; ends with INTACT or NOT INTACT
+#   integrity-<label>-searches.csv status and checksum of the answer of each search
 #   integrity-<label>-queues.csv  broker,queue,messages
 # Book statuses: OK, UNDER_REPLICATED, INACCESSIBLE (only on a node that does not answer: temporary),
 # CORRUPT, LOST (every crawler answered and none holds it: permanent). Exit code 0 only if every book
 # is OK and searchable, every expected search passes and every broker answers with an empty dead letter queue.
-# Expected checksums: run the check with label "before" on the healthy cluster first; every later
-# label of the same run compares each copy with the checksums recorded by it (integrity-before.csv).
-# Without it the copies of a book must at least agree. With EXPECTED_DIR=samples/books they are
-# compared with the fixed corpus instead, which only holds when the crawlers downloaded from it
-# (GUTENBERG_BASE_URL): gutenberg.org has edited some books since the corpus was captured.
+# Expected state: run the check with label "before" on the healthy cluster first; every later label
+# of the same run compares each copy and each search answer with the ones recorded by it. "before"
+# itself only requires every copy of a book to agree and every search to answer: the differences
+# from the expected results of corpus-search.json are listed (DIFFERS FROM CORPUS) but do not count,
+# because gutenberg.org has edited some books since the fixed corpus was captured. With
+# EXPECTED_DIR=samples/books, when the crawlers downloaded from the corpus (GUTENBERG_BASE_URL), the
+# copies and the searches must match the corpus exactly.
 # Settings: WORKERS_PER_NODE (default 1), DATALAKE_REPLICAS (default 2; 1 on a single computer), EXPECTED_DIR.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."

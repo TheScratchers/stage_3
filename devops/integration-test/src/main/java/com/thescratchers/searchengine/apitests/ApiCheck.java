@@ -129,21 +129,36 @@ public final class ApiCheck {
             return 2;
         }
         List<Integer> bookIds = readBookIds(Path.of(options.getOrDefault("books", "samples/books.txt")));
-        Map<Integer, String> baseline = options.containsKey("baseline")
-                ? IntegrityCheck.readBaseline(Path.of(options.get("baseline"))) : Map.of();
+        Map<Integer, String> baseline = Map.of();
+        Map<String, String> searchBaseline = Map.of();
+        if (options.containsKey("baseline")) {
+            Path books = Path.of(options.get("baseline"));
+            baseline = IntegrityCheck.readBaseline(books);
+            Path searches = searchesFile(books);
+            if (Files.isRegularFile(searches)) {
+                searchBaseline = IntegrityCheck.readSearchBaseline(searches);
+            }
+        }
         IntegrityCheck check = new IntegrityCheck(List.of(options.get("crawlers").split(",")), options.get("search"),
                 Integer.parseInt(options.getOrDefault("replicas", "2")),
-                options.containsKey("expected") ? Path.of(options.get("expected")) : null, baseline);
+                options.containsKey("expected") ? Path.of(options.get("expected")) : null, baseline, searchBaseline);
         IntegrityCheck.Report report = check.check(bookIds,
                 Path.of(options.getOrDefault("cases", "devops/integration-test/cases/corpus-search.json")));
         Path out = Path.of(options.getOrDefault("out", "."));
         String label = options.getOrDefault("label", "check");
         Files.createDirectories(out);
-        IntegrityCheck.writeCsv(report, out.resolve("integrity-" + label + ".csv"));
+        Path csv = out.resolve("integrity-" + label + ".csv");
+        IntegrityCheck.writeCsv(report, csv);
+        IntegrityCheck.writeSearches(report, searchesFile(csv));
         String summary = IntegrityCheck.summary(report);
         Files.writeString(out.resolve("integrity-" + label + ".txt"), summary, StandardCharsets.UTF_8);
         System.out.print(summary);
         return report.intact() ? 0 : 1;
+    }
+
+    /** {@code integrity-<label>-searches.csv} next to {@code integrity-<label>.csv}. */
+    private static Path searchesFile(Path booksCsv) {
+        return booksCsv.resolveSibling(booksCsv.getFileName().toString().replaceFirst("\\.csv$", "") + "-searches.csv");
     }
 
     /** {@code --name value} pairs. */

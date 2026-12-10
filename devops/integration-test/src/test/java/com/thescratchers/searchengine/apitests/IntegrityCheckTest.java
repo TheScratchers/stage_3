@@ -42,7 +42,8 @@ class IntegrityCheckTest {
         server.createContext("/documents/", exchange -> {
             String[] path = exchange.getRequestURI().getPath().split("/");
             String book = books.get(Integer.parseInt(path[2]));
-            String body = book == null ? null : path.length == 3 ? "{}" : book.split("\\|")[path[3].equals("header") ? 0 : 1];
+            String body = book == null || (path.length > 3 && book.equals("GONE")) ? null
+                    : path.length == 3 ? "{}" : book.split("\\|")[path[3].equals("header") ? 0 : 1];
             respond(exchange, body);
         });
         server.start();
@@ -52,7 +53,14 @@ class IntegrityCheckTest {
 
     /** A gateway whose search sees {@code indexed}. */
     private String gateway(Set<Integer> indexed) throws IOException {
+        return gateway(indexed, Map.of());
+    }
+
+    /** A gateway whose search sees {@code indexed} and answers {@code /api/search?q=<word>} with {@code answers}. */
+    private String gateway(Set<Integer> indexed, Map<String, String> answers) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/search", exchange ->
+                respond(exchange, answers.get(exchange.getRequestURI().getQuery().substring(2))));
         server.createContext("/api/books/", exchange -> {
             String id = exchange.getRequestURI().getPath().substring("/api/books/".length());
             respond(exchange, indexed.contains(Integer.parseInt(id)) ? "{}" : null);
@@ -90,7 +98,7 @@ class IntegrityCheckTest {
         String n2 = crawler(Map.of(1, "h1|b1", 2, "h2|CHANGED"));
         String gateway = gateway(Set.of(1, 2));
 
-        IntegrityCheck.Report report = new IntegrityCheck(List.of(n1, n2), gateway, 2, expected, Map.of())
+        IntegrityCheck.Report report = new IntegrityCheck(List.of(n1, n2), gateway, 2, expected, Map.of(), Map.of())
                 .check(List.of(1, 2, 3, 4), null);
 
         List<BookReport> books = report.books();
@@ -111,7 +119,7 @@ class IntegrityCheckTest {
         String up = crawler(Map.of());
         String down = closedPort();
 
-        BookReport book = new IntegrityCheck(List.of(up, down), null, 2, expected, Map.of()).checkBook(5);
+        BookReport book = new IntegrityCheck(List.of(up, down), null, 2, expected, Map.of(), Map.of()).checkBook(5);
 
         assertEquals(Status.INACCESSIBLE, book.status());
         assertEquals(List.of(down), book.unreachable());
@@ -124,7 +132,7 @@ class IntegrityCheckTest {
         Path csv = expected.resolve("integrity-before.csv");
 
         // Before the fault, with no corpus files: copies of book 9 disagree, so one is reported.
-        IntegrityCheck.Report before = new IntegrityCheck(List.of(n1, n2), null, 2, null, Map.of())
+        IntegrityCheck.Report before = new IntegrityCheck(List.of(n1, n2), null, 2, null, Map.of(), Map.of())
                 .check(List.of(8, 9), null);
         assertEquals(Status.OK, before.books().get(0).status());
         assertEquals(List.of(n2), before.books().get(1).corrupt());
@@ -132,10 +140,53 @@ class IntegrityCheckTest {
 
         // After the fault only n2 is left: its copy of book 8 is checked against the baseline.
         String after = crawler(Map.of(8, "h8|CHANGED"));
-        BookReport book = new IntegrityCheck(List.of(after), null, 1, null, IntegrityCheck.readBaseline(csv))
+        BookReport book = new IntegrityCheck(List.of(after), null, 1, null, IntegrityCheck.readBaseline(csv), Map.of())
                 .checkBook(8);
         assertEquals(Status.CORRUPT, book.status());
         assertEquals(before.books().get(0).sha256(), book.sha256());
+    }
+
+    @Test
+    void aCopyThatStopsAnsweringBetweenRequestsIsOutOfReachNotCorrupt() throws Exception {
+        String n1 = crawler(Map.of(6, "GONE"));
+
+        BookReport book = new IntegrityCheck(List.of(n1), null, 1, null, Map.of(), Map.of()).checkBook(6);
+
+        assertEquals(Status.INACCESSIBLE, book.status());
+        assertEquals(List.of(n1), book.unreachable());
+    }
+
+    @Test
+    void searchesAreComparedWithTheAnswersOfTheBaseline() throws Exception {
+        expect(7, "h7", "b7");
+        Path cases = expected.resolve("cases.json");
+        Files.writeString(cases, """
+                {"cases": [
+                  {"name": "whale, as in the corpus", "path": "/search?q=whale", "status": 200, "body": {"total": 1}},
+                  {"name": "river, title edited since", "path": "/search?q=river", "status": 200, "body": {"title": "Old"}}
+                ]}""");
+        String n1 = crawler(Map.of(7, "h7|b7"));
+        Path csv = expected.resolve("integrity-before.csv");
+
+        // Before: every search answers; the edited title only differs from the fixed corpus.
+        IntegrityCheck.Report before = new IntegrityCheck(List.of(n1),
+                gateway(Set.of(7), Map.of("whale", "{\"total\": 1}", "river", "{\"title\": \"New\"}")), 1, null,
+                Map.of(), Map.of()).check(List.of(7), cases);
+        assertTrue(before.intact(), IntegrityCheck.summary(before));
+        assertEquals(1, before.searchesAsExpected());
+        IntegrityCheck.writeCsv(before, csv);
+        IntegrityCheck.writeSearches(before, expected.resolve("integrity-before-searches.csv"));
+        Map<String, String> searches = IntegrityCheck.readSearchBaseline(expected.resolve("integrity-before-searches.csv"));
+
+        // After: the same answers are intact; a search that answers differently is not.
+        String same = gateway(Set.of(7), Map.of("whale", "{\"total\": 1}", "river", "{\"title\": \"New\"}"));
+        assertTrue(new IntegrityCheck(List.of(n1), same, 1, null, IntegrityCheck.readBaseline(csv), searches)
+                .check(List.of(7), cases).intact());
+        String changed = gateway(Set.of(7), Map.of("whale", "{\"total\": 0}", "river", "{\"title\": \"New\"}"));
+        IntegrityCheck.Report after = new IntegrityCheck(List.of(n1), changed, 1, null, IntegrityCheck.readBaseline(csv),
+                searches).check(List.of(7), cases);
+        assertFalse(after.intact());
+        assertTrue(IntegrityCheck.summary(after).contains("FAIL whale, as in the corpus"), IntegrityCheck.summary(after));
     }
 
     @Test
@@ -144,7 +195,7 @@ class IntegrityCheckTest {
         String n1 = crawler(Map.of(7, "h7|b7"));
         String n2 = crawler(Map.of(7, "h7|b7"));
 
-        IntegrityCheck.Report report = new IntegrityCheck(List.of(n1, n2), gateway(Set.of(7)), 2, expected, Map.of())
+        IntegrityCheck.Report report = new IntegrityCheck(List.of(n1, n2), gateway(Set.of(7)), 2, expected, Map.of(), Map.of())
                 .check(List.of(7), null);
 
         assertTrue(report.intact());

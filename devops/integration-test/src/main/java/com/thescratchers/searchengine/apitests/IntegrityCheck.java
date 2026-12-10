@@ -1,5 +1,8 @@
 package com.thescratchers.searchengine.apitests;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -42,8 +45,14 @@ import java.util.Set;
  *       it may still be on a node that is down (temporary inaccessibility);</li>
  *   <li>{@code LOST}: every crawler answered and none holds it (permanent loss).</li>
  * </ul>
- * Whether search sees the book is reported apart ({@code searchable}). It also runs the cases of
- * {@code corpus-search.json} through the gateway: the expected results of the published index state.
+ * Whether search sees the book is reported apart ({@code searchable}).
+ *
+ * <p>It also sends the searches of {@code corpus-search.json} through the gateway. Each response is
+ * compared with the one recorded by the baseline check of the run ({@code asBefore}), so a fault
+ * that changes what search returns is reported. Without a baseline every search must answer, and
+ * the comparison with the expected results of {@code corpus-search.json} ({@code asExpected}) only
+ * counts when the books were served from the fixed corpus ({@code expectedDir}): gutenberg.org has
+ * edited some books since it was captured, so the metadata of a fresh download may differ.
  */
 public final class IntegrityCheck {
 
@@ -63,8 +72,28 @@ public final class IntegrityCheck {
                              List<String> corrupt, boolean searchable, String sha256) {
     }
 
-    /** What was found for the whole corpus. */
-    public record Report(List<BookReport> books, List<CaseRunner.Result> searches) {
+    /**
+     * What one search returned.
+     *
+     * @param status     HTTP status, 0 if the request failed
+     * @param sha256     checksum of the response body
+     * @param asExpected the case of {@code corpus-search.json} passed; {@code failure} says why not
+     * @param asBefore   same status and body as in the baseline, or null without a baseline
+     */
+    public record SearchReport(String name, int status, String sha256, boolean asExpected, String failure,
+                               Boolean asBefore) {
+
+        boolean passed(boolean strict) {
+            return asBefore != null ? asBefore : status == 200 && (asExpected || !strict);
+        }
+    }
+
+    /**
+     * What was found for the whole corpus.
+     *
+     * @param strict the searches must match {@code corpus-search.json} (books served from the fixed corpus)
+     */
+    public record Report(List<BookReport> books, List<SearchReport> searches, boolean strict) {
 
         public Map<Status, Integer> counts() {
             Map<Status, Integer> counts = new EnumMap<>(Status.class);
@@ -80,10 +109,14 @@ public final class IntegrityCheck {
         }
 
         public long searchesPassed() {
-            return searches.stream().filter(CaseRunner.Result::passed).count();
+            return searches.stream().filter(search -> search.passed(strict)).count();
         }
 
-        /** True when every book is OK and searchable and every expected search result is returned. */
+        public long searchesAsExpected() {
+            return searches.stream().filter(SearchReport::asExpected).count();
+        }
+
+        /** True when every book is OK and searchable and every search returns what it should. */
         public boolean intact() {
             return counts().get(Status.OK) == books.size() && searchable() == books.size()
                     && searchesPassed() == searches.size();
@@ -96,6 +129,7 @@ public final class IntegrityCheck {
     private final int replicas;
     private final Path expectedDir;
     private final Map<Integer, String> baseline;
+    private final Map<String, String> searchBaseline;
 
     /**
      * @param crawlers    {@code host:port} of every crawler of the cluster
@@ -104,14 +138,17 @@ public final class IntegrityCheck {
      * @param expectedDir directory with the expected {@code <id>.header.txt} and {@code <id>.body.txt},
      *                    or null
      * @param baseline    checksum of each book recorded before the fault ({@link #readBaseline}); may be empty
+     * @param searchBaseline status and body checksum of each search recorded before the fault
+     *                    ({@link #readSearchBaseline}); may be empty
      */
     public IntegrityCheck(List<String> crawlers, String searchBase, int replicas, Path expectedDir,
-                          Map<Integer, String> baseline) {
+                          Map<Integer, String> baseline, Map<String, String> searchBaseline) {
         this.crawlers = List.copyOf(new LinkedHashSet<>(crawlers));
         this.searchBase = searchBase == null ? null : searchBase.replaceAll("/+$", "");
         this.replicas = replicas;
         this.expectedDir = expectedDir;
         this.baseline = Map.copyOf(baseline);
+        this.searchBaseline = Map.copyOf(searchBaseline);
     }
 
     /** Checks every book, then the expected search results of {@code searchCases} (if not null). */
@@ -120,9 +157,34 @@ public final class IntegrityCheck {
         for (int bookId : bookIds) {
             books.add(checkBook(bookId));
         }
-        List<CaseRunner.Result> searches = searchBase == null || searchCases == null
-                ? List.of() : new CaseRunner(searchBase).run(searchCases);
-        return new Report(books, searches);
+        return new Report(books, searchBase == null || searchCases == null ? List.of() : checkSearches(searchCases),
+                expectedDir != null);
+    }
+
+    private List<SearchReport> checkSearches(Path searchCases) throws IOException {
+        List<CaseRunner.Result> expected = new CaseRunner(searchBase).run(searchCases);
+        JsonArray cases = JsonParser.parseString(Files.readString(searchCases, StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonArray("cases");
+        List<SearchReport> searches = new ArrayList<>();
+        for (int i = 0; i < cases.size(); i++) {
+            String path = cases.get(i).getAsJsonObject().get("path").getAsString();
+            CaseRunner.Result result = expected.get(i);
+            int status = 0;
+            String sha = "";
+            try {
+                HttpResponse<byte[]> response = http.send(request(searchBase + path), HttpResponse.BodyHandlers.ofByteArray());
+                status = response.statusCode();
+                sha = sha256(response.body(), new byte[0]);
+            } catch (IOException e) {
+                // status 0: the search did not answer
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            String before = searchBaseline.get(result.name());
+            searches.add(new SearchReport(result.name(), status, sha, result.passed(), result.failure().orElse(""),
+                    searchBaseline.isEmpty() ? null : (status + " " + sha).equals(before)));
+        }
+        return searches;
     }
 
     BookReport checkBook(int bookId) throws IOException {
@@ -140,12 +202,17 @@ public final class IntegrityCheck {
             if (status.get() == 404) {
                 continue;
             }
-            holders.add(crawler);
             Optional<String> copy = bytes(base + "/header").flatMap(h -> bytes(base + "/body").map(b -> sha256(h, b)));
-            if (copy.isPresent() && reference.isEmpty()) {
+            if (copy.isEmpty()) {
+                // It stopped answering between the requests: out of reach, not a wrong copy.
+                unreachable.add(crawler);
+                continue;
+            }
+            holders.add(crawler);
+            if (reference.isEmpty()) {
                 reference = copy;
             }
-            if (copy.isEmpty() || !copy.equals(reference)) {
+            if (!copy.equals(reference)) {
                 corrupt.add(crawler);
             }
         }
@@ -246,6 +313,27 @@ public final class IntegrityCheck {
         return checksums;
     }
 
+    /** One line per search: {@code status,sha256,as_expected,name}; the baseline of the searches of later checks. */
+    public static void writeSearches(Report report, Path file) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("status,sha256,as_expected,name");
+        for (SearchReport search : report.searches()) {
+            lines.add(search.status() + "," + search.sha256() + "," + search.asExpected() + "," + search.name());
+        }
+        Files.write(file, lines, StandardCharsets.UTF_8);
+    }
+
+    /** The searches of an earlier {@link #writeSearches} file: name to {@code "status sha256"}. */
+    public static Map<String, String> readSearchBaseline(Path file) throws IOException {
+        Map<String, String> searches = new HashMap<>();
+        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        for (String line : lines.subList(1, lines.size())) {
+            String[] columns = line.split(",", 4);
+            searches.put(columns[3], columns[0] + " " + columns[1]);
+        }
+        return searches;
+    }
+
     /** Totals of the report, one per line, followed by the failed search cases. */
     public static String summary(Report report) {
         StringBuilder text = new StringBuilder();
@@ -253,15 +341,24 @@ public final class IntegrityCheck {
         report.counts().forEach((status, count) -> text.append(status.name().toLowerCase()).append(' ')
                 .append(count).append('\n'));
         text.append("searchable ").append(report.searchable()).append('\n');
-        text.append("expected_searches ").append(report.searchesPassed()).append('/').append(report.searches().size())
-                .append('\n');
+        int total = report.searches().size();
+        text.append("searches_ok ").append(report.searchesPassed()).append('/').append(total).append(
+                report.searches().stream().anyMatch(search -> search.asBefore() != null) ? " (same answer as the baseline)"
+                        : report.strict() ? " (as in corpus-search.json)" : " (answered)").append('\n');
+        text.append("searches_as_corpus ").append(report.searchesAsExpected()).append('/').append(total).append('\n');
         Set<String> unreachable = new LinkedHashSet<>();
         report.books().forEach(book -> unreachable.addAll(book.unreachable()));
         text.append("unreachable_crawlers ").append(unreachable.isEmpty() ? "-" : String.join(";", unreachable))
                 .append('\n');
-        for (CaseRunner.Result result : report.searches()) {
-            result.failure().ifPresent(reason -> text.append("FAIL ").append(result.name()).append(": ")
-                    .append(reason).append('\n'));
+        for (SearchReport search : report.searches()) {
+            if (!search.passed(report.strict())) {
+                text.append("FAIL ").append(search.name()).append(": ").append(search.asBefore() != null
+                        ? "status " + search.status() + ", answer differs from the baseline"
+                        : search.status() != 200 ? "status " + search.status() : search.failure()).append('\n');
+            } else if (!search.asExpected()) {
+                text.append("DIFFERS FROM CORPUS ").append(search.name()).append(": ").append(search.failure())
+                        .append('\n');
+            }
         }
         text.append(report.intact() ? "INTACT" : "NOT INTACT").append('\n');
         return text.toString();
