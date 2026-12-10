@@ -1,4 +1,4 @@
-## 2. Objectives
+## Objectives
 
 Stage 2 left a service-oriented system that runs on one computer: a crawler, an indexer and a
 search service that exchange events through a broker. Stage 3 asks what changes when that system
@@ -13,8 +13,9 @@ The objectives of this stage are:
    check decides which ones receive traffic, and the entry point reacts to instances joining and
    leaving in a few seconds.
 3. **Compare two ways of keeping the index.** Design A publishes changes to a copy of the index on
-   every node; Design B keeps one distributed index (Hazelcast). Both answer the same queries with
-   the same results, and are measured under the same load.
+   every node; Design B keeps one distributed index (Hazelcast). Once the copies of Design A have
+   converged, both answer the same queries with the same results (a copy can lag briefly behind
+   the others), and both are measured under the same load.
 4. **Survive failures and show it.** The broker, the gateway, Consul and individual workers are
    stopped on purpose; availability and data integrity are reported separately, and what fails is
    explained, not hidden.

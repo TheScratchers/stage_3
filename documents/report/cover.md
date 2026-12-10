@@ -7,8 +7,8 @@
 | Member | Area |
 |---|---|
 | Aimar Daniel Alejandro Santana | Platform, deployment, discovery and routing, node monitor, tracing evidence |
-| Pablo (TO FILL: full name) | Crawl distribution, datalake replication, broker failover, fault tests |
-| Amado (TO FILL: full name) | Index designs A and B, comparative benchmark |
+| Pablo Martinez Suarez | Crawl distribution, datalake replication, broker failover, fault tests |
+| Amado Artiles Rodríguez | Index designs A and B, comparative benchmark |
 
 Repository: <https://github.com/TheScratchers/stage_3> · Release: (TO FILL: tag) · Video: (TO FILL: link)
 
