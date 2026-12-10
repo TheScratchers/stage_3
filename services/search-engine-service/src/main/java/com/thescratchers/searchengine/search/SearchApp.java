@@ -1,8 +1,14 @@
 package com.thescratchers.searchengine.search;
 
+import com.hazelcast.client.HazelcastClient;
+import com.hazelcast.client.config.ClientConfig;
+import com.hazelcast.config.ListenerConfig;
+import com.hazelcast.core.HazelcastInstance;
+import com.hazelcast.core.LifecycleEvent;
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
+import com.thescratchers.searchengine.common.infrastructure.HazelcastSettings;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.IndexSyncRoutes;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
@@ -18,6 +24,7 @@ import com.thescratchers.searchengine.search.architecture.ports.IndexReader;
 import com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber;
 import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteDatamartReader;
 import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteIndexCopy;
+import com.thescratchers.searchengine.search.infrastructure.adapters.hazelcast.HazelcastIndexReader;
 import com.thescratchers.searchengine.search.infrastructure.adapters.peers.HttpPeerFeeds;
 import com.thescratchers.searchengine.search.infrastructure.adapters.web.SearchController;
 import io.javalin.Javalin;
@@ -29,6 +36,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
@@ -49,6 +57,10 @@ import java.util.function.Supplier;
  * every second and on every {@code BookIndexed} event, and serves the copy's change feed to its
  * peers. {@code INDEX_MAX_LAG_SECONDS} bounds the lag reported in the replication state. Without
  * {@code INDEX_PEERS} it reads the indexer's {@code datamart.db}, as in Stage 2.
+ *
+ * <p>Design B (section 9.2): with {@code INDEX_BACKEND=hazelcast} the service is a Hazelcast client
+ * of the members listed in {@code HAZELCAST_MEMBERS}, which hold the index. It starts without
+ * waiting for them and is ready once its client is connected.
  */
 public final class SearchApp {
 
@@ -73,12 +85,15 @@ public final class SearchApp {
         String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
         String indexPeers = Config.get("INDEX_PEERS", "");
         Instance instance;
-        if (!indexPeers.isBlank() && Config.get("INDEX_BACKEND", "sqlite").equals("sqlite")) {
+        if (!indexPeers.isBlank() && Config.get("INDEX_BACKEND", "sqlite").equalsIgnoreCase("sqlite")) {
             List<String> peers = IndexReplicator.peersExcept(indexPeers, identity.advertiseHost() + ":" + port);
             Duration maxLag = Duration.ofSeconds(Config.getInt("INDEX_MAX_LAG_SECONDS",
                     (int) IndexReplicator.DEFAULT_MAX_LAG.toSeconds()));
             instance = startCopy(port, Config.datamartsDir().resolve(SEARCH_COPY_FILE), peers, maxLag, brokerUrl,
                     identity);
+        } else if (Config.get("INDEX_BACKEND", "sqlite").equalsIgnoreCase("hazelcast")) {
+            instance = startHazelcast(port, HazelcastSettings.fromConfig(identity.advertiseHost()).asyncClientConfig(),
+                    brokerUrl, identity);
         } else {
             instance = startOverDatamart(port, Config.datamartDb(), brokerUrl, identity);
         }
@@ -99,7 +114,41 @@ public final class SearchApp {
         BookIndexedSubscriber subscriber = new BookIndexedSubscriber(brokerUrl, filterValues);
         Javalin app = start(port, reader, filterValues, identity, readiness(reader));
         subscriber.start();
-        return new Instance(app, subscriber, null);
+        return new Instance(app, subscriber, null, null);
+    }
+
+    /**
+     * Starts a Design B search instance: a Hazelcast client of the cluster that holds the index. The
+     * client connects in the background, so the instance answers {@code /health} at once; it is ready
+     * (documents/cluster.md, section 6.2) while the client is connected to the cluster. The cluster
+     * keeps serving reads while partitions migrate, so a migration does not make it unready.
+     *
+     * @param clientConfig see {@link HazelcastSettings#asyncClientConfig()}; a listener is added to it
+     * @param brokerUrl    broker of the {@code BookIndexed} events, or {@code null} for none (tests)
+     */
+    public static Instance startHazelcast(int port, ClientConfig clientConfig, String brokerUrl,
+                                          WorkerIdentity identity) {
+        AtomicBoolean connected = new AtomicBoolean();
+        clientConfig.addListenerConfig(new ListenerConfig((com.hazelcast.core.LifecycleListener) event -> {
+            LifecycleEvent.LifecycleState state = event.getState();
+            if (state == LifecycleEvent.LifecycleState.CLIENT_CONNECTED) {
+                connected.set(true);
+            } else if (state == LifecycleEvent.LifecycleState.CLIENT_DISCONNECTED
+                    || state == LifecycleEvent.LifecycleState.SHUTTING_DOWN
+                    || state == LifecycleEvent.LifecycleState.SHUTDOWN) {
+                connected.set(false);
+            }
+        }));
+        HazelcastInstance client = HazelcastClient.newHazelcastClient(clientConfig);
+        HazelcastIndexReader reader = new HazelcastIndexReader(client);
+        FilterValuesCache filterValues = new FilterValuesCache(reader);
+        BookIndexedSubscriber subscriber = brokerUrl == null ? null : new BookIndexedSubscriber(brokerUrl, filterValues);
+        Javalin app = start(port, reader, filterValues, identity, () -> connected.get() ? Readiness.ok()
+                : Readiness.notReady("Hazelcast client is not connected to the cluster"));
+        if (subscriber != null) {
+            subscriber.start();
+        }
+        return new Instance(app, subscriber, null, client);
     }
 
     /**
@@ -127,7 +176,7 @@ public final class SearchApp {
         if (subscriber != null) {
             subscriber.start();
         }
-        return new Instance(app, subscriber, replicator);
+        return new Instance(app, subscriber, replicator, null);
     }
 
     /**
@@ -216,11 +265,13 @@ public final class SearchApp {
      * @param subscriber the {@code BookIndexed} subscription, or {@code null} if none
      * @param replicator the Design A pull of the copy, or {@code null} over the indexer's datamart;
      *                   its {@link IndexReplicator#state()} feeds {@code GET /ready}
+     * @param hazelcast  the Design B client of the index, or {@code null} in Design A
      */
-    public record Instance(Javalin app, BookIndexedSubscriber subscriber, IndexReplicator replicator)
+    public record Instance(Javalin app, BookIndexedSubscriber subscriber, IndexReplicator replicator,
+                           HazelcastInstance hazelcast)
             implements AutoCloseable {
 
-        /** Stops the subscription, then the pull, then the HTTP server. */
+        /** Stops the subscription, then the pull, then the HTTP server, then the Hazelcast client. */
         @Override
         public void close() {
             if (subscriber != null) {
@@ -230,6 +281,9 @@ public final class SearchApp {
                 replicator.close();
             }
             app.stop();
+            if (hazelcast != null) {
+                hazelcast.shutdown();
+            }
         }
     }
 }

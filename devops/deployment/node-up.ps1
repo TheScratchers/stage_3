@@ -75,6 +75,21 @@ if ($Design -eq "a" -and -not $env:INDEX_PEERS) {
     $env:INDEX_PEERS = ($peers | Select-Object -Unique) -join ","
 }
 
+# Design B: the indexers are the Hazelcast members and the searches connect to them. The list holds
+# the member of every worker of every node (port 5700 + worker number) and is the same on every node.
+if ($Design -eq "b" -and -not $env:HAZELCAST_MEMBERS) {
+    $perNode = if ($env:WORKERS_PER_NODE) { [int]$env:WORKERS_PER_NODE } else { 1 }
+    $members = @()
+    foreach ($key in ($cluster.Keys | Where-Object { $_ -match '^N[0-9]+_HOST$' } | Sort-Object)) {
+        $memberHost = if ($cluster[$key] -eq "host-gateway") { $env:ADVERTISE_HOST } else { $cluster[$key] }
+        for ($i = 1; $i -le $perNode; $i++) {
+            $members += "$($memberHost):$(5700 + $i)"
+        }
+    }
+    # On a single computer every node is the same address: keep each member once.
+    $env:HAZELCAST_MEMBERS = ($members | Select-Object -Unique) -join ","
+}
+
 function Test-InList($item, $list) { return (" " + $list + " ").Contains(" $item ") }
 
 $profileArgs = @()

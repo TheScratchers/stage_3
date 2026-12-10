@@ -1,6 +1,7 @@
 package com.thescratchers.searchengine.common.infrastructure;
 
 import com.hazelcast.client.config.ClientConfig;
+import com.hazelcast.client.config.ClientConnectionStrategyConfig;
 import com.hazelcast.config.JoinConfig;
 import com.hazelcast.config.MapConfig;
 import com.hazelcast.config.NetworkConfig;
@@ -70,6 +71,19 @@ public record HazelcastSettings(List<String> members, int port, int backupCount,
         config.setProperty("hazelcast.phone.home.enabled", "false");
         config.getNetworkConfig().setAddresses(members);
         config.getConnectionStrategyConfig().getConnectionRetryConfig().setClusterConnectTimeoutMillis(-1);
+        return config;
+    }
+
+    /**
+     * {@link #clientConfig} for a search instance, which must start and answer {@code /health} even
+     * while no member is reachable: the client starts without waiting for a connection and connects
+     * (and reconnects after losing every member) in the background. Until it is connected, reads
+     * fail and the instance reports itself not ready.
+     */
+    public ClientConfig asyncClientConfig() {
+        ClientConfig config = clientConfig();
+        config.getConnectionStrategyConfig().setAsyncStart(true)
+                .setReconnectMode(ClientConnectionStrategyConfig.ReconnectMode.ASYNC);
         return config;
     }
 }

@@ -87,5 +87,11 @@ answer and none of the versions it has seen has waited longer than that; `GET /r
 With `WORKERS_PER_NODE=2` the list also holds the second worker of every node, even on a node that has
 none: those peers are skipped as unreachable, at the cost of one failed connection per pull round. The
 settings are also passed to Design B through the shared Compose service, where they are ignored
-(`INDEX_BACKEND=hazelcast`). Design B's readiness is that of its Hazelcast client (`documents/cluster.md`,
-section 6.2).
+(`INDEX_BACKEND=hazelcast`).
+
+In Design B the indexers are the Hazelcast members and the search instances are their clients.
+`node-up` builds `HAZELCAST_MEMBERS` from `cluster.env` (the member of every worker of every node, port
+`5700` + worker number, so `WORKERS_PER_NODE` also counts here) unless you set it. A search instance
+starts without waiting for the members: `GET /health` answers at once, and `GET /ready` says `Hazelcast
+client is not connected to the cluster` until the client connects (`documents/cluster.md`, section 6.2).
+It reconnects by itself after the cluster has been lost.
