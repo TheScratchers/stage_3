@@ -41,15 +41,20 @@ reported, not hidden.
 
 ### 5.3 Integrity checks
 
-After each run:
+`devops/chaos/verify.sh` runs before the fault (`before`), while it lasts (`during`) and after the
+recovery (`after`), and writes `integrity-<label>.csv` and `.txt` in the run directory. It checks:
 
-- every queued book is available in the shared ingestion log (`GET /ingest/list`) and held by
-  `DATALAKE_REPLICAS` nodes;
-- every available book is indexed (`GET /index/status`), and every search copy returns the same
-  results as before the fault for the queries of `samples/words.txt`;
-- `ActiveMQ.DLQ` is empty or its messages are explained;
-- the task log has one `ok` line per book for `ingest` and `index`. Retries appear as `failed`
-  followed by `ok`; `duplicate` marks a re-announcement, not a second download.
+- that every book of the corpus is held by `DATALAKE_REPLICAS` crawlers (`GET /documents/{id}` on
+  every crawler) and that every copy has the SHA-256 recorded before the fault. A book is `OK`,
+  `UNDER_REPLICATED`, `INACCESSIBLE` (only on a node that does not answer: temporary), `CORRUPT` or
+  `LOST` (every crawler answered and none holds it: permanent loss);
+- that search sees every book through the gateway (`GET /api/books/{id}`) and returns the expected
+  results of `corpus-search.json`, the same queries and `book_id`s as the integration tests;
+- the messages left in `crawl.requests`, `books.downloaded` and `ActiveMQ.DLQ` of each broker: work
+  not done yet, and work given up after its retries.
+
+The task log is checked apart: one `ok` line per book for `ingest` and `index`. Retries appear as
+`failed` followed by `ok`; `duplicate` marks a re-announcement, not a second download.
 
 ### 5.4 Results
 

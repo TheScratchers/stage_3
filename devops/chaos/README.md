@@ -8,6 +8,7 @@ of a run (`benchmarks/results/<run id>/`, section 12).
 |---|---|---|
 | `chaos.sh <action> <design> <node> <component> [worker] [run id]` | Injects one fault into one component of a node | `chaos-events.csv` (one line per fault, with its time in ms) |
 | `probe.sh <name> <url> [run id]` | Requests a URL every 0.2 s while the faults happen | `probe-<name>.csv` (one line per request) and `probe-<name>-summary.txt` (failures and longest outage) |
+| `verify.sh <label> [run id]` | Data integrity of the cluster: every book held by `DATALAKE_REPLICAS` crawlers with the expected checksum, visible to search, the expected search results, and the queued and dead-lettered messages of every broker | `integrity-<label>.csv` (one line per book), `integrity-<label>.txt` (totals, ends with `INTACT` or `NOT INTACT`), `integrity-<label>-queues.csv` |
 | `drain.sh <design> <from node> <to node> [run id]` | After a broker failback, moves the messages left on `<from node>` to `<to node>` (`documents/cluster.md` section 7.5) | `drain-<from node>.txt` (messages moved per queue) |
 
 Actions of `chaos.sh`:
@@ -58,3 +59,33 @@ kill %1
 
 `probe-search-summary.txt` gives the longest outage that a client saw. Zero means the gateway
 never sent a request to the dead instance.
+
+## Data integrity
+
+`verify.sh` runs from any computer that reaches the nodes (after `mvn clean verify`). Run it with
+the label `before` on the healthy cluster, then `during` while the fault lasts and `after` once it
+is restored, with the run id of the fault test. Each book gets one status:
+
+| Status | Meaning |
+|---|---|
+| `OK` | Held by at least `DATALAKE_REPLICAS` crawlers, every copy with the expected checksum |
+| `UNDER_REPLICATED` | Readable, but held by fewer crawlers than required |
+| `INACCESSIBLE` | No crawler that answered holds it, and some did not answer: it may be on a node that is down (temporary) |
+| `CORRUPT` | A copy differs from the expected checksum |
+| `LOST` | Every crawler answered and none holds it (permanent loss) |
+
+The expected checksum of a book is the one recorded by `before` in the same run directory, so a copy
+that changes during the fault is reported. Whether search sees each book (`searchable`) and the
+expected results of `corpus-search.json` through the gateway are reported apart, together with the
+messages left in `crawl.requests`, `books.downloaded` and `ActiveMQ.DLQ` of each broker. In the lab
+the crawlers download from gutenberg.org, which has edited some books since the fixed corpus was
+captured; `EXPECTED_DIR=samples/books` compares with the corpus only when the books were served from it.
+
+```bash
+RUN=20261216-1000_design-a_3nodes_chaos-node_r1
+./devops/chaos/verify.sh before $RUN
+# ... fault (chaos.sh) and probes ...
+./devops/chaos/verify.sh during $RUN
+# ... recovery ...
+./devops/chaos/verify.sh after $RUN
+```
