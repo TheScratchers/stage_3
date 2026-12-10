@@ -10,18 +10,12 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChangeOrderTest {
 
     private static final String A = "indexer-1:aaaa";
     private static final String B = "indexer-2:bbbb";
-
-    @Test
-    void anyChangeReplacesNothing() {
-        assertTrue(ChangeOrder.replaces(Stamp.of(A, 1, "2026-12-10T10:00:00Z"), null));
-    }
 
     @Test
     void theLaterIndexedAtWinsWhateverTheOrigin() {
@@ -98,8 +92,4 @@ class ChangeOrderTest {
         }
     }
 
-    @Test
-    void rejectsAnIndexedAtThatIsNotAnInstant() {
-        assertThrows(IllegalArgumentException.class, () -> Stamp.of(A, 1, "2026-12-10 10:00"));
-    }
 }

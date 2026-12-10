@@ -60,16 +60,12 @@ class HttpPeerFeedsTest {
     }
 
     @Test
-    void anErrorAnswerIsAnIOException() throws Exception {
+    void anErrorAnswerOrAnUnreadableBodyIsAnIOException() throws Exception {
         String peer = serve(new ChangePage(ORIGIN, 1, List.of()));
-
         assertThrows(IOException.class, () -> feeds.changes(peer, ORIGIN, 0, 0));
-    }
 
-    @Test
-    void anUnreadableBodyIsAnIOException() {
+        app.stop();
         app = Javalin.create().get("/index/versions", ctx -> ctx.result("not json")).start(0);
-
         assertThrows(IOException.class, () -> feeds.versions("localhost:" + app.port()));
     }
 

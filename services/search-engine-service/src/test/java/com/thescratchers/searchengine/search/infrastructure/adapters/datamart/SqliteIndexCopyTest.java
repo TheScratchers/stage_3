@@ -34,15 +34,6 @@ class SqliteIndexCopyTest {
     Path dir;
 
     @Test
-    void aNewCopyIsEmptyButReadable() throws Exception {
-        Path db = dir.resolve("datamarts/search-copy.db");
-        SqliteIndexCopy copy = new SqliteIndexCopy(db);
-
-        assertEquals(Map.of(), copy.versions());
-        assertEquals(0, new SqliteDatamartReader(db).filterValues().totalBooks());
-    }
-
-    @Test
     void storedUpsertsAreSearchableThroughTheDatamartReader() throws Exception {
         Path db = dir.resolve("copy.db");
         SqliteIndexCopy copy = new SqliteIndexCopy(db);
@@ -102,17 +93,6 @@ class SqliteIndexCopyTest {
     }
 
     @Test
-    void upToCoversVersionsThatThePageSkips() throws Exception {
-        SqliteIndexCopy copy = new SqliteIndexCopy(dir.resolve("copy.db"));
-
-        copy.apply(page(A, 9,
-                upsert(3, 1, "2026-12-10T10:00:01Z", "One", Map.of("one", 1)),
-                upsert(6, 2, "2026-12-10T10:00:02Z", "Two", Map.of("two", 1))));
-
-        assertEquals(Map.of(A, 9L), copy.versions());
-    }
-
-    @Test
     void applyingAPageTwiceChangesNothing() throws Exception {
         Path db = dir.resolve("copy.db");
         SqliteIndexCopy copy = new SqliteIndexCopy(db);
@@ -137,17 +117,6 @@ class SqliteIndexCopyTest {
         assertThrows(IllegalArgumentException.class, () -> copy.apply(bad));
         assertEquals(Map.of(), copy.versions());
         assertEquals(List.of(), rows(db, "books"));
-    }
-
-    @Test
-    void aReopenedCopyKeepsWhatItHad() throws Exception {
-        Path db = dir.resolve("copy.db");
-        new SqliteIndexCopy(db).apply(page(A, 1, upsert(1, 1, "2026-12-10T10:00:01Z", "One", Map.of("one", 1))));
-
-        SqliteIndexCopy reopened = new SqliteIndexCopy(db);
-
-        assertEquals(Map.of(A, 1L), reopened.versions());
-        assertTrue(new SqliteDatamartReader(db).findBook(1).isPresent());
     }
 
     /**

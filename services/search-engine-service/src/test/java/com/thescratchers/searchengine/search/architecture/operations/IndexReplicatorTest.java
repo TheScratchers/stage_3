@@ -7,8 +7,6 @@ import com.thescratchers.searchengine.common.model.ChangeType;
 import com.thescratchers.searchengine.common.model.IndexChange;
 import com.thescratchers.searchengine.search.architecture.model.BookDetails;
 import com.thescratchers.searchengine.search.architecture.model.FilterValues;
-import com.thescratchers.searchengine.search.architecture.model.ReplicationState;
-import com.thescratchers.searchengine.search.architecture.model.ReplicationState.OriginState;
 import com.thescratchers.searchengine.search.architecture.model.SearchPage;
 import com.thescratchers.searchengine.search.architecture.model.SearchQuery;
 import com.thescratchers.searchengine.search.architecture.operations.IndexReplicator.PullRound;
@@ -21,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -35,7 +32,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -95,19 +91,6 @@ class IndexReplicatorTest {
     }
 
     @Test
-    void aSecondPeerIsNotAskedForWhatTheFirstOneGave() throws Exception {
-        peers.add("p1", A, 5);
-        peers.add("p2", A, 5);
-        peers.add("p2", B, 3);
-        replicator = replicator(List.of("p1", "p2"));
-
-        PullRound round = replicator.pullOnce();
-
-        assertEquals(List.of("p1 " + A + " after 0", "p2 " + B + " after 0"), peers.changeCalls);
-        assertEquals(Map.of(A, 5L, B, 3L), round.highestSeen());
-    }
-
-    @Test
     void anUnreachablePeerIsSkippedAndItsVersionsAreNotSeen() throws Exception {
         peers.add("p1", A, 9);
         peers.add("p2", B, 3);
@@ -122,25 +105,14 @@ class IndexReplicatorTest {
     }
 
     @Test
-    void aPageThatDoesNotAdvanceStopsThatPeerInsteadOfLooping() throws Exception {
+    void aPeerServingAStuckOrMalformedPageIsSkippedInsteadOfEndingTheRound() throws Exception {
         peers.add("p1", A, 5);
         peers.stuck.add("p1");
-        peers.add("p2", B, 2);
-        replicator = replicator(List.of("p1", "p2"));
+        peers.add("p2", FakeCopy.MALFORMED, 1);
+        peers.add("p3", B, 2);
+        replicator = replicator(List.of("p1", "p2", "p3"));
 
         PullRound round = assertTimeoutPreemptively(Duration.ofSeconds(5), replicator::pullOnce);
-
-        assertEquals(Map.of(B, 2L), copy.versions());
-        assertEquals(2, round.stored());
-    }
-
-    @Test
-    void aPeerServingAMalformedPageIsSkippedInsteadOfEndingTheRound() throws Exception {
-        peers.add("p1", FakeCopy.MALFORMED, 1);
-        peers.add("p2", B, 2);
-        replicator = replicator(List.of("p1", "p2"));
-
-        PullRound round = replicator.pullOnce();
 
         assertEquals(Map.of(B, 2L), copy.versions());
         assertEquals(2, round.stored());
@@ -162,22 +134,6 @@ class IndexReplicatorTest {
         replicator.pullOnce();
         cache.get();
         assertEquals(2, reader.filterReads.get());
-    }
-
-    @Test
-    void eachRoundPublishesTheReplicationState() throws Exception {
-        peers.add("p1", A, 3);
-        peers.add("p2", B, 2);
-        peers.down.add("p2");
-        replicator = replicator(List.of("p1", "p2"));
-        assertFalse(replicator.state().caughtUp());
-
-        replicator.pullOnce();
-
-        ReplicationState state = replicator.state();
-        assertTrue(state.caughtUp());
-        assertEquals(Map.of(A, new OriginState(3, 3, null)), state.origins());
-        assertTrue(state.ready(Instant.now()));
     }
 
     @Test

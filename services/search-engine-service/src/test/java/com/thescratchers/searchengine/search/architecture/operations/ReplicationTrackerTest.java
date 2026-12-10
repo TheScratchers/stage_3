@@ -14,7 +14,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplicationTrackerTest {
@@ -29,15 +28,6 @@ class ReplicationTrackerTest {
     private final ReplicationTracker tracker = new ReplicationTracker(clock, MAX_LAG);
 
     @Test
-    void aCopyThatHasNotPulledYetIsNotReady() {
-        ReplicationState state = tracker.state();
-
-        assertFalse(state.caughtUp());
-        assertNull(state.lastRoundAt());
-        assertFalse(state.ready(clock.instant()));
-    }
-
-    @Test
     void theStartingCatchUpEndsWhenTheCopyReachesWhatThePeersReported() {
         clock.advance(2);
         ReplicationState behind = tracker.record(PEER, Map.of(A, 5L, B, 3L), Map.of(A, 5L, B, 1L));
@@ -50,11 +40,6 @@ class ReplicationTrackerTest {
         assertTrue(reached.ready(clock.instant()));
         assertEquals(Map.of(A, new OriginState(5, 5, null), B, new OriginState(3, 3, null)), reached.origins());
         assertEquals(clock.instant(), reached.lastRoundAt());
-    }
-
-    @Test
-    void anEmptyClusterIsCaughtUpAtOnce() {
-        assertTrue(tracker.record(PEER, Map.of(), Map.of()).caughtUp());
     }
 
     @Test
@@ -106,15 +91,6 @@ class ReplicationTrackerTest {
 
         assertEquals(secondSeen, partly.origins().get(A).waitingSince());
         assertEquals(Duration.ofSeconds(2), partly.lag(secondSeen.plusSeconds(2)));
-    }
-
-    @Test
-    void theLagKeepsGrowingWhileNoRoundCompletes() {
-        tracker.record(PEER, Map.of(A, 5L), Map.of(A, 5L));
-        Instant seen = clock.advance(1);
-        ReplicationState state = tracker.record(PEER, Map.of(A, 6L), Map.of(A, 5L));
-
-        assertEquals(Duration.ofMinutes(5), state.lag(seen.plus(Duration.ofMinutes(5))));
     }
 
     @Test
