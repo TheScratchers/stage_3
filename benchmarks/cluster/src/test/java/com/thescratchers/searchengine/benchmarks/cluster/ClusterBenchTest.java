@@ -84,12 +84,14 @@ class ClusterBenchTest {
     }
 
     @Test
-    void equivalenceIgnoresIndexedAtButNotTheOrderOfTheResults() {
+    void equivalenceIgnoresIndexingTimesButNotTheOrderOfTheResults() {
         String a = Equivalence.canonical("{\"book_id\":84,\"indexed_at\":\"2026-12-10T10:00:00Z\",\"results\":[1,2]}");
         String b = Equivalence.canonical("{\"book_id\":84,\"indexed_at\":\"2026-12-10T11:00:00Z\",\"results\":[1,2]}");
         String swapped = Equivalence.canonical("{\"book_id\":84,\"results\":[2,1]}");
 
         assertEquals(a, b);
+        assertEquals(Equivalence.canonical("{\"total_books\":20,\"index_updated_at\":\"2026-12-10T10:00:00.248017Z\"}"),
+                Equivalence.canonical("{\"total_books\":20,\"index_updated_at\":\"2026-12-10T11:00:00.506Z\"}"));
         assertEquals(List.of("search"), Equivalence.differences(Map.of("book", "200 " + a, "search", "200 " + a),
                 Map.of("book", "200 " + b, "search", "200 " + swapped)));
         assertEquals(Set.of("only-in-b"), Set.copyOf(Equivalence.differences(Map.of(), Map.of("only-in-b", "200 {}"))));

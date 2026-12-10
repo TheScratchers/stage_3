@@ -22,14 +22,18 @@ import java.util.Map;
  * <p>{@code capture} sends every request of a case file ({@code corpus-search.json}) through the
  * gateway of one design and records the status and the answer; {@code compare} reports the requests
  * whose answers differ between two captures. The answer is compared whole (book ids, their order,
- * scores, totals, filter counts) except {@code indexed_at}, which is the time each design indexed the book.
+ * scores, totals, filter counts) except the times each design indexed the books ({@code indexed_at} of a
+ * book, {@code index_updated_at} of the filter values), which differ between any two runs.
  */
 final class Equivalence {
 
     private Equivalence() {
     }
 
-    /** Request name to {@code "<status> <answer without indexed_at>"}, in the order of the case file. */
+    /** Fields that hold the time a design indexed something: never the same in two runs. */
+    private static final List<String> TIMES = List.of("indexed_at", "index_updated_at");
+
+    /** Request name to {@code "<status> <answer without the TIMES>"}, in the order of the case file. */
     static Map<String, String> capture(Http http, String gateway, Path cases) throws IOException {
         JsonArray list = JsonParser.parseString(Files.readString(cases, StandardCharsets.UTF_8))
                 .getAsJsonObject().getAsJsonArray("cases");
@@ -42,23 +46,23 @@ final class Equivalence {
         return answers;
     }
 
-    /** The body without any {@code indexed_at} field; a body that is not JSON is kept as it is. */
+    /** The body without the {@link #TIMES} fields; a body that is not JSON is kept as it is. */
     static String canonical(String body) {
         try {
             JsonElement json = JsonParser.parseString(body);
-            dropIndexedAt(json);
+            dropTimes(json);
             return json.toString();
         } catch (JsonSyntaxException e) {
             return body;
         }
     }
 
-    private static void dropIndexedAt(JsonElement json) {
+    private static void dropTimes(JsonElement json) {
         if (json.isJsonObject()) {
-            json.getAsJsonObject().remove("indexed_at");
-            json.getAsJsonObject().entrySet().forEach(entry -> dropIndexedAt(entry.getValue()));
+            TIMES.forEach(json.getAsJsonObject()::remove);
+            json.getAsJsonObject().entrySet().forEach(entry -> dropTimes(entry.getValue()));
         } else if (json.isJsonArray()) {
-            json.getAsJsonArray().forEach(Equivalence::dropIndexedAt);
+            json.getAsJsonArray().forEach(Equivalence::dropTimes);
         }
     }
 
