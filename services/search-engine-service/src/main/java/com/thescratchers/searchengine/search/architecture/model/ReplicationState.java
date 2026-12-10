@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -46,11 +47,55 @@ public record ReplicationState(Instant startedAt, boolean caughtUp, Map<String, 
 
     /**
      * The rule of section 9.1: the starting catch-up has finished and no version seen on a reachable
-     * peer has been waiting for longer than {@code maxLag}. The {@code /ready} check (A4) may use it
-     * or combine the fields itself.
+     * peer has been waiting for longer than {@code maxLag}. It is what {@code GET /ready} of a
+     * Design A search instance reports on top of its local index being readable.
      */
     public boolean ready(Instant now) {
-        return caughtUp && lag(now).compareTo(maxLag) <= 0;
+        return notReadyReason(now).isEmpty();
+    }
+
+    /**
+     * Why the copy is not ready, in the words of {@code GET /ready}, or empty when it is.
+     *
+     * <p>While starting it names the origin that is furthest behind ({@code index version 41 < 42 of
+     * origin n1-w1:3f2a, still catching up}), or says that no peer has answered yet. Once running it
+     * names the origin whose missing version has waited longer than {@code maxLag}.
+     */
+    public Optional<String> notReadyReason(Instant now) {
+        if (!caughtUp) {
+            return Optional.of(behind(now).map(o -> "index " + o + ", still catching up")
+                    .orElse(lastRoundAt == null ? "index copy has not completed a pull round yet"
+                            : isEmpty() ? "index copy is empty and no peer has answered"
+                            : "no peer has answered yet"));
+        }
+        if (lag(now).compareTo(maxLag) > 0) {
+            return Optional.of(behind(now).map(o -> "index " + o + ", waiting for more than " + maxLag.toSeconds() + " s")
+                    .orElse("index copy lags by more than " + maxLag.toSeconds() + " s"));
+        }
+        return Optional.empty();
+    }
+
+    /** Whether the copy has applied no version of any origin yet. */
+    private boolean isEmpty() {
+        return origins.values().stream().noneMatch(origin -> origin.applied() > 0);
+    }
+
+    /** {@code version a < b of origin o} for the origin that has waited longest, if any is behind. */
+    private Optional<String> behind(Instant now) {
+        String worst = null;
+        Duration longest = Duration.ofSeconds(-1);
+        for (Map.Entry<String, OriginState> entry : origins.entrySet()) {
+            OriginState origin = entry.getValue();
+            if (origin.highestSeen() > origin.applied() && origin.lag(now).compareTo(longest) > 0) {
+                worst = entry.getKey();
+                longest = origin.lag(now);
+            }
+        }
+        if (worst == null) {
+            return Optional.empty();
+        }
+        OriginState origin = origins.get(worst);
+        return Optional.of("version " + origin.applied() + " < " + origin.highestSeen() + " of origin " + worst);
     }
 
     /**

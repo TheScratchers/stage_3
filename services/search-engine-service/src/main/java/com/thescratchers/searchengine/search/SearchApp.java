@@ -10,6 +10,7 @@ import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
 import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.search.architecture.domain.IndexUnavailableException;
+import com.thescratchers.searchengine.search.architecture.model.ReplicationState;
 import com.thescratchers.searchengine.search.architecture.operations.FilterValuesCache;
 import com.thescratchers.searchengine.search.architecture.operations.IndexReplicator;
 import com.thescratchers.searchengine.search.architecture.operations.SearchService;
@@ -26,7 +27,9 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Entry point and composition root of the Search Engine Service: the front-end API over the
@@ -117,7 +120,9 @@ public final class SearchApp {
         IndexReplicator replicator = new IndexReplicator(copy, new HttpPeerFeeds(), peers, filterValues, maxLag);
         BookIndexedSubscriber subscriber = brokerUrl == null ? null
                 : new BookIndexedSubscriber(brokerUrl, filterValues, replicator::requestPull);
-        Javalin app = start(port, reader, filterValues, identity, readiness(reader), new IndexSyncRoutes(copy.feed()));
+        Javalin app = start(port, reader, filterValues, identity,
+                Readiness.Check.all(readiness(reader), copyReadiness(replicator::state)),
+                new IndexSyncRoutes(copy.feed()));
         replicator.start();
         if (subscriber != null) {
             subscriber.start();
@@ -177,8 +182,8 @@ public final class SearchApp {
     }
 
     /**
-     * Readiness of a Design A search instance (documents/cluster.md, section 6.2): its local index
-     * is present and can be read. The version condition of the local copy is added by A4.
+     * Readiness of a search instance (documents/cluster.md, section 6.2): its local index is present
+     * and can be read. A Design A copy adds {@link #copyReadiness}.
      */
     public static Readiness.Check readiness(IndexReader reader) {
         return () -> {
@@ -194,12 +199,23 @@ public final class SearchApp {
     }
 
     /**
+     * The version condition of a Design A copy (documents/cluster.md, section 9.1, "Readiness"): the
+     * starting catch-up has finished, and no version seen on a reachable peer has waited for longer
+     * than {@code INDEX_MAX_LAG_SECONDS}. A copy that is catching up is not in the gateway's pool.
+     *
+     * @param state the latest {@link ReplicationState} of the copy's replicator
+     */
+    public static Readiness.Check copyReadiness(Supplier<ReplicationState> state) {
+        return () -> state.get().notReadyReason(Instant.now()).map(Readiness::notReady).orElseGet(Readiness::ok);
+    }
+
+    /**
      * A running search instance and the components it owns.
      *
      * @param app        the HTTP server
      * @param subscriber the {@code BookIndexed} subscription, or {@code null} if none
      * @param replicator the Design A pull of the copy, or {@code null} over the indexer's datamart;
-     *                   its {@link IndexReplicator#state()} is for the readiness check (A4)
+     *                   its {@link IndexReplicator#state()} feeds {@code GET /ready}
      */
     public record Instance(Javalin app, BookIndexedSubscriber subscriber, IndexReplicator replicator)
             implements AutoCloseable {

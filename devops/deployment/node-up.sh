@@ -12,6 +12,10 @@
 #   WORKER_ROLES     roles of the worker              (default crawler,indexer,search)
 #   INDEXER_WORKERS  consumer threads of the indexer  (default 2)
 #   DATALAKE_REPLICAS nodes that hold every book     (default 2; 1 on a single computer)
+#   INDEX_PEERS      Design A: host:port of every indexer and search instance, for the index copies
+#                    (default: built from cluster.env, see WORKERS_PER_NODE)
+#   WORKERS_PER_NODE Design A: workers per node to list in INDEX_PEERS (default 1; same on every node)
+#   INDEX_MAX_LAG_SECONDS  Design A: lag after which a copy stops being ready (default 10)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
 # Worker w1 also starts the infrastructure of its node: the Consul agent (a server on the nodes of
@@ -51,6 +55,23 @@ fi
 shift_ports=$((10 * (worker - 1)))
 export CRAWLER_PORT=$((7001 + shift_ports)) INDEXER_PORT=$((7002 + shift_ports)) SEARCH_PORT=$((7003 + shift_ports))
 export HAZELCAST_PORT=$((5701 + worker - 1))
+
+# Design A: every search instance keeps a copy of the index and pulls the changes of every indexer
+# and search instance of the cluster (it skips itself). The list is the same on every node.
+if [ "$design" = "a" ] && [ -z "${INDEX_PEERS:-}" ]; then
+    peers=""
+    for var in $(grep -oE '^N[0-9]+_HOST' devops/deployment/cluster.env); do
+        peer_host="${!var}"
+        [ "$peer_host" = "host-gateway" ] && peer_host="$ADVERTISE_HOST"
+        for i in $(seq 1 "${WORKERS_PER_NODE:-1}"); do
+            offset=$((10 * (i - 1)))
+            peers="$peers,$peer_host:$((7002 + offset)),$peer_host:$((7003 + offset))"
+        done
+    done
+    # On a single computer every node is the same address: keep each peer once.
+    INDEX_PEERS="$(echo "${peers#,}" | tr ',' '\n' | awk '!seen[$0]++' | paste -sd, -)"
+    export INDEX_PEERS
+fi
 
 in_list() { echo " $2 " | grep -q " $1 "; }
 host_of() { local var; var="$(echo "$1" | tr '[:lower:]' '[:upper:]')_HOST"; echo "${!var:-}"; }
