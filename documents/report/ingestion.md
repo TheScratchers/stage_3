@@ -81,8 +81,8 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
 
 ### 4.6 Known limits
 
-- A replica lost with a node's disk is not recreated: the book stays readable from the other node
-  but has one copy until it is ingested on a node that does not hold it.
+- A replica lost with a node's disk is not recreated: the book stays readable from the other node,
+  but keeps a single copy, because ingesting it again finds it there and does not copy it.
 - Peers are found in Consul. Without Consul no replica can be made, so a single machine runs with
   `DATALAKE_REPLICAS = 1`.
 - Messages persisted on a broker that is down wait until it returns; they are delayed, not lost.
