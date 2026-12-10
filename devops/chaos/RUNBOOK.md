@@ -14,108 +14,159 @@ What is checked, in short:
 
 Both are reported separately, for Design A first and then Design B.
 
+## Lab data
+
+| Node | Computer | Address | Who | Runs |
+|---|---|---|---|---|
+| `n1` | first | `10.22.146.112` | Pablo | gateway (port 80), primary broker, Consul server, the probe and `verify.sh` |
+| `n2` | second | `10.22.146.113` | Aimar | failover broker, Consul server |
+| `n3` | third | `10.22.146.114` | Amado | Consul server |
+
+All three computers have Windows. Use **Git Bash** (installed with Git for Windows) for every command of
+this guide, always from the repository root (`stage_3`), unless it says *PowerShell*. The chaos tools
+(`chaos.sh`, `verify.sh`, `probe.sh`, `drain.sh`) exist only as bash scripts. Do not use `cmd`.
+
+Run id of the session, the **same string on the three computers** (agree it before starting; change the
+time if you start later):
+
+```bash
+RUN=20261210-1700_design-a_3nodes_r1
+```
+
+Every Git Bash window needs it again (`export RUN=...`): variables are not shared between windows.
+
 ## 0. Before the lab (at home)
 
-1. The pull requests needed are merged: the chaos tools and `verify.sh` (#23, #24) for Design A,
-   and the Design B indexer and search (#26, #27) for Design B.
+1. The pull requests needed are merged: the chaos tools and `verify.sh` (#23, #24) for Design A, and the
+   Design B indexer and search (#26, #27) for Design B. They are in `main`.
 2. Rehearse on one computer with Docker: `node-up.sh a n1`, `load-corpus.sh`, `verify.sh before`,
    `chaos.sh crash a n1 worker` and `recover`, `verify.sh after`, `node-down.sh a n1`. Whatever
    fails should fail here, not in the lab.
 
-## 0.5. Windows lab computers
+## 1. Set up the three computers (all three at the same time)
 
-The lab computers run Windows. Everything below works there with these adjustments:
+Do these steps on **each** computer, in this order. Every step says what you must see before going on.
 
-- **Terminal.** Run every command of this guide in **Git Bash** (installed with Git for Windows),
-  from the repository root: `chaos.sh`, `verify.sh`, `probe.sh` and `drain.sh` exist only as bash
-  scripts. `node-up`, `node-down`, `load-corpus`, `collect-logs` and `monitor-up/down` also have a
-  `.ps1` version, but use the `.sh` ones in Git Bash so that all the commands are the same. Commands
-  marked *PowerShell* below need a PowerShell window (not `cmd`).
-- **Requirements on each computer:** Git, Java 21, Maven and **Docker Desktop running** (check with
-  `docker ps`), and internet access for `mvn clean verify` and `build-images.sh`. If a computer lacks
-  Java or Maven, build the images on a laptop and move them: `docker save -o ts-images.tar $(docker
-  images --format '{{.Repository}}:{{.Tag}}' | grep thescratchers)` there and `docker load -i
-  ts-images.tar` on each computer (then `git clone` is still needed for the scripts).
-- **Linux commands of this guide and their Windows equivalent:**
-
-  | Linux (not available) | Windows |
-  |---|---|
-  | `hostname -I` | `ipconfig` in Git Bash: the *IPv4* of the adapter that has a default gateway (Ethernet or Wi-Fi of the lab network; ignore `vEthernet (WSL)`, `Default Switch` and Docker adapters) |
-  | `timedatectl` | *PowerShell*: `w32tm /query /status`; to synchronise (as administrator): `w32tm /resync` |
-  | `free -h` | `systeminfo` (the line *Total Physical Memory* / *Memoria física total*) |
-  | `nc -zv <ip> 7001` | *PowerShell*: `Test-NetConnection <ip> -Port 7001` (`TcpTestSucceeded : True`) |
-
-- **Firewall.** Windows blocks incoming connections, so the nodes would not see each other and Consul
-  would not form its cluster. On **each** computer, once, in a PowerShell window **as administrator**:
-
-  ```powershell
-  New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP `
-    -LocalPort 80,5701-5703,7001-7003,7011-7013,8300-8302,8500,61616
-  New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP `
-    -LocalPort 8301,8302
-  ```
-
-  At the end of the session, remove them: `Remove-NetFirewallRule -DisplayName "TheScratchers cluster*"`.
-  Check it from another computer with `Test-NetConnection <ip> -Port 8500` once `node-up` is running.
-- Edit `cluster.env` with Notepad or VS Code; bash reads it fine with Windows line endings.
-
-## 1. Set up the three computers
-
-On **each** computer:
+**1.1. Get the code.** Git Bash, in the folder where the repository is (or, if it is not there,
+`git clone https://github.com/TheScratchers/stage_3 && cd stage_3`):
 
 ```bash
-git clone https://github.com/TheScratchers/stage_3 && cd stage_3
-mvn clean verify
-./devops/builds/build-images.sh
-ipconfig             # write down the IPv4 address of the lab network: the address of this node (see 0.5)
+git pull origin main
+git log --oneline -1
 ```
 
-Choose which computer is `n1`, `n2` and `n3`. `n1` also runs the gateway (port 80) and the primary
-broker, `n2` the failover broker.
+Check: the last line is the same on the three computers.
 
-Then, on **each** computer:
+**1.2. Check the requirements.**
 
-1. Edit `devops/deployment/cluster.env` and replace `host-gateway` by the real addresses. The file
-   must be identical on the three computers:
+```bash
+docker ps          # Docker Desktop must be running: it prints a table (maybe empty), not an error
+java -version      # 21
+mvn -v             # Maven 3.9
+```
 
-   ```
-   N1_HOST=10.22.140.31
-   N2_HOST=10.22.140.32
-   N3_HOST=10.22.140.33
-   ```
+If a computer has no Java or Maven, build the images on a computer that has them and move them: there,
+`docker save -o ts-images.tar $(docker images --format '{{.Repository}}:{{.Tag}}' | grep thescratchers)`
+and on the others `docker load -i ts-images.tar`; then skip 1.4 and 1.5 on them.
 
-2. Check the clock: in PowerShell, `w32tm /query /status` must show a recent *Last Successful Sync Time* and a source other than *Local CMOS Clock*; if not, `w32tm /resync` as administrator. Compare also `date` on the three computers: they must agree within a second. The outage times
-   compare the clock of the computer that injects a fault with the one of the computer that runs
-   the probe, so unsynchronised clocks make them wrong.
-3. Record the hardware of the node for the report (`host.txt`, `documents/cluster.md` section 12):
+**1.3. Write the addresses of the cluster** (the same command on the three computers; it changes only your
+local copy of `cluster.env`: do not commit it):
 
-   ```bash
-   mkdir -p benchmarks/results/hosts
-   { hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-n1.txt
-   ```
+```bash
+sed -i -e 's/^N1_HOST=.*/N1_HOST=10.22.146.112/' -e 's/^N2_HOST=.*/N2_HOST=10.22.146.113/' -e 's/^N3_HOST=.*/N3_HOST=10.22.146.114/' devops/deployment/cluster.env
+grep -E "_HOST|NODES" devops/deployment/cluster.env
+```
+
+Check: `N1_HOST=10.22.146.112`, `N2_HOST=10.22.146.113`, `N3_HOST=10.22.146.114`, `BROKER_NODES="n1 n2"`,
+`CONSUL_SERVER_NODES="n1 n2 n3"`, `GATEWAY_NODE=n1`.
+
+**1.4. Build and test** (several minutes):
+
+```bash
+mvn clean verify
+```
+
+Check: it ends with `BUILD SUCCESS` (no output at all with `-q`; any `ERROR` or `FAIL` is a problem).
+
+**1.5. Build the Docker images:**
+
+```bash
+./devops/builds/build-images.sh
+docker images | grep thescratchers
+```
+
+Check: it ends with `Done: images tagged <commit> and latest`, and the list shows `worker`, `gateway`,
+`broker`, `consul` and `monitor`. If it fails with `invalid file request ... .jar` (a repository inside
+OneDrive), copy and put back every jar of `services/*/target/` and `devops/*/target/` and run it again.
+
+**1.6. Open the firewall.** Windows blocks incoming connections, so the nodes would not see each other
+and Consul would not form its cluster. In a **PowerShell window as administrator**:
+
+```powershell
+New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8300-8302,8500,61616
+New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8301,8302
+New-NetFirewallRule -DisplayName "TheScratchers ping" -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8
+```
+
+(The third rule allows `ping`, which Windows blocks by default.) At the end of the session remove them:
+`Remove-NetFirewallRule -DisplayName "TheScratchers*"`.
+
+**1.7. Check the network.** In PowerShell, from each computer to the other two (skip your own address):
+
+```powershell
+ping 10.22.146.112
+ping 10.22.146.113
+ping 10.22.146.114
+```
+
+Check: replies from both. If one does not answer, the rules of 1.6 are missing on that computer or the
+computers are on different networks.
+
+**1.8. Check the clock.** The outage times compare the clock of the computer that injects a fault with
+the one of the computer that runs the probe. In PowerShell `w32tm /query /status` must show a recent
+*Last Successful Sync Time* and a source other than *Local CMOS Clock*; if not, `w32tm /resync` as
+administrator. Then run `date` in Git Bash on the three computers at the same moment: the seconds must
+agree within 1 or 2.
+
+**1.9. Record the hardware of the node** for the report (`documents/cluster.md` section 12). Use your own
+node name instead of `n1`:
+
+```bash
+mkdir -p benchmarks/results/hosts
+{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-n1.txt
+```
+
+Linux commands of other documents and their Windows equivalent: `hostname -I` is `ipconfig` (the IPv4 of
+the adapter with a default gateway; ignore `vEthernet`, `VirtualBox` and Docker adapters), `timedatectl`
+is `w32tm /query /status`, `free -h` is `systeminfo`, and `nc -zv <ip> 7001` is, in PowerShell,
+`Test-NetConnection <ip> -Port 7001`.
 
 ## 2. Start the cluster (Design A)
 
-Choose the run id of the session, the same on every computer, for example:
+**Order matters: start `n1` first** (it runs the gateway and the primary broker), wait for its last line,
+then `n2` and `n3`. On each computer, its own node, in Git Bash with `RUN` set:
+
+| Computer | Commands |
+|---|---|
+| n1 (Pablo) | `export RUN=20261210-1700_design-a_3nodes_r1` then `./devops/deployment/node-up.sh a n1` |
+| n2 (Aimar) | `export RUN=20261210-1700_design-a_3nodes_r1` then `./devops/deployment/node-up.sh a n2` |
+| n3 (Amado) | `export RUN=20261210-1700_design-a_3nodes_r1` then `./devops/deployment/node-up.sh a n3` |
+
+Check: each ends with `Gateway: ... Logs: ... Stop: ...`, and `docker ps` shows containers named
+`ts-a-<node>-w1-...` (worker, consul, and gateway or broker where the node has them).
+
+Optional, to record resource use: `./devops/monitor/monitor-up.sh n1 $RUN` (with the node's own name).
+
+**Check the cluster.** Open `http://10.22.146.112:8500` (Consul). Crawler, indexer and search must
+appear on the three nodes, all green (the statement's "at least two instances of each service on
+different computers"). If a node is missing or red, wait 30 s; then, from another computer, in PowerShell
+`Test-NetConnection 10.22.146.113 -Port 7001` and check the rules of 1.6. Then, on n1:
 
 ```bash
-RUN=20261216-1000_design-a_3nodes_r1
+curl http://10.22.146.112/api/search?q=whale        # before the corpus: 200 with total 0, or 503 while it starts
 ```
 
-On each computer, its own node (`n1` on the first, `n2` on the second, `n3` on the third):
-
-```bash
-./devops/deployment/node-up.sh a n1
-./devops/monitor/monitor-up.sh n1 $RUN
-```
-
-**Check:** open `http://<n1 address>:8500` (Consul). Crawler, indexer and search must appear on
-the three nodes, all green. This is the statement's "at least two instances of each service on
-different computers". If a node is missing, test the connection from another computer, e.g. in
-PowerShell `Test-NetConnection <n2 address> -Port 7001` (and check the firewall rules of 0.5): the ports 80, 7001–7003, 8300–8302, 8500, 61616 (and 5701 for
-Design B) must be open between the computers.
-
-## 3. Load the corpus and take the healthy baseline (on n1)
+## 3. Load the corpus and take the healthy baseline (on n1, Pablo)
 
 ```bash
 ./devops/deployment/load-corpus.sh
@@ -146,7 +197,7 @@ Each test has its own run id and follows the same steps. The probe and `verify.s
 | Step | Where | Command |
 |---|---|---|
 | 1. Reference | n1 | `./devops/chaos/verify.sh before $RUN` |
-| 2. Start the probe | n1 | `./devops/chaos/probe.sh search "http://<n1 address>/api/search?q=whale" $RUN &` |
+| 2. Start the probe | n1 | `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN &` |
 | 3. Fault | failed node | `./devops/chaos/chaos.sh crash a n2 node 1 $RUN` |
 | 4. Wait | | `sleep 60` (the measurement window) |
 | 5. Integrity during the fault | n1 | `./devops/chaos/verify.sh during $RUN` |
@@ -176,7 +227,7 @@ node) and `verify.sh before` of the next run `INTACT`. If it is not, restart fro
 every node: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1`, `node-up.sh`, `load-corpus.sh`.
 
 **Routing times** (statement section 3.3): run scenario 3 with
-`java devops/evidence/RouteProbe.java search "http://<n1 address>/api/search?q=whale" $RUN &`
+`java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN &`
 in place of `probe.sh`, then `java devops/evidence/Propagation.java benchmarks/results/$RUN search`.
 
 ## 5. After each test
@@ -225,6 +276,11 @@ checks. 4 to 7 minutes, at most 10, unlisted on YouTube with the title
 | 2:00–4:30 | Corpus load, searches through the gateway, traffic spread over the instances, the node-by-task matrix | Amado / Aimar |
 | 4:30–6:30 | Scenario 1 of section 4: probe running, `chaos.sh crash ... node` on n2, Consul marks n2 critical, searches keep answering, `verify.sh during` with no loss, `recover`, `verify.sh after` `INTACT` | Pablo |
 | 6:30–7:00 | Which design is recommended and why | All |
+
+What the video needs from the other tasks: nothing but this guide. The benchmark of Design A against
+Design B (M5) and the stop-word measurement of Design B (M6) are not shown in the video: they go in the
+report. Only the last row (which design is recommended) depends on the M5 numbers; if they are not ready
+when you record, record the rest and add that minute at the end.
 
 Tips: keep the probe and Consul side by side on screen; say the run id aloud; cut the waits when
 editing. The other scenarios and all the measurements go in the report, not in the video.
