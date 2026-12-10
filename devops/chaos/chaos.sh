@@ -14,6 +14,7 @@
 #   stop     docker stop: clean shutdown (deregisters from Consul); it stays down
 #   freeze   docker pause: the process is frozen, connections hang instead of being refused
 #   recover  docker start / docker unpause: back to running, whatever the fault was
+# An action that changes no container (e.g. crash of a worker already down) exits 1 and records nothing.
 # Components: worker, broker, consul, gateway (the containers of devops/deployment/design-<d>/compose.yaml),
 # or node: every container of that node and design at once (all its workers and its infrastructure),
 # which is the node-loss scenario of the fault tests. The worker number is ignored for node.
@@ -58,14 +59,24 @@ state="${states# }"
 [ "$component" = "node" ] || state="${state#*=}"
 with() { for entry in $states; do [ "${entry#*=}" = "$1" ] && echo "${entry%%=*}"; done; true; }
 
+# The containers the action changes. When there is none (e.g. crash of a worker that is already
+# down), nothing happens and nothing is recorded: a fault that did not happen must not be timed.
+case "$action" in
+    crash|freeze) targets="$(with running)" ;;
+    stop)         targets="$(with running; with paused)" ;;
+    recover)      paused="$(with paused)"; stopped="$(with exited; with created; with dead)"
+                  targets="$paused$stopped" ;;
+esac
+[ -n "$targets" ] || { echo "Nothing to $action: $container is already $state; no event recorded" >&2; exit 1; }
+
 # One docker command for all the containers, so a whole node fails at the same moment.
 case "$action" in
-    crash)   names="$(with running)"; [ -z "$names" ] || docker kill $names >/dev/null ;;
-    stop)    names="$(with running; with paused)"; [ -z "$names" ] || docker stop $names >/dev/null ;;
-    freeze)  names="$(with running)"; [ -z "$names" ] || docker pause $names >/dev/null ;;
+    crash)   docker kill $targets >/dev/null ;;
+    stop)    docker stop $targets >/dev/null ;;
+    freeze)  docker pause $targets >/dev/null ;;
     recover)
-        names="$(with paused)"; [ -z "$names" ] || docker unpause $names >/dev/null
-        names="$(with exited; with created; with dead)"; [ -z "$names" ] || docker start $names >/dev/null ;;
+        [ -z "$paused" ] || docker unpause $paused >/dev/null
+        [ -z "$stopped" ] || docker start $stopped >/dev/null ;;
 esac
 
 now_s="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
