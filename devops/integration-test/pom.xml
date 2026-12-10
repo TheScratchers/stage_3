@@ -45,6 +45,13 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- DesignAReplicationTest runs the indexers' datamarts in-process with the search copies. -->
+        <dependency>
+            <groupId>com.thescratchers</groupId>
+            <artifactId>indexer-service</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

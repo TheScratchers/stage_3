@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,6 +90,26 @@ class BookIndexedSubscriberTest {
         addBook(8);
         publish(url, "{\"event\":\"BookIndexed\",\"version\":1,\"book_id\":8}");
         awaitTrue(() -> totalBooks() == 8);
+    }
+
+    @Test
+    void everyEventRunsTheHookAfterInvalidatingTheCache() throws Exception {
+        String url = startBroker(0);
+        AtomicInteger hookRuns = new AtomicInteger();
+        subscriber = new BookIndexedSubscriber(url, cache, () -> {
+            hookRuns.incrementAndGet();
+            throw new IllegalStateException("a failing hook must not stop the subscription");
+        });
+        subscriber.start();
+        awaitTrue(cache::isEnabled);
+        assertEquals(6, cache.get().totalBooks());
+
+        publish(url, "{\"event\":\"BookIndexed\",\"version\":1,\"book_id\":7}");
+        publish(url, "not json");
+
+        awaitTrue(() -> hookRuns.get() == 2);
+        addBook(7);
+        assertEquals(7, cache.get().totalBooks());
     }
 
     @Test

@@ -4,21 +4,29 @@ import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
+import com.thescratchers.searchengine.common.infrastructure.IndexSyncRoutes;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
 import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
 import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.search.architecture.domain.IndexUnavailableException;
 import com.thescratchers.searchengine.search.architecture.operations.FilterValuesCache;
+import com.thescratchers.searchengine.search.architecture.operations.IndexReplicator;
 import com.thescratchers.searchengine.search.architecture.operations.SearchService;
 import com.thescratchers.searchengine.search.architecture.ports.IndexReader;
 import com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber;
 import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteDatamartReader;
+import com.thescratchers.searchengine.search.infrastructure.adapters.datamart.SqliteIndexCopy;
+import com.thescratchers.searchengine.search.infrastructure.adapters.peers.HttpPeerFeeds;
 import com.thescratchers.searchengine.search.infrastructure.adapters.web.SearchController;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
 
 /**
  * Entry point and composition root of the Search Engine Service: the front-end API over the
@@ -31,6 +39,13 @@ import org.slf4j.LoggerFactory;
  * the broker are not available yet; {@code GET /ready} tells whether it can answer searches. The
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
  * {@code TASK_LOG_SEARCH=false} turns off the {@code task=search} log line (headers stay).
+ *
+ * <p>Design A (documents/cluster.md, section 9.1): when {@code INDEX_PEERS} is set and
+ * {@code INDEX_BACKEND} is {@code sqlite}, the service reads its own complete copy,
+ * {@code DATA_DIR/datamarts/search-copy.db}, which an {@link IndexReplicator} fills from the peers
+ * every second and on every {@code BookIndexed} event, and serves the copy's change feed to its
+ * peers. {@code INDEX_MAX_LAG_SECONDS} bounds the lag reported in the replication state. Without
+ * {@code INDEX_PEERS} it reads the indexer's {@code datamart.db}, as in Stage 2.
  */
 public final class SearchApp {
 
@@ -40,27 +55,74 @@ public final class SearchApp {
     /** Name of the role in Consul and in {@code WORKER_ROLES}. */
     public static final String ROLE = "search";
 
+    /** File of the Design A copy inside {@code DATA_DIR/datamarts}. */
+    public static final String SEARCH_COPY_FILE = "search-copy.db";
+
     private static final Logger LOG = LoggerFactory.getLogger(SearchApp.class);
 
     private SearchApp() {
     }
 
     /** Starts the service wired from the configuration and stops it when the JVM shuts down. */
-    public static void main(String[] args) {
-        SqliteDatamartReader reader = new SqliteDatamartReader(Config.datamartDb());
-        FilterValuesCache filterValues = new FilterValuesCache(reader);
-        BookIndexedSubscriber subscriber =
-                new BookIndexedSubscriber(Config.get("BROKER_URL", "tcp://localhost:61616"), filterValues);
-
+    public static void main(String[] args) throws StorageException {
         WorkerIdentity identity = WorkerIdentity.fromConfig();
-        Javalin app = start(Config.getInt("SEARCH_PORT", 7003), reader, filterValues, identity, readiness(reader));
-        subscriber.start();
-        ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
+        int port = Config.getInt("SEARCH_PORT", 7003);
+        String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
+        String indexPeers = Config.get("INDEX_PEERS", "");
+        Instance instance;
+        if (!indexPeers.isBlank() && Config.get("INDEX_BACKEND", "sqlite").equals("sqlite")) {
+            List<String> peers = IndexReplicator.peersExcept(indexPeers, identity.advertiseHost() + ":" + port);
+            Duration maxLag = Duration.ofSeconds(Config.getInt("INDEX_MAX_LAG_SECONDS",
+                    (int) IndexReplicator.DEFAULT_MAX_LAG.toSeconds()));
+            instance = startCopy(port, Config.datamartsDir().resolve(SEARCH_COPY_FILE), peers, maxLag, brokerUrl,
+                    identity);
+        } else {
+            instance = startOverDatamart(port, Config.datamartDb(), brokerUrl, identity);
+        }
+        ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, instance.app().port(), identity).start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             consul.close();
-            subscriber.close();
-            app.stop();
+            instance.close();
         }, "search-shutdown"));
+    }
+
+    /**
+     * Starts a search instance over the indexer's datamart, as in Stage 2, subscribed to
+     * {@code BookIndexed} events at {@code brokerUrl}.
+     */
+    public static Instance startOverDatamart(int port, Path datamart, String brokerUrl, WorkerIdentity identity) {
+        SqliteDatamartReader reader = new SqliteDatamartReader(datamart);
+        FilterValuesCache filterValues = new FilterValuesCache(reader);
+        BookIndexedSubscriber subscriber = new BookIndexedSubscriber(brokerUrl, filterValues);
+        Javalin app = start(port, reader, filterValues, identity, readiness(reader));
+        subscriber.start();
+        return new Instance(app, subscriber, null);
+    }
+
+    /**
+     * Starts a Design A search instance over its own copy at {@code copyDb}, which it creates if
+     * needed and fills by pulling from {@code peers}.
+     *
+     * @param peers     {@code host:port} of the indexers and other search instances, without this one
+     * @param maxLag    {@code INDEX_MAX_LAG_SECONDS}
+     * @param brokerUrl broker of the {@code BookIndexed} events, or {@code null} to rely only on the
+     *                  periodic pull (tests)
+     * @throws StorageException if the copy cannot be created
+     */
+    public static Instance startCopy(int port, Path copyDb, List<String> peers, Duration maxLag, String brokerUrl,
+                                     WorkerIdentity identity) throws StorageException {
+        SqliteIndexCopy copy = new SqliteIndexCopy(copyDb);
+        SqliteDatamartReader reader = new SqliteDatamartReader(copyDb);
+        FilterValuesCache filterValues = new FilterValuesCache(reader);
+        IndexReplicator replicator = new IndexReplicator(copy, new HttpPeerFeeds(), peers, filterValues, maxLag);
+        BookIndexedSubscriber subscriber = brokerUrl == null ? null
+                : new BookIndexedSubscriber(brokerUrl, filterValues, replicator::requestPull);
+        Javalin app = start(port, reader, filterValues, identity, readiness(reader), new IndexSyncRoutes(copy.feed()));
+        replicator.start();
+        if (subscriber != null) {
+            subscriber.start();
+        }
+        return new Instance(app, subscriber, replicator);
     }
 
     /**
@@ -80,6 +142,15 @@ public final class SearchApp {
     /** Starts the HTTP server on {@code port} ({@code 0} picks a free port) and returns it running. */
     public static Javalin start(int port, IndexReader reader, FilterValuesCache filterValues,
                                 WorkerIdentity identity, Readiness.Check readiness) {
+        return start(port, reader, filterValues, identity, readiness, null);
+    }
+
+    /**
+     * Same as {@link #start(int, IndexReader, FilterValuesCache, WorkerIdentity, Readiness.Check)},
+     * also serving {@code indexSync}, the Design A routes over the copy, unless it is {@code null}.
+     */
+    public static Javalin start(int port, IndexReader reader, FilterValuesCache filterValues,
+                                WorkerIdentity identity, Readiness.Check readiness, IndexSyncRoutes indexSync) {
         Javalin app = Javalin.create(config -> {
             config.http.defaultContentType = "application/json";
             // Browser front-ends may be served from another origin (see documents/openapi.yaml).
@@ -97,6 +168,9 @@ public final class SearchApp {
             ctx.status(response.status()).result(response.body());
         });
         new SearchController(new SearchService(reader, filterValues)).register(app);
+        if (indexSync != null) {
+            indexSync.register(app);
+        }
         app.start(port);
         LOG.info("{} listening on port {}", SERVICE_NAME, app.port());
         return app;
@@ -117,5 +191,29 @@ public final class SearchApp {
                 return Readiness.notReady("local index cannot be read: " + e.getMessage());
             }
         };
+    }
+
+    /**
+     * A running search instance and the components it owns.
+     *
+     * @param app        the HTTP server
+     * @param subscriber the {@code BookIndexed} subscription, or {@code null} if none
+     * @param replicator the Design A pull of the copy, or {@code null} over the indexer's datamart;
+     *                   its {@link IndexReplicator#state()} is for the readiness check (A4)
+     */
+    public record Instance(Javalin app, BookIndexedSubscriber subscriber, IndexReplicator replicator)
+            implements AutoCloseable {
+
+        /** Stops the subscription, then the pull, then the HTTP server. */
+        @Override
+        public void close() {
+            if (subscriber != null) {
+                subscriber.close();
+            }
+            if (replicator != null) {
+                replicator.close();
+            }
+            app.stop();
+        }
     }
 }

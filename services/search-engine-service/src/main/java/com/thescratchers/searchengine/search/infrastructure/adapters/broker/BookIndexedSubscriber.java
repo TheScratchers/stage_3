@@ -20,7 +20,8 @@ import java.io.IOException;
 
 /**
  * Subscribes the Search Service to the {@code books.indexed} topic and invalidates the
- * {@link FilterValuesCache} whenever the Indexer Service commits a book.
+ * {@link FilterValuesCache} whenever the Indexer Service commits a book. It can also run a hook on
+ * every event, which a Design A copy uses to pull the change at once (documents/cluster.md, 9.1).
  *
  * <p>The topic is not durable: every Search replica receives every event while it is connected,
  * and events published while it is disconnected are not needed, because the cache is disabled for
@@ -40,6 +41,7 @@ public final class BookIndexedSubscriber implements AutoCloseable {
 
     private final ActiveMQConnectionFactory factory;
     private final FilterValuesCache cache;
+    private final Runnable onEvent;
     private final Thread connector;
 
     private volatile ActiveMQConnection connection;
@@ -51,8 +53,19 @@ public final class BookIndexedSubscriber implements AutoCloseable {
      * @param cache     cache invalidated on every event
      */
     public BookIndexedSubscriber(String brokerUrl, FilterValuesCache cache) {
+        this(brokerUrl, cache, () -> { });
+    }
+
+    /**
+     * @param brokerUrl broker URL, as in {@link #BookIndexedSubscriber(String, FilterValuesCache)}
+     * @param cache     cache invalidated on every event
+     * @param onEvent   run after the cache is invalidated on every message, readable or not; it must
+     *                  return quickly, because it runs on the broker's delivery thread
+     */
+    public BookIndexedSubscriber(String brokerUrl, FilterValuesCache cache, Runnable onEvent) {
         this.factory = new ActiveMQConnectionFactory(failoverUrl(brokerUrl));
         this.cache = cache;
+        this.onEvent = onEvent;
         this.connector = new Thread(this::subscribe, "book-indexed-subscriber");
         this.connector.setDaemon(true);
     }
@@ -96,6 +109,11 @@ public final class BookIndexedSubscriber implements AutoCloseable {
 
     private void onMessage(Message message) {
         cache.invalidate();
+        try {
+            onEvent.run();
+        } catch (RuntimeException e) {
+            LOG.warn("The BookIndexed hook failed", e);
+        }
         try {
             if (message instanceof TextMessage text) {
                 BookIndexedEvent event = GSON.fromJson(text.getText(), BookIndexedEvent.class);
