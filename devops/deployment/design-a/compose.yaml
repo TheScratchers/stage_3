@@ -54,6 +54,7 @@ services:
     image: thescratchers/broker:${IMAGE_TAG:-latest}
     profiles: [broker]
     restart: unless-stopped
+    extra_hosts: *cluster-hosts
     environment:
       BROKER_URL: tcp://0.0.0.0:61616
       JAVA_OPTS: ${BROKER_JAVA_OPTS:--Xmx512m}

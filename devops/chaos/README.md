@@ -8,6 +8,7 @@ of a run (`benchmarks/results/<run id>/`, section 12).
 |---|---|---|
 | `chaos.sh <action> <design> <node> <component> [worker] [run id]` | Injects one fault into one component of a node | `chaos-events.csv` (one line per fault, with its time in ms) |
 | `probe.sh <name> <url> [run id]` | Requests a URL every 0.2 s while the faults happen | `probe-<name>.csv` (one line per request) and `probe-<name>-summary.txt` (failures and longest outage) |
+| `drain.sh <design> <from node> <to node> [run id]` | After a broker failback, moves the messages left on `<from node>` to `<to node>` (`documents/cluster.md` section 7.5) | `drain-<from node>.txt` (messages moved per queue) |
 
 Actions of `chaos.sh`:
 
@@ -30,12 +31,18 @@ RUN=20261215-1730_design-a_3nodes_chaos-broker_r1
 sleep 30
 ./devops/chaos/chaos.sh recover a n1 broker 1 $RUN    # clients return to n1 (failback)
 sleep 30
+./devops/chaos/drain.sh a n2 n1 $RUN                   # on n2: move what is left on n2 to n1
 kill %1                                                # writes the probe summary
 ```
 
 The failover time is measured from the `crash` line of `chaos-events.csv` to the
 `BrokerConnectionMonitor` log line saying that the clients reconnected. The failback time is
 measured from `recover` to their return to `n1`.
+
+`drain.sh` runs on `n2` once the clients are back on `n1`. The two brokers are independent, so the
+requests and events queued on `n2` that nobody took before the failback have no consumer there
+any more; it moves them to `n1` (`drain-n2.txt` records how many). It never loses a message: at
+worst one is sent twice, which is harmless.
 
 ## Example: a search worker crashes
 

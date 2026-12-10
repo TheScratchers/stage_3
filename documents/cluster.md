@@ -235,8 +235,17 @@ Decided constraints:
     update is already visible. Only the cached search filters depend on the event, until the next
     one arrives.
 
-P3 documents how the messages left on `n2` when the clients return to `n1` are drained, and
-measures the failover and failback times.
+- **Draining `n2` after a failback.** When `n1` returns, the clients go back to it and the messages
+  still queued on `n2` have no consumer. Once the clients are on `n1`, `devops/chaos/drain.sh a n2 n1`
+  runs `BrokerDrain` (broker module) in the broker container of `n2`. It moves every message of
+  `crawl.requests` and `books.downloaded` to `n1`, keeping the text, `JMSXGroupID` and the other
+  properties:
+  - each message is committed on `n1` before it is removed from `n2`, so none is lost;
+  - if the tool stops between both commits, that message is sent twice, which is harmless
+    because ingesting and indexing are idempotent;
+  - `books.indexed` is a topic and keeps nothing.
+
+  Test: `BrokerDrainTest`. The failover and failback times are measured in the fault tests (P6).
 
 ## 8. Discovery and routing
 
