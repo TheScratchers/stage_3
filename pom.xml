@@ -22,6 +22,7 @@
         <module>devops/monitor</module>
         <module>benchmarks/load-client</module>
         <module>benchmarks/integration</module>
+        <module>benchmarks/cluster</module>
     </modules>
 
     <properties>
