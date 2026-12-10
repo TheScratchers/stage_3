@@ -67,6 +67,8 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
 - After a failback, the messages still queued on `n2` have no consumer. `devops/chaos/drain.sh`
   moves them to `n1`, committing on `n1` before removing them from `n2`. No message is lost; at
   worst one is delivered twice, which is harmless because ingestion and indexing are idempotent.
+  A queue counts as drained when it has been empty for one second, so a message still waiting for
+  its redelivery delay can be left behind; running `drain.sh` a second time moves it.
 
 ### 4.5 Measurements of this section
 

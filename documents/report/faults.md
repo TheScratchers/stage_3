@@ -11,7 +11,14 @@ keeps querying through the gateway:
   latency, plus a summary with the failures and the longest outage;
 - `drain.sh` empties the failover broker after a failback (section 4.4);
 - the task log lines (`task=ingest|index|search … worker=… node=… outcome=…`) and the node monitor
-  show which node did each task and what each node used.
+  show which node did each task and what each node used. `devops/evidence/` turns them into the
+  node-by-task matrix (`collect-logs`, `TaskMatrix.java`);
+- `RouteProbe.java` and `Propagation.java` (`devops/evidence/`) record which instance answers every
+  50 ms and compute, for each fault of `chaos-events*.csv`, how long the gateway took to stop routing
+  to the instance that left and to start routing to the one that came back. Its timeout is 12 s,
+  above the gateway's 10 s read timeout, so a frozen instance is recorded; `probe.sh` gives up after
+  2 s and counts the same request as a failure. The clocks of the nodes must be synchronised before
+  the run, because the times compare the node that injects the fault with the one that probes.
 
 Every run has an id, and its files are in `benchmarks/results/<run id>/`. Availability (what the
 client sees) and integrity (whether data was lost or duplicated) are reported separately.
@@ -21,7 +28,7 @@ client sees) and integrity (whether data was lost or duplicated) are reported se
 | # | Fault | Expected behaviour | Client failures / longest outage | Integrity | Run id |
 |---|---|---|---|---|---|
 | 1 | Crash of a search worker | Consul marks it critical, the gateway stops routing to it and retries the request in flight on another instance | TO FILL | TO FILL | TO FILL |
-| 2 | Freeze of a search worker | As 1, after the 1 s check timeout | TO FILL | TO FILL | TO FILL |
+| 2 | Freeze of a search worker | The process still accepts connections but answers nothing: a request sent to it waits for the gateway's 10 s read timeout before it is retried on another instance, until Consul's check (every 2 s, 1 s timeout) marks it critical and the gateway stops routing to it | TO FILL | TO FILL | TO FILL |
 | 3 | Crash of a crawler during a crawl | Its open transaction is dropped and the request is redelivered to the crawler that inherits the group; no book is lost | TO FILL | TO FILL | TO FILL |
 | 4 | Crash of an indexer during indexing | The unacknowledged `BookDownloaded` is redelivered to another indexer | TO FILL | TO FILL | TO FILL |
 | 5 | Crash of the `n1` broker and recovery | Clients move to `n2` and back; `drain.sh` moves what was left on `n2` | TO FILL | TO FILL | TO FILL |
