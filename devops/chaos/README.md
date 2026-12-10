@@ -19,8 +19,13 @@ Actions of `chaos.sh`:
 | `freeze` | `docker pause` | A hung node: connections are not refused, they just get no answer |
 | `recover` | `docker start` / `docker unpause` | Back to running, whatever the fault was |
 
-Components: `worker`, `broker`, `consul`, `gateway`. Run `chaos.sh` on the computer of the node it
-targets. `probe.sh` can run anywhere that reaches the URL.
+Components: `worker`, `broker`, `consul`, `gateway`, or `node`: every container of that node and
+design at once (its workers, broker and Consul agent, and the gateway on `n1`), with one Docker
+command so they all fail at the same moment. Run `chaos.sh` on the computer of the node it targets.
+`probe.sh` can run anywhere that reaches the URL.
+
+A `node` line of `chaos-events.csv` has `all` in the `worker` column and `ts-<design>-<node>-w*` as
+the container; what each container was doing before the fault is printed on the console.
 
 ## Example: broker failover and failback
 
@@ -43,6 +48,26 @@ measured from `recover` to their return to `n1`.
 requests and events queued on `n2` that nobody took before the failback have no consumer there
 any more; it moves them to `n1` (`drain-n2.txt` records how many). It never loses a message: at
 worst one is sent twice, which is harmless.
+
+## Example: one node, then two nodes, are lost
+
+Scenario 1 of the fault tests (one node) and scenario 2 (two nodes at once, a limit test with three
+nodes, because only one copy of each document survives). Each `chaos.sh` runs on the computer of the
+node it fails; the probes run on a surviving one.
+
+```bash
+RUN=20261216-1000_design-a_3nodes_chaos-node_r1
+./devops/chaos/probe.sh search "http://n1/api/search?q=whale" $RUN &    # on n1
+./devops/chaos/chaos.sh crash   a n2 node 1 $RUN                         # on n2
+sleep 60
+./devops/chaos/chaos.sh recover a n2 node 1 $RUN                         # on n2
+sleep 60
+kill %1
+```
+
+For two nodes, run `crash ... n2 node` on n2 and `crash ... n3 node` on n3 within the same second,
+keep both down for the whole measurement window, and recover both. A disconnected network cable
+is also a node loss; `chaos.sh` cannot record it, so write its time down by hand in the run notes.
 
 ## Example: a search worker crashes
 
