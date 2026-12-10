@@ -38,6 +38,7 @@
         <jmh.version>1.37</jmh.version>
         <junit.version>5.11.4</junit.version>
         <snakeyaml.version>2.3</snakeyaml.version>
+        <hazelcast.version>5.7.0</hazelcast.version>
 
         <!-- Arguments passed to JMH by the "jmh" profile, e.g. -Djmh.args="-rf csv -rff results.csv" -->
         <jmh.args></jmh.args>
@@ -74,6 +75,11 @@
                 <groupId>org.xerial</groupId>
                 <artifactId>sqlite-jdbc</artifactId>
                 <version>${sqlite.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.hazelcast</groupId>
+                <artifactId>hazelcast</artifactId>
+                <version>${hazelcast.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.activemq</groupId>
