@@ -21,6 +21,9 @@ import java.util.Map;
  *     [--books samples/books.txt] [--timeout-s 30] --out DIR
  * java -jar ... equivalence capture --gateway http://n1/api [--cases FILE] --out DIR/equivalence-a.tsv
  * java -jar ... equivalence compare DIR_A/equivalence-a.tsv DIR_B/equivalence-b.tsv
+ * java -jar ... mirror fetch --books samples/bench-books.txt --dir MIRROR [--checksums samples/bench-books.sha256]
+ *     [--source https://www.gutenberg.org] [--pause-ms 1000]
+ * java -jar ... mirror serve --dir MIRROR [--port 8080]
  * </pre>
  * {@code --count} is {@code sum} in design A and {@code max} in design B ({@link IngestIndex}). Exit code
  * 0 only if every completion point was reached, every instance served every update and the captures match.
@@ -41,10 +44,10 @@ public final class ClusterBench {
             System.exit(differ.isEmpty() ? 0 : 1);
         }
         Map<String, String> options = args.length == 0 ? Map.of()
-                : options(List.of(args).subList(args[0].equals("equivalence") ? 2 : 1, args.length));
+                : options(List.of(args).subList(twoWords(args[0]) ? 2 : 1, args.length));
         Http http = new Http(REQUEST_TIMEOUT);
-        String command = args.length == 0 ? "" : args[0].equals("equivalence") && args.length > 1
-                ? "equivalence " + args[1] : args[0];
+        String command = args.length == 0 ? "" : twoWords(args[0]) && args.length > 1
+                ? args[0] + " " + args[1] : args[0];
         switch (command) {
             case "ingest-index" -> {
                 IngestIndex.Result result = new IngestIndex(http, Duration.ofMillis(200),
@@ -72,12 +75,33 @@ public final class ClusterBench {
                         Path.of(options.getOrDefault("cases", "devops/integration-test/cases/corpus-search.json"))), file);
                 System.out.println("Captured " + file);
             }
+            case "mirror fetch" -> {
+                Map<Integer, Mirror.Status> result = Mirror.fetch(books(options),
+                        options.getOrDefault("source", "https://www.gutenberg.org"), Path.of(required(options, "dir")),
+                        Path.of(options.getOrDefault("checksums", "samples/bench-books.sha256")),
+                        Duration.ofMillis(Long.parseLong(options.getOrDefault("pause-ms", "1000"))));
+                long failed = result.values().stream()
+                        .filter(status -> status == Mirror.Status.MISSING || status == Mirror.Status.MISMATCH).count();
+                System.out.println(failed == 0 ? "MIRROR OK (" + result.size() + " books)" : "MIRROR FAILED (" + failed + ")");
+                System.exit(failed == 0 ? 0 : 1);
+            }
+            case "mirror serve" -> {
+                Mirror.serve(Path.of(required(options, "dir")), Integer.parseInt(options.getOrDefault("port", "8080")));
+                System.out.println("Serving " + options.get("dir") + " on port " + options.getOrDefault("port", "8080")
+                        + " (Ctrl+C to stop)");
+            }
             default -> {
                 System.err.println("Usage: cluster-bench.jar ingest-index|freshness|equivalence capture|equivalence compare"
+                        + "|mirror fetch|mirror serve"
                         + " [--option value ...] (see the class comment of ClusterBench)");
                 System.exit(2);
             }
         }
+    }
+
+    /** Commands written as two words: {@code equivalence capture}, {@code mirror serve}... */
+    private static boolean twoWords(String first) {
+        return first.equals("equivalence") || first.equals("mirror");
     }
 
     /** Writes the lines and prints them. */
