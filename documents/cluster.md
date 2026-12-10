@@ -68,8 +68,9 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `DATALAKE_REPLICAS` | `2` in the cluster (`1` without it) | crawler | Nodes that must hold a document before it is announced (section 7.2) |
 | `INDEX_PEERS` | — | search (A) | Comma-separated `host:port` list of every indexer and search instance, the same on all nodes (an instance skips itself). Search copies pull index changes from them (section 9.1). Empty = one machine, as in Stage 2: search reads the indexer's `datamart.db` |
 | `INDEX_MAX_LAG_SECONDS` | `10` | search (A) | How long a ready copy may take to apply a change it knows about before it stops being ready (section 9.1) |
-| `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:5701` list of cluster members (TCP-IP join, no multicast) |
-| `HAZELCAST_BACKUP_COUNT` | `1` | indexer, search (B) | Synchronous backups of every partition |
+| `HAZELCAST_MEMBERS` | — | indexer, search (B) | Comma-separated `host:port` list of the cluster members, that is, of every indexer (TCP-IP join, no multicast). Indexers join them; search clients connect to them (section 9.2) |
+| `HAZELCAST_PORT` | `5701` | indexer (B) | Port of the Hazelcast member embedded in the indexer, advertised on `ADVERTISE_HOST`. The `n`-th worker of a node uses `5700 + n` |
+| `HAZELCAST_BACKUP_COUNT` | `1` | indexer (B) | Synchronous backups of every partition |
 | `HAZELCAST_CLUSTER_NAME` | `thescratchers` | indexer, search (B) | Keeps lab clusters of different groups apart |
 
 ## 5. Ports
@@ -80,10 +81,10 @@ The settings of `contracts.md` section 1 still apply; these are added:
 | `7001` / `7002` / `7003` | crawler / indexer / search role of a worker | no |
 | `61616` | ActiveMQ broker | no |
 | `8500` (HTTP), `8300`–`8302` | Consul | no (UI on 8500 for the demonstration only) |
-| `5701` | Hazelcast member (Design B) | no |
+| `5701` | Hazelcast member embedded in the indexer (Design B) | no |
 
 With one worker per node the default ports never clash. Process scaling on one node uses the
-`+10` rule of Stage 2 (7013, 7023, …).
+`+10` rule of Stage 2 (7013, 7023, …) and `+1` for the Hazelcast member (5702, 5703, …).
 
 ## 6. Endpoints
 
@@ -115,7 +116,7 @@ Every role exposes both endpoints; they answer different questions.
 | crawler | datalake directory writable, ingestion log reachable, broker connection open, every crawl queue worker taking requests (section 7.1) |
 | indexer | index store reachable (A: datamart open; B: member of the Hazelcast cluster), consumer connected to the broker |
 | search (A) | the local copy has caught up since it started and its lag is under `INDEX_MAX_LAG_SECONDS` (section 9.1) |
-| search (B) | **Open — owner: M4**, together with the choice of Hazelcast member or client for search. A partition migration alone must not make every search instance unready, because reads are still served from the backups |
+| search (B) | its Hazelcast client is connected to the cluster (section 9.2). A partition migration does not disconnect the client, so it does not make search instances unready. After every member has stopped the index is empty, and a search is ready with no books until `POST /index/rebuild` restores it |
 
 ### 6.3 Internal endpoints added in Stage 3
 
@@ -316,7 +317,7 @@ Decided constraints:
 | | Design A — complete local copies | Design B — distributed in-memory index |
 |---|---|---|
 | `INDEX_BACKEND` | `sqlite` | `hazelcast` |
-| Index placement | One complete SQLite index per search instance | Partitions and `HAZELCAST_BACKUP_COUNT` backups in the RAM of the cluster members |
+| Index placement | One complete SQLite index per search instance | Partitions and `HAZELCAST_BACKUP_COUNT` backups in the RAM of the cluster members (the indexers) |
 | Ports involved | `IndexStore`, `IndexReader` (SQLite adapters) | `IndexStore`, `IndexReader` (Hazelcast adapters) |
 | Publication | Every copy pulls the changes it is missing | None: indexers write to the shared index |
 | Visible to a search | When the copy that answers has applied the change | When the indexer commits the book |
@@ -418,9 +419,14 @@ of `cluster.env`) and `INDEX_MAX_LAG_SECONDS` for Design A.
 | `postings` | term | for each `book_id`, its frequency in each stored generation |
 | `book_terms` | `book_id` | every term that may hold postings of the book, needed to remove them |
 
+**Members and clients.** Each indexer embeds a Hazelcast member, so the index is held in the
+indexers' memory. Search instances are Hazelcast clients: they hold no data and send each read straight
+to the member that owns the partition. Starting, stopping or adding a search instance therefore never
+moves partitions, and only the loss of an indexer (or of its node) does.
+
 A query reads one `postings` entry per term from the members that own them. A backup only protects
-against the loss of a computer if it is on another one, so when a node runs more than one member, M4
-must configure host-aware partition groups and give each member its own port.
+against the loss of a computer if it is on another one, so members use host-aware partition groups,
+and each member on a node has its own port (`HAZELCAST_PORT`).
 
 **Visibility.** Writes to several keys are not atomic, so each time a book is indexed it gets a new,
 unique generation:
@@ -453,7 +459,8 @@ next indexing of the book removes what was left.
   that indexer (P2, M3).
 - Stop words are indexed, so the `postings` entries of common terms (`the`, `and`) grow with the
   number of books and every update of those terms goes to the member that owns them. M6 measures this.
-- Member or client for search, and its readiness, stay open in section 6.2 (M4).
+- The indexers serve the reads of the searches from the partitions they own, so search latency may
+  rise while they index. M5 measures it; if it matters, Hazelcast can move to its own process per node.
 
 ## 10. Tracing
 
