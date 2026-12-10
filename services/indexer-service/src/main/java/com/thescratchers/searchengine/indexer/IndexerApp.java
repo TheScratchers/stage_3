@@ -1,10 +1,13 @@
 package com.thescratchers.searchengine.indexer;
 
+import com.hazelcast.core.Hazelcast;
+import com.hazelcast.core.HazelcastInstance;
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
 import com.thescratchers.searchengine.common.infrastructure.ConsulCatalog;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
 import com.thescratchers.searchengine.common.infrastructure.DocumentsClient;
+import com.thescratchers.searchengine.common.infrastructure.HazelcastSettings;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.IndexSyncRoutes;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
@@ -14,6 +17,7 @@ import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.common.infrastructure.WorkerIdentity;
 import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer;
 import com.thescratchers.searchengine.indexer.architecture.operations.IndexingService;
+import com.thescratchers.searchengine.indexer.architecture.ports.IndexStore;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookIndexedPublisher;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.ClusterBookSource;
@@ -21,6 +25,7 @@ import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.F
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.IngestionLogReader;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.ReplicatedDocumentReader;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart.SqliteDatamartStore;
+import com.thescratchers.searchengine.indexer.infrastructure.adapters.hazelcast.HazelcastIndexStore;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.web.IndexingController;
 import io.javalin.Javalin;
 import io.javalin.http.HandlerType;
@@ -44,6 +49,10 @@ import org.slf4j.LoggerFactory;
  * <p>Design A: the datamart is the index origin {@code <WORKER_ID>:<uuid>}, and its versioned
  * changes are served on {@code GET /index/versions} and {@code GET /index/changes} for the search
  * copies (documents/cluster.md, section 9.1).
+ *
+ * <p>Design B ({@code INDEX_BACKEND=hazelcast}): the indexer embeds a Hazelcast member configured by
+ * the {@code HAZELCAST_*} settings, the index is the distributed one of section 9.2 and there are no
+ * Design A routes. The member stops after the consumer, so updates in progress can finish.
  */
 public final class IndexerApp {
 
@@ -65,7 +74,16 @@ public final class IndexerApp {
     public static void main(String[] args) throws StorageException {
         String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
         WorkerIdentity identity = WorkerIdentity.fromConfig();
-        SqliteDatamartStore index = new SqliteDatamartStore(Config.datamartDb(), identity.workerId());
+        boolean designB = "hazelcast".equalsIgnoreCase(Config.get("INDEX_BACKEND", "sqlite"));
+        HazelcastInstance member = null;
+        IndexStore index;
+        if (designB) {
+            member = Hazelcast.newHazelcastInstance(HazelcastSettings.fromConfig(identity.advertiseHost())
+                    .memberConfig().setProperty("hazelcast.shutdownhook.enabled", "false"));
+            index = new HazelcastIndexStore(member);
+        } else {
+            index = new SqliteDatamartStore(Config.datamartDb(), identity.workerId());
+        }
         DocumentsClient documents = new DocumentsClient();
         BookIndexer indexer = new BookIndexer(new ReplicatedDocumentReader(new FileSystemDocumentReader(), documents), index);
         BookIndexedPublisher publisher = new BookIndexedPublisher(brokerUrl, identity.workerId());
@@ -75,15 +93,22 @@ public final class IndexerApp {
         BookDownloadedConsumer consumer =
                 new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2), identity);
 
-        Javalin app = start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(index, consumer),
-                new IndexSyncRoutes(new SqliteIndexChanges(Config.datamartDb())));
+        Javalin app = designB
+                ? start(Config.getInt("INDEXER_PORT", 7002), service, identity, readiness(member, consumer))
+                : start(Config.getInt("INDEXER_PORT", 7002), service, identity,
+                        readiness((SqliteDatamartStore) index, consumer),
+                        new IndexSyncRoutes(new SqliteIndexChanges(Config.datamartDb())));
         consumer.start();
         ConsulRegistration consul = ConsulRegistration.fromConfig(ROLE, app.port(), identity).start();
+        HazelcastInstance stopLast = member;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             consul.close();
             consumer.close();
             publisher.close();
             app.stop();
+            if (stopLast != null) {
+                stopLast.shutdown();
+            }
         }, "indexer-shutdown"));
     }
 
@@ -135,6 +160,22 @@ public final class IndexerApp {
                         return Readiness.notReady("datamart is not open: " + e.getMessage());
                     }
                 },
-                () -> consumer.isConsuming() ? Readiness.ok() : Readiness.notReady("consumer is not connected to the broker"));
+                consuming(consumer));
+    }
+
+    /**
+     * Readiness of the indexer in Design B (documents/cluster.md, section 6.2): its Hazelcast member is
+     * running and the consumer is connected to the broker. It does not query the maps, so a partition
+     * migration never makes it unready.
+     */
+    public static Readiness.Check readiness(HazelcastInstance member, BookDownloadedConsumer consumer) {
+        return Readiness.Check.all(
+                () -> member.getLifecycleService().isRunning() ? Readiness.ok()
+                        : Readiness.notReady("not a running member of the Hazelcast cluster"),
+                consuming(consumer));
+    }
+
+    private static Readiness.Check consuming(BookDownloadedConsumer consumer) {
+        return () -> consumer.isConsuming() ? Readiness.ok() : Readiness.notReady("consumer is not connected to the broker");
     }
 }

@@ -2,7 +2,8 @@
 # (documents/cluster.md, sections 4, 5 and 9.2).
 #
 # Started by devops/deployment/node-up.sh (or .ps1) with design b; see devops/deployment/README.md.
-# The Hazelcast adapters themselves come with M4: until then INDEX_BACKEND=hazelcast has no effect.
+# With INDEX_BACKEND=hazelcast the indexer embeds a Hazelcast member on HAZELCAST_PORT (M4); the search
+# instances read the index as Hazelcast clients once the Design B reader is in (A4).
 
 name: ts-b-${WORKER_ID:?run devops/deployment/node-up}
 
