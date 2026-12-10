@@ -93,3 +93,80 @@ same machine, JDK and commit.
 
 Options: `--quick` (levels 1, 4, 16 and short runs), `--only latency,indexing,coordination`,
 `--heap 1g` (`-Xmx` of every service) and `--out DIR` (default `benchmarks/results`).
+
+## Cluster benchmark: paired design A/B runs (Stage 3)
+
+[`cluster/`](cluster) measures the cluster of Stage 3 with the same load on Design A (local SQLite
+copies) and Design B (Hazelcast), following section 12 of `documents/cluster.md`. Search load is
+generated with the load client above; resource use comes from the node monitor (`devops/monitor/`).
+
+### Throughput corpus and local mirror
+
+The 20 books of `samples/books.txt` index in a few seconds, too little to measure a rate. The
+benchmark uses [`samples/bench-books.txt`](../samples/bench-books.txt): 300 fixed books (the 20 samples
+first, then the first English texts of the Gutenberg catalog that the crawler accepts; the rule and
+the sizes are in its header). The books are not in the repository: `mirror fetch` downloads them
+once and checks them against [`samples/bench-books.sha256`](../samples/bench-books.sha256), and
+`mirror serve` serves them on n1, so the network to gutenberg.org is never part of a measurement and
+every run reads exactly the same text.
+
+```bash
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror fetch --books samples/bench-books.txt --dir ~/bench-mirror
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080   # keep it running
+```
+
+The workers download from it with `GUTENBERG_BASE_URL=http://n1:8080` (printed by `run-pair.sh`).
+
+### Measurements
+
+| Command of `cluster-bench.jar` | What it measures | Files |
+|---|---|---|
+| `ingest-index` | Queues the corpus with `POST /crawl/{id}` spread over the crawlers and polls until every book is in the ingestion log (ingestion) and counted by the indexers (indexing): books/s for both, from the first request | `ingest-index-progress.csv`, `ingest-index-summary.csv` |
+| `equivalence capture` / `compare` | Answers of the query set (`devops/integration-test/cases/corpus-search.json`) through the gateway; two captures are equivalent when every answer is identical except the `indexed_at` and `index_updated_at` timestamps | `equivalence-<design>.tsv`, `equivalence.txt` |
+| `freshness` | For each book, `POST /index/update/{id}` on one indexer, then `GET /books/{id}` on every search instance every 20 ms until it serves the new `indexed_at`; all times are taken on the computer that runs it, so node clocks do not matter | `freshness.csv`, `freshness-summary.csv` |
+| `discover` | Ready instances of one role and design, from Consul | — |
+
+`ingest-index --count` is `sum` in Design A (each indexer counts only the books it indexed) and `max`
+in Design B (every indexer sees the whole index). It refuses to start if a book of the corpus is
+already ingested: every design starts from empty nodes.
+
+### One paired run
+
+`run-pair.sh <config> <repetition>` runs both designs of one configuration, from the computer that
+drives the load (n1, or a separate computer with `CONSUL_URL` and `GATEWAY_URL` pointing to n1):
+
+| Config | Nodes | Workers per node | Scaling |
+|---|---|---|---|
+| `1node` | n1 | 1 | baseline (`DATALAKE_REPLICAS=1`; Design B has no node to keep a backup on) |
+| `2nodes` | n1, n2 | 1 | physical |
+| `3nodes` | n1, n2, n3 | 1 | physical |
+| `3nodes-2w` | n1, n2, n3 | 2 | process (ports +10, Hazelcast +1) |
+
+Odd repetitions run A then B, even ones B then A. For each design the script prints the `node-up`
+and `monitor-up` commands of every node with the run id and waits; then it measures, in this order,
+into `benchmarks/results/<yyyyMMdd-HHmm>_design-<a|b>_<config>_r<n>/`:
+
+1. `ingest-index/` with `load-indexing/` (8 search clients through the gateway for 30 s at the same
+   time: search latency while the index changes);
+2. `equivalence-<design>.tsv` on the indexed corpus;
+3. `load-rest/`: the load client through the gateway at 1, 2, 4, 8, 16 and 32 clients, 10 s warm-up and
+   30 s per level;
+4. `freshness/` with the 20 sample books.
+
+Then it prints the `monitor-down` and `node-down` commands (`REMOVE_DATA=1`). After both designs it
+compares the two captures (`equivalence.txt`) and writes `pair.txt` with both run ids in each
+directory. Every directory also has `command.txt` (command, settings and the instances found) and
+`host.txt` (the computer that drove the load); copy each node's `resources-<node>.csv` and
+`resources-summary-<node>.csv` into it.
+
+```bash
+./benchmarks/cluster/run-pair.sh 3nodes 1                  # r1: A then B
+./benchmarks/cluster/run-pair.sh 1node 1 --only a --quick  # rehearsal: 20 books, short levels
+```
+
+Settings are environment variables listed at the top of the script (`BOOKS`, `SEARCH_CLIENTS`,
+`INDEXING_LOAD_S`, ...). `--quick` uses the 20 sample books, levels 1 and 4 and 5 s runs. Without
+Docker, a rehearsal on one computer runs against `devops/deployment/start-all.sh` (started with
+`GUTENBERG_BASE_URL` pointing to the mirror and one indexer, `INDEXER_REPLICAS=1`) with
+`NO_PROMPT=1 GATEWAY_URL=http://localhost:7003 CRAWLERS=... INDEXERS=... SEARCHES=...` instead of
+Consul; its numbers are not results of the report.
