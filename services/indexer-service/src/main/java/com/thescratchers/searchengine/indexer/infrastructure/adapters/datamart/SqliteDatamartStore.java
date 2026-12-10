@@ -2,7 +2,9 @@ package com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Sqlite;
+import com.thescratchers.searchengine.common.infrastructure.SqliteIndexChanges;
 import com.thescratchers.searchengine.common.model.BookRecord;
+import com.thescratchers.searchengine.common.model.ChangeType;
 import com.thescratchers.searchengine.indexer.architecture.ports.IndexStore;
 
 import java.io.IOException;
@@ -19,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * {@link IndexStore} adapter over the SQLite datamart ({@code datamart.db}): book metadata, the
@@ -28,6 +31,12 @@ import java.util.Optional;
  * <p>Every method opens and closes its own connection through {@link Sqlite#open}, so an instance
  * holds no connection and can be shared by several threads; SQLite serialises the writers. Every
  * {@link SQLException} is reported as a {@link StorageException}, the exception of the port.
+ *
+ * <p>Design A (documents/cluster.md, section 9.1): the datamart is one <em>index origin</em>,
+ * {@code <WORKER_ID>:<uuid>}, created with the database and kept in {@code index_meta}. Every
+ * committed change (an indexed book, or a removal, which leaves a tombstone) gets the next
+ * {@code index_version} of the origin inside its own transaction, through the change feed of
+ * {@link SqliteIndexChanges}, so version order is commit order.
  */
 public final class SqliteDatamartStore implements IndexStore {
 
@@ -71,17 +80,35 @@ public final class SqliteDatamartStore implements IndexStore {
     private static final String DELETE_BOOK_INDEXED_BEFORE = "DELETE FROM books WHERE book_id = ? "
             + "AND unixepoch(indexed_at, 'subsec') < unixepoch(?, 'subsec')";
     private static final String SELECT_LAST_UPDATE = "SELECT value FROM index_meta WHERE key = 'last_update'";
+    private static final String INSERT_ORIGIN_IF_MISSING =
+            "INSERT OR IGNORE INTO index_meta(key, value) VALUES ('index_origin', ?)";
+    private static final String SELECT_ORIGIN = "SELECT value FROM index_meta WHERE key = 'index_origin'";
+    /** Gives a version to every book that has none, in book id order (a datamart from Stage 2). */
+    private static final String BACKFILL_CHANGES =
+            "INSERT INTO index_changes(book_id, origin, version, type, indexed_at) "
+            + "SELECT book_id, ?, ? + ROW_NUMBER() OVER (ORDER BY book_id), 'upsert', indexed_at FROM books "
+            + "WHERE book_id NOT IN (SELECT book_id FROM index_changes)";
     private static final String WAL_SUFFIX = "-wal";
 
+    /** Worker id of the origin when none is given (tests, benchmarks, a single machine). */
+    public static final String DEFAULT_WORKER_ID = "local";
+
     private final Path dbFile;
+    private final String origin;
+
+    /** Same as {@link #SqliteDatamartStore(Path, String)} with {@link #DEFAULT_WORKER_ID}. */
+    public SqliteDatamartStore(Path dbFile) throws StorageException {
+        this(dbFile, DEFAULT_WORKER_ID);
+    }
 
     /**
-     * Opens the datamart at {@code dbFile}, creating its parent directories, the file and the
-     * schema if they do not exist yet.
+     * Opens the datamart at {@code dbFile}, creating its parent directories, the file, the schema
+     * and the index origin {@code <workerId>:<uuid>} if they do not exist yet. An existing origin is
+     * kept, whatever {@code workerId} is now, so its versions are never reused.
      *
      * @throws StorageException if the database cannot be opened or the schema cannot be created
      */
-    public SqliteDatamartStore(Path dbFile) throws StorageException {
+    public SqliteDatamartStore(Path dbFile, String workerId) throws StorageException {
         this.dbFile = dbFile;
         read("create the datamart schema", conn -> {
             try (Statement stmt = conn.createStatement()) {
@@ -89,15 +116,44 @@ public final class SqliteDatamartStore implements IndexStore {
                     stmt.execute(ddl);
                 }
             }
+            SqliteIndexChanges.createSchema(conn);
             return null;
         });
+        this.origin = transaction("create the index origin", conn -> {
+            // A write first: it takes the write lock, so two processes opening a new file agree on one origin.
+            try (PreparedStatement insert = conn.prepareStatement(INSERT_ORIGIN_IF_MISSING)) {
+                insert.setString(1, workerId + ":" + UUID.randomUUID());
+                insert.executeUpdate();
+            }
+            String stored;
+            try (PreparedStatement select = conn.prepareStatement(SELECT_ORIGIN);
+                 ResultSet rs = select.executeQuery()) {
+                rs.next();
+                stored = rs.getString(1);
+            }
+            long version = SqliteIndexChanges.version(conn, stored).orElse(0L);
+            int backfilled;
+            try (PreparedStatement backfill = conn.prepareStatement(BACKFILL_CHANGES)) {
+                backfill.setString(1, stored);
+                backfill.setLong(2, version);
+                backfilled = backfill.executeUpdate();
+            }
+            SqliteIndexChanges.advanceOrigin(conn, stored, version + backfilled);
+            return stored;
+        });
+    }
+
+    /** The index origin of this datamart, {@code <WORKER_ID>:<uuid>}. */
+    public String origin() {
+        return origin;
     }
 
     /**
      * Stores a book and its postings in a single transaction, replacing any previous version of the
      * book: its old postings are deleted, the new ones inserted, the {@code books} row upserted and
-     * {@code index_meta.last_update} updated. Either all of it is committed or nothing is, so
-     * re-indexing a book never duplicates rows and a failure never leaves it half indexed.
+     * {@code index_meta.last_update} updated, and the change gets the next version of the origin.
+     * Either all of it is committed or nothing is, so re-indexing a book never duplicates rows and a
+     * failure never leaves it half indexed.
      */
     @Override
     public void indexBook(BookRecord book, Map<String, Integer> termFrequencies) throws StorageException {
@@ -130,13 +186,15 @@ public final class SqliteDatamartStore implements IndexStore {
                 upsert.executeUpdate();
             }
             updateLastUpdate(conn, now);
+            recordChange(conn, ChangeType.UPSERT, book.bookId(), now);
             return null;
         });
     }
 
     /**
      * Removes a book and its postings in a single transaction, but only if the book was last indexed
-     * strictly before {@code cutoff}; {@code index_meta.last_update} is updated when it is removed.
+     * strictly before {@code cutoff}; when it is removed, {@code index_meta.last_update} is updated and
+     * a tombstone gets the next version of the origin.
      *
      * <p>The condition is checked by the same statement that takes SQLite's write lock, so a
      * concurrent {@link #indexBook} either commits before it (and its newer {@code indexed_at} keeps
@@ -157,7 +215,9 @@ public final class SqliteDatamartStore implements IndexStore {
                     delete.setInt(1, bookId);
                     delete.executeUpdate();
                 }
-                updateLastUpdate(conn, Instant.now().toString());
+                String now = Instant.now().toString();
+                updateLastUpdate(conn, now);
+                recordChange(conn, ChangeType.DELETE, bookId, now);
             }
             return removed > 0;
         });
@@ -260,6 +320,17 @@ public final class SqliteDatamartStore implements IndexStore {
             }
         }
         return ids;
+    }
+
+    /**
+     * Gives the change the next version of the origin. It runs inside a write transaction whose first
+     * statement already took SQLite's write lock, so no other writer can take the same version.
+     */
+    private long recordChange(Connection conn, ChangeType type, int bookId, String indexedAt) throws SQLException {
+        long version = SqliteIndexChanges.version(conn, origin).orElse(0L) + 1;
+        SqliteIndexChanges.putChange(conn, origin, version, type, bookId, indexedAt);
+        SqliteIndexChanges.advanceOrigin(conn, origin, version);
+        return version;
     }
 
     private static void updateLastUpdate(Connection conn, String instant) throws SQLException {
