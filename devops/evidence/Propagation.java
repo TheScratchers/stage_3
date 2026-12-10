@@ -11,8 +11,9 @@ import java.util.Map;
  * to one that joined or came back (documents/cluster.md, section 6.1: target under 5 s).
  *
  * <pre>java devops/evidence/Propagation.java &lt;run dir&gt; &lt;probe name&gt; [n1=&lt;ip&gt; ...]</pre>
- * Inputs in the run directory: {@code chaos-events.csv} (written by devops/chaos/chaos.sh for every
- * crash, stop, freeze and recover of a worker) and {@code route-<name>.csv} (RouteProbe). The
+ * Inputs in the run directory: every {@code chaos-events*.csv} (written by devops/chaos/chaos.sh, on the
+ * computer that injects each crash, stop, freeze and recover of a worker; name the copy of each node
+ * {@code chaos-events-<node>.csv}, they are merged and ordered by time) and {@code route-<name>.csv} (RouteProbe). The
  * address of each node is taken from the arguments, else from {@code N<k>_HOST} in
  * devops/deployment/cluster.env; with {@code host-gateway} (one computer) give it explicitly.
  *
@@ -22,7 +23,9 @@ import java.util.Map;
  *   <li>recover: <b>join</b> = time from the start to the first request answered by that instance.</li>
  * </ul>
  * It also counts the requests that did not answer 2xx between the event and the next event of the
- * same node. Writes {@code propagation.csv} next to the inputs and prints it.
+ * same node. The times compare the clock of the node that injected the fault with the one of the
+ * computer running the probe, so the clocks must be synchronised (NTP) before the run. Writes
+ * {@code propagation.csv} next to the inputs and prints it.
  */
 public class Propagation {
     record Event(long ms, String action, String node) {}
@@ -46,12 +49,22 @@ public class Propagation {
             if (kv.length == 2) hosts.put(kv[0], kv[1]);
         }
 
+        // chaos.sh writes chaos-events.csv on the computer that injects the fault: the copies of the
+        // nodes are read together (chaos-events*.csv), merged and ordered by time.
         List<Event> events = new ArrayList<>();
-        for (String l : Files.readAllLines(dir.resolve("chaos-events.csv")).stream().skip(1).toList()) {
-            String[] c = l.split(",");
-            // time_utc,epoch_ms,action,design,node,worker,component,container
-            if (c.length >= 8 && c[6].equals("worker")) events.add(new Event(Long.parseLong(c[1]), c[2], c[4]));
+        List<Path> eventFiles;
+        try (var files = Files.list(dir)) {
+            eventFiles = files.filter(f -> f.getFileName().toString().matches("chaos-events.*\\.csv")).sorted().toList();
         }
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Path file : eventFiles) {
+            for (String l : Files.readAllLines(file).stream().skip(1).toList()) {
+                String[] c = l.split(",");
+                // time_utc,epoch_ms,action,design,node,worker,component,container
+                if (c.length >= 8 && c[6].equals("worker") && seen.add(l)) events.add(new Event(Long.parseLong(c[1]), c[2], c[4]));
+            }
+        }
+        events.sort(java.util.Comparator.comparingLong(Event::ms));
         List<Sample> samples = new ArrayList<>();
         for (String l : Files.readAllLines(dir.resolve("route-" + args[1] + ".csv")).stream().skip(1).toList()) {
             String[] c = l.split(",", 3);

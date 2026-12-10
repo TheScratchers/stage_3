@@ -18,8 +18,10 @@ import java.time.Duration;
  * <pre>java devops/evidence/RouteProbe.java &lt;name&gt; &lt;url&gt; [run id]</pre>
  * Appends to {@code benchmarks/results/<run id>/route-<name>.csv}: {@code epoch_ms,status,upstream}.
  * {@code upstream} is the {@code X-Upstream-Addr} header: every instance Nginx tried, separated by
- * {@code ;} (the last one answered). Environment: PROBE_INTERVAL_MS (default 50), PROBE_TIMEOUT_MS
- * (default 2000), PROBE_DURATION (seconds, default: until Ctrl+C). Run it from the repository root.
+ * {@code ;} (the last one answered). The timeout must stay above the gateway's {@code proxy_read_timeout}
+ * (10 s): a frozen instance holds a request that long before Nginx tries another one, and a probe
+ * that gives up earlier records no upstream for it. Environment: PROBE_INTERVAL_MS (default 50), PROBE_TIMEOUT_MS
+ * (default 12000), PROBE_DURATION (seconds, default: until Ctrl+C). Run it from the repository root.
  */
 public class RouteProbe {
     public static void main(String[] args) throws Exception {
@@ -34,7 +36,7 @@ public class RouteProbe {
             System.exit(2);
         }
         long interval = Long.parseLong(System.getenv().getOrDefault("PROBE_INTERVAL_MS", "50"));
-        long timeout = Long.parseLong(System.getenv().getOrDefault("PROBE_TIMEOUT_MS", "2000"));
+        long timeout = Long.parseLong(System.getenv().getOrDefault("PROBE_TIMEOUT_MS", "12000"));
         long duration = Long.parseLong(System.getenv().getOrDefault("PROBE_DURATION", "0"));
 
         Path dir = Path.of("benchmarks", "results", run);

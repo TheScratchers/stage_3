@@ -5,9 +5,9 @@
 #   ./devops/evidence/collect-logs.sh <run id> <node>
 #   ./devops/evidence/collect-logs.sh 20261215-1730_design-a_3nodes_r1 n2
 #
-# Writes benchmarks/results/<run id>/logs-<node>.log with the output of every container of this
-# computer whose name starts with ts- (workers, brokers, Consul, gateway, monitor). Copy the
-# files of the three nodes into the same directory, then run
+# Writes benchmarks/results/<run id>/logs-<node>.log with the output of the containers of the
+# workers of this node: the worker itself and its Consul, broker and gateway (not the node monitor).
+# Copy the files of the three nodes into the same directory, then run
 # `java devops/evidence/TaskMatrix.java benchmarks/results/<run id>`.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."

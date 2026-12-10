@@ -6,7 +6,7 @@ Saves the logs of every cluster container of this computer (PowerShell).
 Run from the repository root on each node after the run:
   .\devops\evidence\collect-logs.ps1 <run id> <node>
 Writes benchmarks\results\<run id>\logs-<node>.log with the output of every container whose name
-starts with ts- (workers, brokers, Consul, gateway, monitor). Copy the files of the three nodes into
+belong to a worker of the node: worker, Consul, broker and gateway (not the node monitor). Copy the files of the three nodes into
 the same directory, then run `java devops/evidence/TaskMatrix.java benchmarks/results/<run id>`.
 #>
 param(

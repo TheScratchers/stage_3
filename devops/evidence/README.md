@@ -7,9 +7,9 @@ Docker; every command runs from the repository root and writes into `benchmarks/
 
 | Tool | Runs on | Writes |
 |---|---|---|
-| `collect-logs.sh <run id> <node>` / `collect-logs.ps1` | each node, after the run | `logs-<node>.log`: the logs of all `ts-*` containers of that computer |
+| `collect-logs.sh <run id> <node>` / `collect-logs.ps1` | each node, after the run | `logs-<node>.log`: the logs of the containers of that worker (worker, Consul, brokers and gateway of the node; not the node monitor) |
 | `TaskMatrix.java <run dir>` | one computer, with the `logs-*.log` of every node in the run directory | `task-matrix.csv` (task, node, worker, outcome, count) and `book-trail.csv` (who ingested and who indexed each book) |
-| `RouteProbe.java <name> <url> [run id]` | any computer that reaches the gateway | `route-<name>.csv`: `epoch_ms,status,upstream` (the `X-Upstream-Addr` of each answer), every 50 ms |
+| `RouteProbe.java <name> <url> [run id]` | any computer that reaches the gateway | `route-<name>.csv`: `epoch_ms,status,upstream` (the `X-Upstream-Addr` of each answer), every 50 ms; the timeout is 12 s, above the 10 s `proxy_read_timeout`, so a frozen instance is recorded |
 | `Propagation.java <run dir> <name> [n1=<ip> ...]` | the same computer, after the run | `propagation.csv`: leave and join time of every worker fault of `chaos-events.csv` |
 
 ## Node-by-task matrix
@@ -44,9 +44,16 @@ kill %1
 java devops/evidence/Propagation.java benchmarks/results/$RUN search
 ```
 
-`chaos-events.csv` is written on the computer that injects each fault: copy the one of n2 (and n3)
-next to the probe's file before running `Propagation`. Node addresses come from `cluster.env`
-(on one computer, which has `host-gateway`, pass them: `n1=127.0.0.1`).
+`chaos.sh` writes `chaos-events.csv` on the computer that injects each fault, so every node has its
+own. Copy them into the run directory of the probe's computer with the node in the name
+(`chaos-events-n2.csv`, `chaos-events-n3.csv`): `Propagation` reads every `chaos-events*.csv`,
+merges them and orders them by time. Node addresses come from `cluster.env` (on one computer, which
+has `host-gateway`, pass them: `n1=127.0.0.1`).
+
+**Clocks.** The time of a fault comes from the clock of the node that injected it and the time of
+each answer from the clock of the probe's computer, so the clocks must be synchronised before the
+run (the check in `devops/deployment/README.md`, step 3). An offset between them goes straight
+into the times.
 
 - **leave**: from the fault to the last request in which Nginx still tried that instance, including
   attempts that failed and were retried on another one. The target is under 5 s.
