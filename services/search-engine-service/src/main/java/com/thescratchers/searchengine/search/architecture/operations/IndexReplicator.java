@@ -2,12 +2,14 @@ package com.thescratchers.searchengine.search.architecture.operations;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.model.ChangePage;
+import com.thescratchers.searchengine.search.architecture.model.ReplicationState;
 import com.thescratchers.searchengine.search.architecture.ports.IndexCopy;
 import com.thescratchers.searchengine.search.architecture.ports.PeerFeeds;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +36,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * single thread, so the copy has one writer. A peer that is down is skipped until the next round.
  * The filter values cache is invalidated after every page that changed the copy, because the
  * {@code BookIndexed} event that invalidated it may arrive before the change is pulled.
+ *
+ * <p>After every round it publishes a {@link ReplicationState} ({@link #state()}), which the
+ * readiness check of the search instance uses (section 9.1, "Readiness").
  */
 public final class IndexReplicator implements AutoCloseable {
 
@@ -43,6 +48,9 @@ public final class IndexReplicator implements AutoCloseable {
     /** Changes asked for per page: a page carries the complete postings of every book in it. */
     public static final int PAGE_LIMIT = 10;
 
+    /** Default of {@code INDEX_MAX_LAG_SECONDS}. */
+    public static final Duration DEFAULT_MAX_LAG = Duration.ofSeconds(10);
+
     private static final Logger LOG = LoggerFactory.getLogger(IndexReplicator.class);
 
     private final IndexCopy copy;
@@ -51,20 +59,24 @@ public final class IndexReplicator implements AutoCloseable {
     private final FilterValuesCache cache;
     private final Duration interval;
     private final ScheduledExecutorService executor;
+    private final ReplicationTracker tracker;
     private final AtomicBoolean pullRequested = new AtomicBoolean();
     /** Peers that failed in the last round, to log a change of state once. Used by the pull thread only. */
     private final Set<String> unreachable = new HashSet<>();
 
     /**
-     * @param peers {@code host:port} of the peers to pull from, without this instance
-     *              (see {@link #peersExcept})
+     * @param peers  {@code host:port} of the peers to pull from, without this instance
+     *               (see {@link #peersExcept})
+     * @param maxLag {@code INDEX_MAX_LAG_SECONDS}, for the {@link ReplicationState}
      */
-    public IndexReplicator(IndexCopy copy, PeerFeeds feeds, List<String> peers, FilterValuesCache cache) {
-        this(copy, feeds, peers, cache, PULL_INTERVAL);
+    public IndexReplicator(IndexCopy copy, PeerFeeds feeds, List<String> peers, FilterValuesCache cache,
+                           Duration maxLag) {
+        this(copy, feeds, peers, cache, maxLag, PULL_INTERVAL, Clock.systemUTC());
     }
 
     IndexReplicator(IndexCopy copy, PeerFeeds feeds, List<String> peers, FilterValuesCache cache,
-                    Duration interval) {
+                    Duration maxLag, Duration interval, Clock clock) {
+        this.tracker = new ReplicationTracker(clock, maxLag);
         this.copy = copy;
         this.feeds = feeds;
         this.peers = List.copyOf(peers);
@@ -90,6 +102,11 @@ public final class IndexReplicator implements AutoCloseable {
                 .filter(peer -> !peer.isEmpty() && !peer.equalsIgnoreCase(self))
                 .distinct()
                 .toList();
+    }
+
+    /** The state of the pull after the last completed round; safe to call from any thread. */
+    public ReplicationState state() {
+        return tracker.state();
     }
 
     /** Starts the pull rounds: the first one now, then one every {@link #PULL_INTERVAL}. */
@@ -150,6 +167,7 @@ public final class IndexReplicator implements AutoCloseable {
                 markUnreachable(peer, e);
             }
         }
+        tracker.record(reached, highestSeen, held);
         return new PullRound(reached, highestSeen, stored);
     }
 

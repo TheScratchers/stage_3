@@ -7,6 +7,8 @@ import com.thescratchers.searchengine.common.model.ChangeType;
 import com.thescratchers.searchengine.common.model.IndexChange;
 import com.thescratchers.searchengine.search.architecture.model.BookDetails;
 import com.thescratchers.searchengine.search.architecture.model.FilterValues;
+import com.thescratchers.searchengine.search.architecture.model.ReplicationState;
+import com.thescratchers.searchengine.search.architecture.model.ReplicationState.OriginState;
 import com.thescratchers.searchengine.search.architecture.model.SearchPage;
 import com.thescratchers.searchengine.search.architecture.model.SearchQuery;
 import com.thescratchers.searchengine.search.architecture.operations.IndexReplicator.PullRound;
@@ -17,7 +19,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,6 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,6 +44,7 @@ class IndexReplicatorTest {
     private static final String A = "n1-w1:aaaa";
     private static final String B = "n2-w1:bbbb";
     private static final Duration WAIT = Duration.ofSeconds(10);
+    private static final Duration MAX_LAG = Duration.ofSeconds(10);
 
     private final FakeCopy copy = new FakeCopy();
     private final FakePeers peers = new FakePeers();
@@ -159,9 +165,25 @@ class IndexReplicatorTest {
     }
 
     @Test
+    void eachRoundPublishesTheReplicationState() throws Exception {
+        peers.add("p1", A, 3);
+        peers.add("p2", B, 2);
+        peers.down.add("p2");
+        replicator = replicator(List.of("p1", "p2"));
+        assertFalse(replicator.state().caughtUp());
+
+        replicator.pullOnce();
+
+        ReplicationState state = replicator.state();
+        assertTrue(state.caughtUp());
+        assertEquals(Map.of(A, new OriginState(3, 3, null)), state.origins());
+        assertTrue(state.ready(Instant.now()));
+    }
+
+    @Test
     void aRequestedPullRunsWithoutWaitingForTheInterval() throws Exception {
         peers.add("p1", A, 3);
-        replicator = new IndexReplicator(copy, peers, List.of("p1"), cache, Duration.ofHours(1));
+        replicator = replicator(List.of("p1"));
 
         replicator.requestPull();
 
@@ -172,7 +194,8 @@ class IndexReplicatorTest {
     void roundsKeepRunningAfterOneFails() throws Exception {
         peers.add("p1", A, 3);
         copy.failures.set(2);
-        replicator = new IndexReplicator(copy, peers, List.of("p1"), cache, Duration.ofMillis(20));
+        replicator = new IndexReplicator(copy, peers, List.of("p1"), cache, MAX_LAG, Duration.ofMillis(20),
+                Clock.systemUTC());
 
         replicator.start();
 
@@ -182,7 +205,7 @@ class IndexReplicatorTest {
     }
 
     private IndexReplicator replicator(List<String> peerList) {
-        return new IndexReplicator(copy, peers, peerList, cache, Duration.ofHours(1));
+        return new IndexReplicator(copy, peers, peerList, cache, MAX_LAG, Duration.ofHours(1), Clock.systemUTC());
     }
 
     private static void awaitTrue(BooleanSupplier condition) throws InterruptedException {
