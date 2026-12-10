@@ -37,6 +37,13 @@ class ReplicationStateTest {
     }
 
     @Test
+    void aCopyWithDataButNoAnsweringPeerDoesNotSayItIsEmpty() {
+        ReplicationState state = state(false, T0.plusSeconds(1), Map.of("n1-w1:a", new OriginState(42, 0, null)));
+
+        assertEquals("no peer has answered yet", state.notReadyReason(T0.plusSeconds(2)).orElseThrow());
+    }
+
+    @Test
     void whileStartingItNamesTheOriginThatIsFurthestBehind() {
         ReplicationState state = state(false, T0.plusSeconds(1), Map.of(
                 "n1-w1:a", new OriginState(41, 42, T0),

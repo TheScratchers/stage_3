@@ -65,13 +65,19 @@ public record ReplicationState(Instant startedAt, boolean caughtUp, Map<String, 
         if (!caughtUp) {
             return Optional.of(behind(now).map(o -> "index " + o + ", still catching up")
                     .orElse(lastRoundAt == null ? "index copy has not completed a pull round yet"
-                            : "index copy is empty and no peer has answered"));
+                            : isEmpty() ? "index copy is empty and no peer has answered"
+                            : "no peer has answered yet"));
         }
         if (lag(now).compareTo(maxLag) > 0) {
             return Optional.of(behind(now).map(o -> "index " + o + ", waiting for more than " + maxLag.toSeconds() + " s")
                     .orElse("index copy lags by more than " + maxLag.toSeconds() + " s"));
         }
         return Optional.empty();
+    }
+
+    /** Whether the copy has applied no version of any origin yet. */
+    private boolean isEmpty() {
+        return origins.values().stream().noneMatch(origin -> origin.applied() > 0);
     }
 
     /** {@code version a < b of origin o} for the origin that has waited longest, if any is behind. */

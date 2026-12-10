@@ -84,4 +84,8 @@ node; set `WORKERS_PER_NODE` on every node when it runs more than one worker per
 `INDEX_PEERS` explicitly), and `INDEX_MAX_LAG_SECONDS` (default 10) sets how long a copy may take to apply
 a change it knows about. A copy is ready for the gateway only when it has caught up with the peers that
 answer and none of the versions it has seen has waited longer than that; `GET /ready` says why it is not.
-Design B's readiness is added by M4.
+With `WORKERS_PER_NODE=2` the list also holds the second worker of every node, even on a node that has
+none: those peers are skipped as unreachable, at the cost of one failed connection per pull round. The
+settings are also passed to Design B through the shared Compose service, where they are ignored
+(`INDEX_BACKEND=hazelcast`). Design B's readiness is that of its Hazelcast client (`documents/cluster.md`,
+section 6.2).
