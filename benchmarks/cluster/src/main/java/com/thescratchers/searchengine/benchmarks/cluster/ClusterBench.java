@@ -24,6 +24,7 @@ import java.util.Map;
  * java -jar ... mirror fetch --books samples/bench-books.txt --dir MIRROR [--checksums samples/bench-books.sha256]
  *     [--source https://www.gutenberg.org] [--pause-ms 1000]
  * java -jar ... mirror serve --dir MIRROR [--port 8080]
+ * java -jar ... discover --consul http://localhost:8500 --service search --tag design-a [--expect 3]
  * </pre>
  * {@code --count} is {@code sum} in design A and {@code max} in design B ({@link IngestIndex}). Exit code
  * 0 only if every completion point was reached, every instance served every update and the captures match.
@@ -90,9 +91,19 @@ public final class ClusterBench {
                 System.out.println("Serving " + options.get("dir") + " on port " + options.getOrDefault("port", "8080")
                         + " (Ctrl+C to stop)");
             }
+            case "discover" -> {
+                List<String> urls = Discovery.instances(http, required(options, "consul"),
+                        required(options, "service"), required(options, "tag"));
+                System.out.println(String.join(",", urls));
+                String expect = options.get("expect");
+                if (expect != null && urls.size() != Integer.parseInt(expect)) {
+                    System.err.println(options.get("service") + ": " + urls.size() + " ready instances, expected " + expect);
+                    System.exit(1);
+                }
+            }
             default -> {
                 System.err.println("Usage: cluster-bench.jar ingest-index|freshness|equivalence capture|equivalence compare"
-                        + "|mirror fetch|mirror serve"
+                        + "|mirror fetch|mirror serve|discover"
                         + " [--option value ...] (see the class comment of ClusterBench)");
                 System.exit(2);
             }

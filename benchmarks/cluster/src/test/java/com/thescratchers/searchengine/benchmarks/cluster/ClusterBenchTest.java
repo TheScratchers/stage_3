@@ -103,6 +103,21 @@ class ClusterBenchTest {
 
     /** A crawler that queues on {@code POST /crawl/{id}} and lists what it queued as ingested. */
     @Test
+    void discoveryListsThePassingInstancesOfTheDesignFromConsul() throws Exception {
+        List<String> queries = new CopyOnWriteArrayList<>();
+        String consul = server("/v1/health/service/", exchange -> {
+            queries.add(exchange.getRequestURI().toString());
+            respond(exchange, 200, "[{\"Service\":{\"Address\":\"10.0.0.2\",\"Port\":7003}},"
+                    + "{\"Service\":{\"Address\":\"10.0.0.1\",\"Port\":7013}}]");
+        });
+
+        assertEquals(List.of("http://10.0.0.1:7013", "http://10.0.0.2:7003"),
+                Discovery.instances(http, consul, "search", "design-a"));
+        assertEquals(List.of("/v1/health/service/search?passing=true&tag=design-a"), queries);
+        assertEquals(List.of(), Discovery.instances(http, "http://127.0.0.1:1", "search", "design-a"));
+    }
+
+    @Test
     void mirrorCopiesBooksByteForByteAndDetectsABookThatChanged(@TempDir Path tmp) throws Exception {
         // Not valid UTF-8 on purpose: the checksum must be of the raw bytes.
         byte[] book = {'G', 'u', 't', (byte) 0xE9, '\r', '\n'};
