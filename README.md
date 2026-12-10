@@ -122,6 +122,8 @@ curl "http://localhost/api/search?q=monster&limit=3"   # through the gateway, to
 Node addresses go in `devops/deployment/cluster.env`; with its defaults only `n1` runs, on this
 computer. Roles, process scaling and the multi-node steps are described in
 [`devops/deployment/README.md`](devops/deployment/README.md).
+The lab session (three computers, fault tests, integrity checks and what to record for the video)
+is described step by step in [`devops/chaos/RUNBOOK.md`](devops/chaos/RUNBOOK.md).
 
 Search API examples (full contract in [`documents/openapi.yaml`](documents/openapi.yaml)):
 

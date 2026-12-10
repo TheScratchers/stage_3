@@ -1,5 +1,8 @@
 # Fault injection tools
 
+Step by step for the lab session (setup, every fault test, what to keep and what to record for the
+video): [`RUNBOOK.md`](RUNBOOK.md).
+
 Tools for the fault tests of `documents/cluster.md` (section 11). They act on the containers
 started by `devops/deployment/node-up.sh`, and write their measurements next to the other results
 of a run (`benchmarks/results/<run id>/`, section 12).
