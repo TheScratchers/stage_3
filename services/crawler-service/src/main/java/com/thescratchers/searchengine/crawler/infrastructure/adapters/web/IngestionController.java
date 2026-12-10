@@ -7,6 +7,7 @@ import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
 import com.thescratchers.searchengine.common.infrastructure.TaskLog;
 import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
+import com.thescratchers.searchengine.crawler.architecture.domain.ReplicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.CrawlRequest;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
 import com.thescratchers.searchengine.crawler.architecture.operations.CrawlScheduler;
@@ -62,6 +63,10 @@ public final class IngestionController {
         app.exception(EventPublicationException.class, (e, ctx) -> {
             LOG.error("{}: {}", e.getMessage(), e.getCause() == null ? "" : e.getCause().getMessage());
             error(ctx, 503, "UNAVAILABLE", "Message broker is unavailable");
+        });
+        app.exception(ReplicationException.class, (e, ctx) -> {
+            LOG.error(e.getMessage());
+            error(ctx, 503, "UNAVAILABLE", "Not enough datalake replicas are reachable");
         });
         app.exception(Exception.class, (e, ctx) -> {
             LOG.error("Unexpected error on {} {}", ctx.method(), ctx.path(), e);

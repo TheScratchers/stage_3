@@ -13,6 +13,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -24,6 +25,9 @@ import java.util.Optional;
  * <p>Every operation opens and closes its own SQLite connection (WAL mode, see {@link Sqlite#open}),
  * so concurrent threads can share an instance while SQLite serialises the writes. Every
  * {@link SQLException} is reported as a {@link StorageException}, the exception of the port.
+ *
+ * <p>The {@code locations} column (comma-separated {@code host:port} of the crawlers that hold the
+ * book, documents/cluster.md section 7.2) is added to a log created before Stage 3 when it opens.
  */
 public final class SqliteIngestionLog implements IngestionLog {
 
@@ -35,11 +39,12 @@ public final class SqliteIngestionLog implements IngestionLog {
             + "status TEXT NOT NULL, "
             + "header_path TEXT, "
             + "body_path TEXT, "
-            + "ingested_at TEXT NOT NULL)";
+            + "ingested_at TEXT NOT NULL, "
+            + "locations TEXT)";
 
     private static final String UPSERT_AVAILABLE =
-            "INSERT OR REPLACE INTO ingestion_log(book_id, status, header_path, body_path, ingested_at) "
-            + "VALUES (?, 'available', ?, ?, ?)";
+            "INSERT OR REPLACE INTO ingestion_log(book_id, status, header_path, body_path, ingested_at, locations) "
+            + "VALUES (?, 'available', ?, ?, ?, ?)";
 
     /**
      * Records a failure unless the book is already available: a failed attempt never hides files
@@ -50,14 +55,15 @@ public final class SqliteIngestionLog implements IngestionLog {
             "INSERT INTO ingestion_log(book_id, status, header_path, body_path, ingested_at) "
             + "VALUES (?, 'failed', NULL, NULL, ?) "
             + "ON CONFLICT(book_id) DO UPDATE SET status = excluded.status, header_path = NULL, "
-            + "body_path = NULL, ingested_at = excluded.ingested_at "
+            + "body_path = NULL, ingested_at = excluded.ingested_at, locations = NULL "
             + "WHERE ingestion_log.status <> 'available'";
 
-    private static final String SELECT_BY_ID =
-            "SELECT book_id, status, header_path, body_path, ingested_at FROM ingestion_log WHERE book_id = ?";
+    private static final String COLUMNS = "book_id, status, header_path, body_path, ingested_at, locations";
 
-    private static final String SELECT_AVAILABLE_IDS =
-            "SELECT book_id FROM ingestion_log WHERE status = 'available' ORDER BY book_id ASC";
+    private static final String SELECT_BY_ID = "SELECT " + COLUMNS + " FROM ingestion_log WHERE book_id = ?";
+
+    private static final String SELECT_AVAILABLE =
+            "SELECT " + COLUMNS + " FROM ingestion_log WHERE status = 'available' ORDER BY book_id ASC";
 
     private final Path dbFile;
 
@@ -71,20 +77,24 @@ public final class SqliteIngestionLog implements IngestionLog {
         run("create the ingestion log schema", conn -> {
             try (Statement stmt = conn.createStatement()) {
                 stmt.execute(DDL);
+                if (!hasLocationsColumn(stmt)) {
+                    stmt.execute("ALTER TABLE ingestion_log ADD COLUMN locations TEXT");
+                }
             }
             return null;
         });
     }
 
     @Override
-    public void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt)
-            throws StorageException {
+    public void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt,
+                                List<String> locations) throws StorageException {
         run("record book " + bookId + " as available", conn -> {
             try (PreparedStatement ps = conn.prepareStatement(UPSERT_AVAILABLE)) {
                 ps.setInt(1, bookId);
                 ps.setString(2, headerPath);
                 ps.setString(3, bodyPath);
                 ps.setString(4, ingestedAt.toString());
+                ps.setString(5, locations == null || locations.isEmpty() ? null : String.join(",", locations));
                 return ps.executeUpdate();
             }
         });
@@ -110,26 +120,42 @@ public final class SqliteIngestionLog implements IngestionLog {
                     if (!rs.next()) {
                         return Optional.empty();
                     }
-                    return Optional.of(new IngestionRecord(bookId, rs.getString("status"),
-                            rs.getString("header_path"), rs.getString("body_path"),
-                            Instant.parse(rs.getString("ingested_at"))));
+                    return Optional.of(readRow(rs));
                 }
             }
         });
     }
 
     @Override
-    public List<Integer> listAvailable() throws StorageException {
+    public List<IngestionRecord> listAvailableRecords() throws StorageException {
         return run("list the available books", conn -> {
-            try (PreparedStatement ps = conn.prepareStatement(SELECT_AVAILABLE_IDS);
+            try (PreparedStatement ps = conn.prepareStatement(SELECT_AVAILABLE);
                  ResultSet rs = ps.executeQuery()) {
-                List<Integer> ids = new ArrayList<>();
+                List<IngestionRecord> records = new ArrayList<>();
                 while (rs.next()) {
-                    ids.add(rs.getInt(1));
+                    records.add(readRow(rs));
                 }
-                return Collections.unmodifiableList(ids);
+                return Collections.unmodifiableList(records);
             }
         });
+    }
+
+    private static IngestionRecord readRow(ResultSet rs) throws SQLException {
+        String locations = rs.getString("locations");
+        return new IngestionRecord(rs.getInt("book_id"), rs.getString("status"), rs.getString("header_path"),
+                rs.getString("body_path"), Instant.parse(rs.getString("ingested_at")),
+                locations == null || locations.isBlank() ? List.of() : Arrays.asList(locations.split(",")));
+    }
+
+    private static boolean hasLocationsColumn(Statement stmt) throws SQLException {
+        try (ResultSet rs = stmt.executeQuery("PRAGMA table_info(ingestion_log)")) {
+            while (rs.next()) {
+                if ("locations".equalsIgnoreCase(rs.getString("name"))) {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /** Runs {@code work} on a new connection in auto-commit mode. */

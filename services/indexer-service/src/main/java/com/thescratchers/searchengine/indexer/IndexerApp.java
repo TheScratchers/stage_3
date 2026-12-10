@@ -2,7 +2,9 @@ package com.thescratchers.searchengine.indexer;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.common.infrastructure.Config;
+import com.thescratchers.searchengine.common.infrastructure.ConsulCatalog;
 import com.thescratchers.searchengine.common.infrastructure.ConsulRegistration;
+import com.thescratchers.searchengine.common.infrastructure.DocumentsClient;
 import com.thescratchers.searchengine.common.infrastructure.HealthEndpoints;
 import com.thescratchers.searchengine.common.infrastructure.Readiness;
 import com.thescratchers.searchengine.common.infrastructure.RequestTracing;
@@ -12,8 +14,10 @@ import com.thescratchers.searchengine.indexer.architecture.operations.BookIndexe
 import com.thescratchers.searchengine.indexer.architecture.operations.IndexingService;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookIndexedPublisher;
+import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.ClusterBookSource;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.FileSystemDocumentReader;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.IngestionLogReader;
+import com.thescratchers.searchengine.indexer.infrastructure.adapters.datalake.ReplicatedDocumentReader;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart.SqliteDatamartStore;
 import com.thescratchers.searchengine.indexer.infrastructure.adapters.web.IndexingController;
 import io.javalin.Javalin;
@@ -29,8 +33,10 @@ import org.slf4j.LoggerFactory;
  * (default {@code tcp://localhost:61616}) and {@code INDEXER_WORKERS} (consumer threads, default 2).
  * The service writes the datamart {@code DATA_DIR/datamarts/datamart.db}, creating it on start-up,
  * consumes {@code BookDownloaded} events, publishes {@code BookIndexed} events, and reads the
- * ingestion log {@code DATA_DIR/datalake/ingestion.db} read-only to locate available books for the
- * administrative endpoints. It starts even if the broker is down and connects when it is back. The
+ * ingestion log {@code DATA_DIR/datalake/ingestion.db} read-only, together with the books held by
+ * the crawlers registered in Consul, to locate available books for the administrative endpoints.
+ * A document that is not on this node is read from a crawler that holds a replica
+ * ({@code documents/cluster.md}, section 7.2). It starts even if the broker is down and connects when it is back. The
  * worker identity and {@code CONSUL_URL} of {@code documents/cluster.md} are also read.
  */
 public final class IndexerApp {
@@ -54,10 +60,12 @@ public final class IndexerApp {
         String brokerUrl = Config.get("BROKER_URL", "tcp://localhost:61616");
         WorkerIdentity identity = WorkerIdentity.fromConfig();
         SqliteDatamartStore index = new SqliteDatamartStore(Config.datamartDb());
-        BookIndexer indexer = new BookIndexer(new FileSystemDocumentReader(), index);
+        DocumentsClient documents = new DocumentsClient();
+        BookIndexer indexer = new BookIndexer(new ReplicatedDocumentReader(new FileSystemDocumentReader(), documents), index);
         BookIndexedPublisher publisher = new BookIndexedPublisher(brokerUrl, identity.workerId());
-        IndexingService service = new IndexingService(
-                new IngestionLogReader(Config.datalakeDir().resolve(INGESTION_DB)), indexer, index, publisher);
+        ClusterBookSource books = new ClusterBookSource(new IngestionLogReader(Config.datalakeDir().resolve(INGESTION_DB)),
+                ConsulCatalog.fromConfig(), documents);
+        IndexingService service = new IndexingService(books, indexer, index, publisher);
         BookDownloadedConsumer consumer =
                 new BookDownloadedConsumer(brokerUrl, indexer, Config.getInt("INDEXER_WORKERS", 2), identity);
 

@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
+import java.util.Optional;
 
 /**
  * {@link Datalake} adapter over the local file system: writes books into the datalake so that a
@@ -52,6 +53,12 @@ public final class FileSystemDatalake implements Datalake {
         writeAtomically(body, book.body());
         writeAtomically(header, book.header());
         return new StoredBook(bookId, directory, header, body, ingestedAt);
+    }
+
+    @Override
+    public Optional<String> read(String path) throws IOException {
+        Path file = Path.of(path);
+        return Files.isRegularFile(file) ? Optional.of(Files.readString(file, StandardCharsets.UTF_8)) : Optional.empty();
     }
 
     private static void writeAtomically(Path target, String content) throws IOException {

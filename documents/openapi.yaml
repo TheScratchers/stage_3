@@ -29,11 +29,13 @@ info:
     | Search (front-end) | Search front-end, API checks in `integration-test/`, search benchmarks | `GET /search`, `GET /books/{book_id}`, `GET /search/filters` |
     | Ingestion (internal) | Start-up and corpus-loading scripts, administrators | `POST /ingest/{book_id}`, `GET /ingest/status/{book_id}`, `GET /ingest/list` |
     | Indexing (internal) | Administrators, recovery procedures | `POST /index/update/{book_id}`, `POST /index/rebuild`, `GET /index/status` |
+    | Datalake (internal) | Other crawlers and the indexers of the cluster | `GET /documents`, `GET /documents/{book_id}`, `GET /documents/{book_id}/header`, `GET /documents/{book_id}/body`, `PUT /documents/{book_id}` |
     | Operations | Start-up scripts, integration tests, benchmarks, monitoring, Consul | `GET /health`, `GET /ready` (all services) |
 
-    Service-to-service coordination does not use HTTP: Ingestion and Indexing exchange
-    `BookDownloaded` and `BookIndexed` events through ActiveMQ, as specified in section 4 of
-    `documents/contracts.md`. There are therefore no internal HTTP calls between services.
+    Service-to-service coordination uses ActiveMQ: Ingestion and Indexing exchange
+    `BookDownloaded` and `BookIndexed` events, as specified in section 4 of
+    `documents/contracts.md`. The only internal HTTP calls are the Datalake routes, with which
+    crawlers replicate the documents and any node reads them (`documents/cluster.md`, section 7.2).
 
     ## Cross-origin access
 
@@ -61,6 +63,10 @@ tags:
     description: Internal and administrative operations of the Crawler Service.
   - name: Indexing (internal)
     description: Internal and administrative operations of the Indexer Service.
+  - name: Datalake (internal)
+    description: |
+      Documents held by the datalake of one crawler's node (`documents/cluster.md`, section 7.2).
+      Never exposed by the gateway. Each route answers only for the books stored on that node.
   - name: Operations
     description: Health checks used by scripts, tests, benchmarks and monitoring.
 
@@ -303,7 +309,11 @@ paths:
 
         **Idempotency.** If the book is already available in the datalake, it is not downloaded again;
         the endpoint re-publishes the `BookDownloaded` event to ensure the indexer receives it and
-        responds `200 OK` with `status: already_available`.
+        responds `200 OK` with `status: already_available`. In the cluster this holds for a book
+        stored on any node (the shared ingestion log, `documents/cluster.md` section 7.2).
+
+        **Replication.** In the cluster the book is recorded as available and announced only once
+        `DATALAKE_REPLICAS` nodes hold it; the event lists them in `locations`.
       x-provider: Crawler Service
       x-consumers: [Start-up and corpus-loading scripts, administrators]
       parameters:
@@ -330,7 +340,21 @@ paths:
         '502':
           $ref: '#/components/responses/UpstreamError'
         '503':
-          $ref: '#/components/responses/BrokerUnavailable'
+          description: |
+            Either the message broker could not accept the `BookDownloaded` event (the book stays
+            stored and available), or fewer than `DATALAKE_REPLICAS` nodes could store the book
+            (it is not recorded as available). In both cases the request can be retried.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                broker:
+                  value:
+                    error: {code: UNAVAILABLE, message: Message broker is unavailable}
+                replicas:
+                  value:
+                    error: {code: UNAVAILABLE, message: Not enough datalake replicas are reachable}
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -376,7 +400,8 @@ paths:
       summary: Check ingestion status of a specific book
       description: |
         Returns whether a specific book has been successfully downloaded (`available`) or failed
-        during previous ingestion attempts.
+        during previous ingestion attempts. In the cluster a book available on any node is
+        `available`.
       x-provider: Crawler Service
       x-consumers: [Start-up and corpus-loading scripts, administrators]
       parameters:
@@ -403,7 +428,9 @@ paths:
       tags: [Ingestion (internal)]
       operationId: listIngestedBooks
       summary: List all downloaded books currently stored in the datalake
-      description: Returns the IDs of all books currently recorded with `status = 'available'`.
+      description: |
+        Returns the IDs of all books currently recorded with `status = 'available'`; in the cluster,
+        on any node whose crawler answers.
       x-provider: Crawler Service
       x-consumers: [Start-up and corpus-loading scripts, administrators]
       responses:
@@ -413,6 +440,129 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IngestListResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /documents:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Datalake (internal)]
+      operationId: listDocuments
+      summary: List the books stored on this node
+      x-provider: Crawler Service
+      x-consumers: [Other crawlers, indexers]
+      responses:
+        '200':
+          description: Every book this node holds, in ascending order of `book_id`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentList'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /documents/{book_id}:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Datalake (internal)]
+      operationId: getDocument
+      summary: Whether this node holds a book, and where its replicas are
+      x-provider: Crawler Service
+      x-consumers: [Other crawlers, indexers]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: This node holds the book.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Datalake (internal)]
+      operationId: storeReplica
+      summary: Store a replica of a book sent by another crawler
+      description: |
+        Stores the header and body atomically, as `POST /ingest/{book_id}` does, and records the book
+        as available on this node with `locations`. Answers once both documents are complete.
+        Storing the same book again replaces it. Bodies up to 64 MiB are accepted.
+      x-provider: Crawler Service
+      x-consumers: [Other crawlers]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentReplica'
+      responses:
+        '204':
+          description: The replica is stored and recorded.
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /documents/{book_id}/header:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Datalake (internal)]
+      operationId: getDocumentHeader
+      summary: Header of a book stored on this node
+      x-provider: Crawler Service
+      x-consumers: [Indexers]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: The header text.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /documents/{book_id}/body:
+    servers:
+      - url: http://localhost:7001
+        description: Crawler Service
+    get:
+      tags: [Datalake (internal)]
+      operationId: getDocumentBody
+      summary: Body of a book stored on this node
+      x-provider: Crawler Service
+      x-consumers: [Indexers]
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      responses:
+        '200':
+          description: The body text.
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidParameter'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1032,6 +1182,48 @@ components:
       example:
         count: 2
         books: [11, 1342]
+    Document:
+      type: object
+      required: [book_id, ingested_at, locations]
+      properties:
+        book_id:
+          type: integer
+          minimum: 1
+        ingested_at:
+          type: string
+          format: date-time
+        locations:
+          type: array
+          description: Crawlers (`host:port`) known to hold the book; may be empty for books stored before Stage 3.
+          items:
+            type: string
+      example:
+        book_id: 1342
+        ingested_at: '2026-12-10T10:00:00Z'
+        locations: ['10.0.0.1:7001', '10.0.0.2:7001']
+    DocumentList:
+      type: object
+      required: [books]
+      properties:
+        books:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+    DocumentReplica:
+      type: object
+      required: [header, body, ingested_at]
+      properties:
+        header:
+          type: string
+        body:
+          type: string
+        ingested_at:
+          type: string
+          format: date-time
+        locations:
+          type: array
+          items:
+            type: string
     IndexUpdateResponse:
       type: object
       required: [book_id, index, distinct_terms, total_tokens]

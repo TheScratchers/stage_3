@@ -79,10 +79,17 @@ public final class ConsulRegistration implements AutoCloseable {
 
     /** Registration of {@code role} on {@code port} with {@code CONSUL_URL} and {@code INDEX_BACKEND}. */
     public static ConsulRegistration fromConfig(String role, int port, WorkerIdentity identity) {
-        String backend = Config.get("INDEX_BACKEND", "sqlite");
-        String tag = "hazelcast".equalsIgnoreCase(backend) ? "design-b" : "design-a";
-        URI url = URI.create(stripTrailingSlash(Config.get("CONSUL_URL", "http://localhost:8500")));
-        return new ConsulRegistration(url, role, port, identity, tag, DEFAULT_INTERVAL);
+        return new ConsulRegistration(consulUrlFromConfig(), role, port, identity, designTagFromConfig(), DEFAULT_INTERVAL);
+    }
+
+    /** Tag of the design selected by {@code INDEX_BACKEND}: {@code design-b} for Hazelcast, else {@code design-a}. */
+    public static String designTagFromConfig() {
+        return "hazelcast".equalsIgnoreCase(Config.get("INDEX_BACKEND", "sqlite")) ? "design-b" : "design-a";
+    }
+
+    /** {@code CONSUL_URL} (default {@code http://localhost:8500}) without a trailing slash. */
+    public static URI consulUrlFromConfig() {
+        return URI.create(stripTrailingSlash(Config.get("CONSUL_URL", "http://localhost:8500")));
     }
 
     /** Consul service id of this instance: {@code <role>-<WORKER_ID>}. */

@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -119,5 +122,38 @@ class SqliteIngestionLogTest {
         store.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", failed.plusSeconds(2));
 
         assertTrue(store.findById(1342).orElseThrow().isAvailable());
+    }
+
+    @Test
+    void keepsTheLocationsOfABookAndClearsThemOnFailure(@TempDir Path tempDir) throws Exception {
+        SqliteIngestionLog store = new SqliteIngestionLog(tempDir.resolve("ingestion.db"));
+        Instant now = Instant.parse("2026-12-10T10:00:00Z");
+
+        store.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", now, List.of("10.0.0.1:7001", "10.0.0.2:7001"));
+        store.recordAvailable(11, "/dl/11.header.txt", "/dl/11.body.txt", now);
+
+        assertEquals(List.of("10.0.0.1:7001", "10.0.0.2:7001"), store.findById(1342).orElseThrow().locations());
+        assertEquals(List.of(), store.findById(11).orElseThrow().locations());
+        assertEquals(List.of(11, 1342), store.listAvailableRecords().stream().map(IngestionRecord::bookId).toList());
+    }
+
+    @Test
+    void aLogCreatedBeforeStage3GainsTheLocationsColumn(@TempDir Path tempDir) throws Exception {
+        Path db = tempDir.resolve("ingestion.db");
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + db);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("CREATE TABLE ingestion_log (book_id INTEGER PRIMARY KEY, status TEXT NOT NULL, "
+                    + "header_path TEXT, body_path TEXT, ingested_at TEXT NOT NULL)");
+            stmt.execute("INSERT INTO ingestion_log VALUES (11, 'available', '/dl/11.header.txt', '/dl/11.body.txt', "
+                    + "'2026-10-26T12:00:00Z')");
+        }
+
+        SqliteIngestionLog store = new SqliteIngestionLog(db);
+        store.recordAvailable(1342, "/dl/1342.header.txt", "/dl/1342.body.txt", Instant.parse("2026-12-10T10:00:00Z"),
+                List.of("10.0.0.1:7001"));
+
+        assertEquals(List.of(), store.findById(11).orElseThrow().locations());
+        assertEquals(List.of("10.0.0.1:7001"), store.findById(1342).orElseThrow().locations());
+        new SqliteIngestionLog(db);
     }
 }

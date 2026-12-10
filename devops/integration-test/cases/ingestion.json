@@ -1,5 +1,5 @@
 {
-  "description": "Internal Ingestion API over the real pipeline after loading the corpus: listing, status, idempotent re-ingestion, a book missing on Gutenberg and invalid ids. Run in this order.",
+  "description": "Internal Ingestion API over the real pipeline after loading the corpus: listing, status, idempotent re-ingestion, a book missing on Gutenberg, invalid ids and the internal datalake routes. Run in this order.",
   "cases": [
     {
       "name": "health",
@@ -108,6 +108,55 @@
         "error": {
           "code": "INVALID_PARAMETER",
           "message": "book_id must be a positive integer"
+        }
+      }
+    },
+    {
+      "name": "documents: a corpus book is held by this node",
+      "path": "/documents/1342",
+      "status": 200,
+      "body": {
+        "book_id": 1342
+      }
+    },
+    {
+      "name": "documents: its header",
+      "path": "/documents/1342/header",
+      "status": 200,
+      "text_contains": "Pride and Prejudice"
+    },
+    {
+      "name": "documents: its body",
+      "path": "/documents/1342/body",
+      "status": 200,
+      "text_contains": "Bennet"
+    },
+    {
+      "name": "documents: every book held by this node",
+      "path": "/documents",
+      "status": 200
+    },
+    {
+      "name": "documents: a book not held here",
+      "path": "/documents/99999999",
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND"
+        }
+      }
+    },
+    {
+      "name": "documents: a replica without its documents is rejected",
+      "method": "PUT",
+      "path": "/documents/99999999",
+      "request_body": {
+        "header": "Title: x"
+      },
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_PARAMETER"
         }
       }
     },

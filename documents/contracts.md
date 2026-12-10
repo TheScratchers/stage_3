@@ -91,7 +91,9 @@ JSON serialised with Gson, `snake_case` fields, persistent delivery.
 - The consumer acknowledges a message only after its work has been committed; on failure there is
   no acknowledgement and the broker redelivers it. After 5 redeliveries it goes to `ActiveMQ.DLQ`.
 - Stage 3 adds `task_id` and `worker_id` to `BookDownloaded` and `BookIndexed`; they are left out
-  when unknown (`documents/cluster.md`, section 10). Consumers ignore fields they do not know.
+  when unknown (`documents/cluster.md`, section 10). `BookDownloaded` also gains `locations`, the
+  crawlers that hold the book (`documents/cluster.md`, section 7.2): a consumer reads the paths when
+  they exist on its node and the locations otherwise. Consumers ignore fields they do not know.
 - Duplicates are harmless because indexing is idempotent. No ordering between different books is
   assumed.
 

@@ -13,8 +13,18 @@ import java.util.Optional;
  */
 public interface IngestionLog {
 
-    /** Records {@code bookId} as available with the locations of its documents. */
-    void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt) throws StorageException;
+    /** Records {@code bookId} as available with the paths of its documents and no known locations. */
+    default void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt)
+            throws StorageException {
+        recordAvailable(bookId, headerPath, bodyPath, ingestedAt, List.of());
+    }
+
+    /**
+     * Records {@code bookId} as available with the paths of its documents and the crawlers
+     * ({@code host:port}) that hold a replica of it.
+     */
+    void recordAvailable(int bookId, String headerPath, String bodyPath, Instant ingestedAt, List<String> locations)
+            throws StorageException;
 
     /**
      * Records a failed attempt for {@code bookId}, unless the book is already available: a failure
@@ -27,6 +37,11 @@ public interface IngestionLog {
     /** Returns the record of {@code bookId}, if any. */
     Optional<IngestionRecord> findById(int bookId) throws StorageException;
 
+    /** Returns the records of every available book, in ascending order of id. */
+    List<IngestionRecord> listAvailableRecords() throws StorageException;
+
     /** Returns the ids of every available book, in ascending order. */
-    List<Integer> listAvailable() throws StorageException;
+    default List<Integer> listAvailable() throws StorageException {
+        return listAvailableRecords().stream().map(IngestionRecord::bookId).toList();
+    }
 }

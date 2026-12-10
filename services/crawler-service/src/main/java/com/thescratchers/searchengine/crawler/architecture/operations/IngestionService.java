@@ -3,11 +3,13 @@ package com.thescratchers.searchengine.crawler.architecture.operations;
 import com.thescratchers.searchengine.common.domain.StorageException;
 import com.thescratchers.searchengine.crawler.architecture.domain.DownloadException;
 import com.thescratchers.searchengine.crawler.architecture.domain.EventPublicationException;
+import com.thescratchers.searchengine.crawler.architecture.domain.ReplicationException;
 import com.thescratchers.searchengine.crawler.architecture.model.BookDownloadedEvent;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestResult;
 import com.thescratchers.searchengine.crawler.architecture.model.IngestionRecord;
 import com.thescratchers.searchengine.crawler.architecture.model.StoredBook;
 import com.thescratchers.searchengine.crawler.architecture.ports.BookDownloadedPublisher;
+import com.thescratchers.searchengine.crawler.architecture.ports.DocumentReplicas;
 import com.thescratchers.searchengine.crawler.architecture.ports.IngestionLog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,8 +27,11 @@ import java.util.Optional;
  * <p>Ingesting a book is idempotent: a book already recorded as available in the
  * {@link IngestionLog} is not downloaded again, but its {@link BookDownloadedEvent} is published
  * again so that indexing is guaranteed to happen. Otherwise the book is downloaded and stored by
- * {@link BookDownloader}, recorded as available, and announced through the
- * {@link BookDownloadedPublisher} port. Depends only on ports, never on adapters.
+ * {@link BookDownloader}, copied to other nodes through {@link DocumentReplicas}, recorded as
+ * available with the locations that hold it, and announced through the
+ * {@link BookDownloadedPublisher} port. In the cluster the {@link IngestionLog} is the shared view
+ * of every crawler (documents/cluster.md, section 7.2), so a book stored on another node is not
+ * downloaded again. Depends only on ports, never on adapters.
  */
 public final class IngestionService {
 
@@ -36,11 +41,19 @@ public final class IngestionService {
     private final BookDownloader downloader;
     private final IngestionLog log;
     private final BookDownloadedPublisher publisher;
+    private final DocumentReplicas replicas;
 
+    /** Service without replication: every book stays only on this node (one machine, as in Stage 2). */
     public IngestionService(BookDownloader downloader, IngestionLog log, BookDownloadedPublisher publisher) {
+        this(downloader, log, publisher, DocumentReplicas.NONE);
+    }
+
+    public IngestionService(BookDownloader downloader, IngestionLog log, BookDownloadedPublisher publisher,
+                            DocumentReplicas replicas) {
         this.downloader = Objects.requireNonNull(downloader, "downloader");
         this.log = Objects.requireNonNull(log, "log");
         this.publisher = Objects.requireNonNull(publisher, "publisher");
+        this.replicas = Objects.requireNonNull(replicas, "replicas");
     }
 
     /**
@@ -52,10 +65,11 @@ public final class IngestionService {
      * @throws DownloadException         if downloading or splitting the book fails (recorded as failed)
      * @throws IOException               if the documents cannot be stored
      * @throws StorageException          if the ingestion log cannot be read or written
+     * @throws ReplicationException      if fewer than {@code DATALAKE_REPLICAS} nodes could store it
      * @throws EventPublicationException if the event cannot be published; the book stays available
      */
     public IngestResult ingest(int bookId)
-            throws DownloadException, IOException, StorageException, EventPublicationException {
+            throws DownloadException, IOException, StorageException, ReplicationException, EventPublicationException {
         return ingest(bookId, null);
     }
 
@@ -64,7 +78,7 @@ public final class IngestionService {
      * book can be followed across workers (cluster contract, section 10).
      */
     public IngestResult ingest(int bookId, String taskId)
-            throws DownloadException, IOException, StorageException, EventPublicationException {
+            throws DownloadException, IOException, StorageException, ReplicationException, EventPublicationException {
         requireValidId(bookId);
         Optional<IngestionRecord> existing = log.findById(bookId);
         if (existing.isPresent() && existing.get().isAvailable()) {
@@ -87,12 +101,13 @@ public final class IngestionService {
     private IngestResult announceAgain(IngestionRecord record, String taskId) throws EventPublicationException {
         int bookId = record.bookId();
         LOG.info("Book {} is already available in the datalake; skipping download and publishing event", bookId);
-        publisher.publish(BookDownloadedEvent.of(bookId, record.headerPath(), record.bodyPath(), record.ingestedAt(), taskId));
+        publisher.publish(BookDownloadedEvent.of(bookId, record.headerPath(), record.bodyPath(), record.ingestedAt(), taskId,
+                record.locations()));
         return new IngestResult(bookId, IngestResult.STATUS_ALREADY_AVAILABLE, prefixOf(record.headerPath(), bookId));
     }
 
     private IngestResult downloadAndAnnounce(int bookId, String taskId)
-            throws DownloadException, IOException, StorageException, EventPublicationException {
+            throws DownloadException, IOException, StorageException, ReplicationException, EventPublicationException {
         StoredBook stored;
         try {
             stored = downloader.download(bookId);
@@ -102,8 +117,9 @@ public final class IngestionService {
         }
         String headerPath = stored.headerFile().toAbsolutePath().normalize().toString();
         String bodyPath = stored.bodyFile().toAbsolutePath().normalize().toString();
-        log.recordAvailable(bookId, headerPath, bodyPath, stored.ingestedAt());
-        publisher.publish(BookDownloadedEvent.of(bookId, headerPath, bodyPath, stored.ingestedAt(), taskId));
+        List<String> locations = replicas.replicate(stored);
+        log.recordAvailable(bookId, headerPath, bodyPath, stored.ingestedAt(), locations);
+        publisher.publish(BookDownloadedEvent.of(bookId, headerPath, bodyPath, stored.ingestedAt(), taskId, locations));
         String prefix = stored.directory().resolve(String.valueOf(bookId)).toAbsolutePath().normalize().toString();
         return new IngestResult(bookId, IngestResult.STATUS_DOWNLOADED, prefix);
     }
