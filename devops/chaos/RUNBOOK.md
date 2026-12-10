@@ -22,6 +22,43 @@ Both are reported separately, for Design A first and then Design B.
    `chaos.sh crash a n1 worker` and `recover`, `verify.sh after`, `node-down.sh a n1`. Whatever
    fails should fail here, not in the lab.
 
+## 0.5. Windows lab computers
+
+The lab computers run Windows. Everything below works there with these adjustments:
+
+- **Terminal.** Run every command of this guide in **Git Bash** (installed with Git for Windows),
+  from the repository root: `chaos.sh`, `verify.sh`, `probe.sh` and `drain.sh` exist only as bash
+  scripts. `node-up`, `node-down`, `load-corpus`, `collect-logs` and `monitor-up/down` also have a
+  `.ps1` version, but use the `.sh` ones in Git Bash so that all the commands are the same. Commands
+  marked *PowerShell* below need a PowerShell window (not `cmd`).
+- **Requirements on each computer:** Git, Java 21, Maven and **Docker Desktop running** (check with
+  `docker ps`), and internet access for `mvn clean verify` and `build-images.sh`. If a computer lacks
+  Java or Maven, build the images on a laptop and move them: `docker save -o ts-images.tar $(docker
+  images --format '{{.Repository}}:{{.Tag}}' | grep thescratchers)` there and `docker load -i
+  ts-images.tar` on each computer (then `git clone` is still needed for the scripts).
+- **Linux commands of this guide and their Windows equivalent:**
+
+  | Linux (not available) | Windows |
+  |---|---|
+  | `hostname -I` | `ipconfig` in Git Bash: the *IPv4* of the adapter that has a default gateway (Ethernet or Wi-Fi of the lab network; ignore `vEthernet (WSL)`, `Default Switch` and Docker adapters) |
+  | `timedatectl` | *PowerShell*: `w32tm /query /status`; to synchronise (as administrator): `w32tm /resync` |
+  | `free -h` | `systeminfo` (the line *Total Physical Memory* / *Memoria física total*) |
+  | `nc -zv <ip> 7001` | *PowerShell*: `Test-NetConnection <ip> -Port 7001` (`TcpTestSucceeded : True`) |
+
+- **Firewall.** Windows blocks incoming connections, so the nodes would not see each other and Consul
+  would not form its cluster. On **each** computer, once, in a PowerShell window **as administrator**:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP `
+    -LocalPort 80,5701-5703,7001-7003,7011-7013,8300-8302,8500,61616
+  New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP `
+    -LocalPort 8301,8302
+  ```
+
+  At the end of the session, remove them: `Remove-NetFirewallRule -DisplayName "TheScratchers cluster*"`.
+  Check it from another computer with `Test-NetConnection <ip> -Port 8500` once `node-up` is running.
+- Edit `cluster.env` with Notepad or VS Code; bash reads it fine with Windows line endings.
+
 ## 1. Set up the three computers
 
 On **each** computer:
@@ -30,7 +67,7 @@ On **each** computer:
 git clone https://github.com/TheScratchers/stage_3 && cd stage_3
 mvn clean verify
 ./devops/builds/build-images.sh
-hostname -I          # write down the first address: it is the address of this node
+ipconfig             # write down the IPv4 address of the lab network: the address of this node (see 0.5)
 ```
 
 Choose which computer is `n1`, `n2` and `n3`. `n1` also runs the gateway (port 80) and the primary
@@ -47,14 +84,14 @@ Then, on **each** computer:
    N3_HOST=10.22.140.33
    ```
 
-2. Check the clock: `timedatectl` must show `System clock synchronized: yes`. The outage times
+2. Check the clock: in PowerShell, `w32tm /query /status` must show a recent *Last Successful Sync Time* and a source other than *Local CMOS Clock*; if not, `w32tm /resync` as administrator. Compare also `date` on the three computers: they must agree within a second. The outage times
    compare the clock of the computer that injects a fault with the one of the computer that runs
    the probe, so unsynchronised clocks make them wrong.
 3. Record the hardware of the node for the report (`host.txt`, `documents/cluster.md` section 12):
 
    ```bash
    mkdir -p benchmarks/results/hosts
-   { hostname; nproc; free -h; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-n1.txt
+   { hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-n1.txt
    ```
 
 ## 2. Start the cluster (Design A)
@@ -74,8 +111,8 @@ On each computer, its own node (`n1` on the first, `n2` on the second, `n3` on t
 
 **Check:** open `http://<n1 address>:8500` (Consul). Crawler, indexer and search must appear on
 the three nodes, all green. This is the statement's "at least two instances of each service on
-different computers". If a node is missing, test the connection from another computer, e.g.
-`nc -zv <n2 address> 7001`: the ports 80, 7001–7003, 8300–8302, 8500, 61616 (and 5701 for
+different computers". If a node is missing, test the connection from another computer, e.g. in
+PowerShell `Test-NetConnection <n2 address> -Port 7001` (and check the firewall rules of 0.5): the ports 80, 7001–7003, 8300–8302, 8500, 61616 (and 5701 for
 Design B) must be open between the computers.
 
 ## 3. Load the corpus and take the healthy baseline (on n1)
@@ -127,7 +164,7 @@ The scenarios:
 |---|---|---|---|---|
 | 1 | One node lost (required) | on n2: `chaos.sh crash a n2 node 1 $RUN` | Search keeps answering; during: books `UNDER_REPLICATED`, none `LOST` or `INACCESSIBLE`; after: `INTACT` | `probe-search-summary.txt`, `integrity-during.txt`, `integrity-after.txt` |
 | 2 | Two nodes lost at once (limit test) | on n2 and n3 within the same second: `chaos.sh crash a n2 node 1 $RUN` / `... n3 node ...` | The books whose two copies were on n2 and n3 are `INACCESSIBLE` while they are down, the others `UNDER_REPLICATED`; the Consul servers lose their quorum (3 servers, 1 left). After: no `LOST` | Same files; write down what failed |
-| 3 | Search worker crash | on n2: `chaos.sh crash a n2 worker 1 $RUN` | The gateway stops routing to it; the client sees no failure | `probe-search-summary.txt`: longest outage ≈ 0 |
+| 3 | Search worker crash | on n2: `chaos.sh crash a n2 worker 1 $RUN` | The gateway stops routing to it; the client sees at most a few failed requests | `probe-search-summary.txt`: longest outage of a few seconds at most (until the gateway stops trying the worker) |
 | 4 | Crawler or indexer crash during a load | on n2, during `load-corpus.sh`: `chaos.sh crash a n2 worker 1 $RUN` | Another worker takes the request; no book lost | `integrity-after.txt` `INTACT`; the task moves to another node in the matrix |
 | 5 | Primary broker crash | on n1: `chaos.sh crash a n1 broker 1 $RUN`; after recovery, on n2: `./devops/chaos/drain.sh a n2 n1 $RUN` | Clients fail over to n2 and back; nothing left behind | `drain-n2.txt`, broker logs |
 | 6 | Gateway crash | on n1: `chaos.sh crash a n1 gateway 1 $RUN` | The public API is down until it returns; workers unaffected | `probe-search-summary.txt` shows the outage |
