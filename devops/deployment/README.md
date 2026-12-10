@@ -12,7 +12,11 @@ Two ways of running the system:
 1. On every node: clone the repository, run `mvn clean verify` and
    `./devops/builds/build-images.sh`, so every node runs the same commit.
 2. Write the IPv4 address of each node in [`cluster.env`](cluster.env) (identical on every node).
-3. On each node, start its worker with the design to run:
+3. Check that the clocks agree, because `POST /index/rebuild` compares timestamps between nodes
+   (see "Conflicts" in `documents/cluster.md`): `timedatectl` must show `System clock synchronized: yes` on
+   Linux, and `w32tm /query /status` a recent `Last Successful Sync Time` on Windows. If it does not,
+   fix it with `sudo timedatectl set-ntp true` (Linux) or `w32tm /resync` as administrator (Windows).
+4. On each node, start its worker with the design to run:
 
    ```bash
    ./devops/deployment/node-up.sh a n1      # n1: worker n1-w1, Consul server, primary broker, gateway
@@ -21,13 +25,13 @@ Two ways of running the system:
    ```
 
    On Windows: `.\devops\deployment\node-up.ps1 a n1`. Use `b` instead of `a` for Design B.
-4. Load the corpus through any crawler, for example
+5. Load the corpus through any crawler, for example
    `CRAWLER_URL=http://<n2 address>:7001 ./devops/deployment/load-corpus.sh`. A `503` (broker
    unavailable) is retried (`INGEST_RETRIES`, default 10, every `INGEST_RETRY_DELAY` = 3 s).
-5. Search through the gateway on n1, which only forwards to ready search instances:
+6. Search through the gateway on n1, which only forwards to ready search instances:
    `curl "http://<n1 address>/api/search?q=whale"`. The `X-Upstream-Addr` response header tells
    which instance answered. The Consul UI is on `http://<any node>:8500/ui`.
-6. Stop a worker with `./devops/deployment/node-down.sh a n1`. Its data stays in Docker volumes for
+7. Stop a worker with `./devops/deployment/node-down.sh a n1`. Its data stays in Docker volumes for
    the next start; `REMOVE_DATA=1` (PowerShell: `-RemoveData`) deletes it.
 
 | File | Purpose |

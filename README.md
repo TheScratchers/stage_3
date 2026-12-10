@@ -112,9 +112,8 @@ For example, `SEARCH_REPLICAS=2 INDEXER_REPLICAS=2 ./devops/deployment/start-all
 After `mvn clean verify`, build the images and start one worker per node (Design `a` or `b`):
 
 ```bash
-./devops/builds/build-images.sh          # .\devopsuildsuild-images.ps1
-./devops/deployment/node-up.sh a n1      # .\devops\deployment
-ode-up.ps1 a n1   worker n1-w1, Consul, broker and gateway
+./devops/builds/build-images.sh          # .\devops\builds\build-images.ps1
+./devops/deployment/node-up.sh a n1      # .\devops\deployment\node-up.ps1 a n1   worker n1-w1, Consul, broker and gateway
 ./devops/deployment/load-corpus.sh       # 503 (broker unavailable) is retried
 curl "http://localhost/api/search?q=monster&limit=3"   # through the gateway, to a ready search instance
 ./devops/deployment/node-down.sh a n1    # REMOVE_DATA=1 also deletes the worker's volumes
