@@ -32,7 +32,7 @@ Documento interno del equipo: se borra del repositorio cuando terminen las ejecu
 
 ```bash
 export NODO=n1          # Pablo n1, Aimar n2, Amado n3  ← CAMBIARLO
-export DIA=20261212     # ← la fecha de hoy, la misma en los tres (AAAAMMDD)
+export DIA=20261211     # ← la fecha de hoy, la misma en los tres (AAAAMMDD)
 ls                      # tienen que salir devops, services, samples...
 ```
 
