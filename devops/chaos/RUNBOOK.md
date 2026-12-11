@@ -19,7 +19,7 @@ Documento interno del equipo: se borra del repositorio cuando terminen las ejecu
 **Reglas:**
 1. Los comandos se copian y se pegan tal cual. En Git Bash se pega con **clic derecho → Paste** o con `Shift+Insert`.
 2. Si cerráis un Git Bash, al abrir otro hay que repetir el paso **0.1** (los dos `export`), el `export D=...` y el último `export RUN=...`.
-3. Cuando aparece `export RUN=...`, lo escriben **LOS TRES**, con el mismo nombre.
+3. Cuando aparece `export RUN=...`, lo escriben **LOS TRES**, con el mismo nombre, y Pablo **en sus dos ventanas** (V1 y V2).
 4. Pablo usa **dos** ventanas de Git Bash: la **V1** (comandos) y la **V2** (sonda). Las dos necesitan sus `export`.
 5. No se tira el ordenador de Pablo (n1) salvo en T6 y T7, que son las que lo piden.
 
@@ -170,6 +170,11 @@ recoger() { ./devops/evidence/collect-logs.sh $RUN n1; for n in 2 3; do ip=10.22
 Al final de cada prueba: primero Aimar y Amado escriben `entregar`, luego Pablo `recoger`. Si se cierra
 un Git Bash, hay que volver a pegar la función.
 
+**Antes de cada prueba, Pablo comprueba sus dos ventanas:** `echo $RUN` en la V1 y en la V2 tiene que
+dar lo mismo. Si la V2 no tiene `RUN`, la sonda escribe en `benchmarks/results/<fecha>_chaos/` y
+después `Propagation` no encuentra el fichero. Los comandos de la sonda se niegan a arrancar sin
+`RUN` (`haz el export RUN en esta ventana`).
+
 ## 5. Pruebas, Diseño A
 
 Las cuatro pruebas que pide el enunciado, una detrás de otra. Cada una empieza con su `export RUN`,
@@ -177,8 +182,8 @@ que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = s
 
 ### A.1 Entra un worker nuevo y luego sale (§3.3)
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_join_r1`
-2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN` (se queda escribiendo líneas)
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_join_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}` (se queda escribiendo líneas)
 3. 👤 AMADO: `mkdir -p benchmarks/results/$RUN; date +%s%3N | tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh a n3 2`
 4. Esperad **30 s**. En Consul aparece una 4.ª instancia de `search` (`n3-w2`).
 5. 👤 AMADO: `./devops/chaos/chaos.sh stop a n3 worker 2 $RUN`
@@ -189,8 +194,8 @@ que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = s
 
 ### A.2 Cae un worker de búsqueda y vuelve (§3.3)
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_search_r1`
-2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN`
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_search_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}`
 3. 👤 AIMAR: `./devops/chaos/chaos.sh crash a n2 worker 1 $RUN`
 4. Esperad **20 s**. Consul pone la búsqueda de n2 en rojo.
 5. 👤 AIMAR: `./devops/chaos/chaos.sh recover a n2 worker 1 $RUN`
@@ -204,8 +209,8 @@ Necesita el clúster vacío.
 
 1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
 2. 👤 PABLO: `./devops/deployment/node-up.sh a n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh a $NODO`. En Consul, todo en verde.
-3. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_node-during-load_r1`
-4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+3. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_node-during-load_r1`
+4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana} & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
 5. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh 2>&1 | tee benchmarks/results/$RUN/load.txt`
 6. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash a n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`)
 7. 👤 PABLO, V1, cuando la carga acabe (`Done: ...`), con n2 todavía caído: `./devops/chaos/verify.sh during $RUN`
@@ -222,9 +227,9 @@ después del paso 8 y luego el paso 10.
 
 El clúster ya tiene los 20 libros de la prueba anterior.
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_two-nodes_r1`
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_two-nodes_r1`
 2. 👤 PABLO, V1: `./devops/chaos/verify.sh before $RUN` → `INTACT`
-3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana} & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
 4. 👤 AIMAR y AMADO a la vez ("3, 2, 1, ya"): `./devops/chaos/chaos.sh crash a $NODO node 1 $RUN`
 5. Esperad **60 s**. 👤 PABLO, V1: `./devops/chaos/verify.sh during $RUN`
 6. 👤 AIMAR y AMADO: `./devops/chaos/chaos.sh recover a $NODO node 1 $RUN`
@@ -239,7 +244,7 @@ Es una prueba **límite**: con 3 nodos solo queda uno, así que se esperan fallo
 1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
 2. 👤 PABLO: `./devops/deployment/node-up.sh b n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh b $NODO`.
 3. 👤 PABLO: Consul con los 3 nodos en verde (🎥, es el despliegue de B para el vídeo).
-4. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_r1`
+4. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-b_3nodes_r1`
 5. 👤 PABLO, V1: cargar los 20 libros por los 3 crawlers:
 
 ```bash
@@ -257,8 +262,8 @@ que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = s
 
 ### B.1 Entra un worker nuevo y luego sale (§3.3)
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_join_r1`
-2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN` (se queda escribiendo líneas)
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-b_3nodes_join_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}` (se queda escribiendo líneas)
 3. 👤 AMADO: `mkdir -p benchmarks/results/$RUN; date +%s%3N | tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh b n3 2`
 4. Esperad **30 s**. En Consul aparece una 4.ª instancia de `search` (`n3-w2`).
 5. 👤 AMADO: `./devops/chaos/chaos.sh stop b n3 worker 2 $RUN`
@@ -269,8 +274,8 @@ que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = s
 
 ### B.2 Cae un worker de búsqueda y vuelve (§3.3)
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_search_r1`
-2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN`
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-b_3nodes_search_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}`
 3. 👤 AIMAR: `./devops/chaos/chaos.sh crash b n2 worker 1 $RUN`
 4. Esperad **20 s**. Consul pone la búsqueda de n2 en rojo.
 5. 👤 AIMAR: `./devops/chaos/chaos.sh recover b n2 worker 1 $RUN`
@@ -284,8 +289,8 @@ Necesita el clúster vacío.
 
 1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh b $NODO`
 2. 👤 PABLO: `./devops/deployment/node-up.sh b n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh b $NODO`. En Consul, todo en verde.
-3. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_node-during-load_r1`
-4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+3. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-b_3nodes_node-during-load_r1`
+4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana} & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
 5. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh 2>&1 | tee benchmarks/results/$RUN/load.txt`
 6. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash b n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`)
 7. 👤 PABLO, V1, cuando la carga acabe (`Done: ...`), con n2 todavía caído: `./devops/chaos/verify.sh during $RUN`
@@ -302,9 +307,9 @@ después del paso 8 y luego el paso 10.
 
 El clúster ya tiene los 20 libros de la prueba anterior.
 
-1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_two-nodes_r1`
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-b_3nodes_two-nodes_r1`
 2. 👤 PABLO, V1: `./devops/chaos/verify.sh before $RUN` → `INTACT`
-3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana} & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
 4. 👤 AIMAR y AMADO a la vez ("3, 2, 1, ya"): `./devops/chaos/chaos.sh crash b $NODO node 1 $RUN`
 5. Esperad **60 s**. 👤 PABLO, V1: `./devops/chaos/verify.sh during $RUN`
 6. 👤 AIMAR y AMADO: `./devops/chaos/chaos.sh recover b $NODO node 1 $RUN`
