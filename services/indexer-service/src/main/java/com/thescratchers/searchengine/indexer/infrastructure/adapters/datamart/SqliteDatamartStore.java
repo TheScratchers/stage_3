@@ -355,14 +355,17 @@ public final class SqliteDatamartStore implements IndexStore {
     private <T> T transaction(String action, SqlWork<T> work) throws StorageException {
         try (Connection conn = Sqlite.open(dbFile)) {
             conn.setAutoCommit(false);
+            T result;
             try {
-                T result = work.run(conn);
+                result = work.run(conn);
                 conn.commit();
-                return result;
             } catch (SQLException | RuntimeException e) {
                 conn.rollback();
                 throw e;
             }
+            conn.setAutoCommit(true);
+            Sqlite.checkpoint(conn);
+            return result;
         } catch (SQLException e) {
             throw new StorageException("Cannot " + action + " in " + dbFile, e);
         }

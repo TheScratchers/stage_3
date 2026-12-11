@@ -1,6 +1,7 @@
 package com.thescratchers.searchengine.indexer.infrastructure.adapters.datamart;
 
 import com.thescratchers.searchengine.common.domain.StorageException;
+import com.thescratchers.searchengine.common.infrastructure.Sqlite;
 import com.thescratchers.searchengine.common.model.BookRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,6 +51,19 @@ class SqliteDatamartStoreTest {
              ResultSet rs = stmt.executeQuery("PRAGMA journal_mode")) {
             assertTrue(rs.next());
             assertEquals("wal", rs.getString(1));
+        }
+    }
+
+    @Test
+    void leavesNoWriteAheadLogBehindWhenSearchHasTheDatamartOpen() throws Exception {
+        Path dbFile = tempDir.resolve("datamart.db");
+        SqliteDatamartStore store = new SqliteDatamartStore(dbFile);
+
+        try (Connection search = Sqlite.openReadOnly(dbFile); Statement stmt = search.createStatement()) {
+            stmt.executeQuery("SELECT COUNT(*) FROM books").close();
+            store.indexBook(BOOK, Map.of("darcy", 3, "elizabeth", 5));
+
+            assertEquals(0, Files.size(tempDir.resolve("datamart.db-wal")));
         }
     }
 
