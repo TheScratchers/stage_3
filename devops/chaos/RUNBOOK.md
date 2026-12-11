@@ -79,7 +79,7 @@ for f in $(find . -path '*/target/*.jar'); do cp "$f" "$f.tmp" && rm "$f" && mv 
 
 ```bash
 mkdir -p benchmarks/results/hosts
-{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-$NODO.txt
+{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -a -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-$NODO.txt
 ```
 
 **0.8 Servidor de ficheros** 👤 **AIMAR y AMADO**. Abrid una **segunda** ventana de Git Bash en `stage_3`, escribid esto y **dejadla abierta toda la sesión**. Sirve para que Pablo se lleve vuestros ficheros:
@@ -368,47 +368,149 @@ git push -u origin test/lab-runs-$DIA
 
 3. Abrid la PR con el enlace que escribe el `push`.
 
-## 9. Benchmark, ronda 1 (PABLO lanza, no se graba)
+## 9. Benchmark A/B (PABLO lanza, no se graba)
 
-1. 👤 PABLO, en una ventana nueva que no se cierra (el espejo de libros; el primero tarda unos minutos):
+Cada `run-pair.sh` tarda unos 20 min y arranca sus nodos desde cero. **Una ronda** son las cuatro configuraciones (unos 80 min). El informe pide tres repeticiones: haced la ronda 1 y, si hay tiempo, la 2 y la 3.
+
+### 9.0 Antes de empezar (una sola vez)
+
+El paso 9.2 borra los contenedores de los dos diseños, y con ellos sus logs. Por eso, **antes**:
+
+1. 👤 LOS TRES: comprobad que `echo $DIA` da `20261211` (la misma fecha en los tres) y volved a guardar los datos de vuestro ordenador, esta vez con la RAM (el primer intento la perdió por un `grep` que trataba `systeminfo` como binario):
 
 ```bash
+mkdir -p benchmarks/results/hosts
+{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -a -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-$NODO.txt
+cat benchmarks/results/hosts/host-$NODO.txt        # tiene que salir una línea de memoria física
+```
+
+2. 👤 PABLO, V1: se pasa a la rama de resultados (la de la sección 8; hoy es `test/lab-runs-20261211-final`):
+
+```bash
+git fetch origin
+git checkout test/lab-runs-20261211-final
+git pull origin test/lab-runs-20261211-final
+```
+
+3. **Solo si el Diseño A del A.3 repetido (`..._design-a_3nodes_node-during-load_r2`) sigue levantado** (`docker ps` enseña `ts-a-...`), se guardan sus logs. Si ya está apagado, saltad este paso.
+   - 👤 AIMAR:
+
+```bash
+export RUN=20261211_design-a_3nodes_node-during-load_r2
+mkdir -p benchmarks/results/$RUN
+./devops/evidence/collect-logs.sh $RUN $NODO
+cp benchmarks/results/<el RUN que tenías al hacer el crash de n2>/chaos-events.csv benchmarks/results/$RUN/chaos-events-$NODO.csv
+```
+
+   - 👤 AMADO:
+
+```bash
+export RUN=20261211_design-a_3nodes_node-during-load_r2
+mkdir -p benchmarks/results/$RUN
+./devops/evidence/collect-logs.sh $RUN $NODO
+```
+
+   - 👤 PABLO, V1, cuando Aimar y Amado hayan acabado (sus servidores de ficheros del 0.8 siguen abiertos; si cerró su Git Bash, que pegue otra vez la función `recoger` de la sección 4):
+
+```bash
+export RUN=20261211_design-a_3nodes_node-during-load_r2
+recoger
+git add benchmarks/results
+git add -f benchmarks/results/$RUN/logs-*.log
+git commit -m "test(chaos): logs and chaos events of design A node-during-load r2"
+git push origin test/lab-runs-20261211-final
+```
+
+4. 👤 PABLO, V1, trae los datos de los ordenadores de Aimar y Amado y los sube (los servidores de ficheros del 0.8 siguen abiertos):
+
+```bash
+for n in 2 3; do curl -fsS -o benchmarks/results/hosts/host-n$n.txt http://10.22.146.11$((n+1)):8000/hosts/host-n$n.txt; done
+cat benchmarks/results/hosts/host-n*.txt | grep -i -E "memory|memoria"      # tres líneas de RAM
+git add benchmarks/results/hosts
+git commit -m "test(bench): host files with the RAM line"
+git push origin test/lab-runs-20261211-final
+```
+
+### 9.1 Preparación
+
+1. 👤 PABLO, **ventana nueva (V3) que no se cierra** en toda la sesión: el espejo de libros (el primero tarda unos minutos) y la dirección con la que lo ven los workers:
+
+```bash
+export MIRROR_URL=http://10.22.146.112:8080
 java -jar benchmarks/cluster/target/cluster-bench.jar mirror fetch --books samples/bench-books.txt --dir ~/bench-mirror
 java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080
 ```
 
-2. 👤 LOS TRES, nodos vacíos: `for d in a b; do for w in 2 1; do REMOVE_DATA=1 ./devops/deployment/node-down.sh $d $NODO $w; done; done`
-3. 👤 PABLO, V1, las cuatro configuraciones en este orden (unos 20 min cada una):
+Si Windows pregunta si permite a Java acceder a la red, **permitidlo** (redes privadas y públicas): sin eso Aimar y Amado no podrán descargar los libros del espejo. Para comprobarlo, desde n2 o n3: `curl -sI http://10.22.146.112:8080/cache/epub/84/pg84.txt | head -1` tiene que dar `200` (si el libro 84 no está en `bench-books.txt`, probad con otro id de ese fichero).
 
-| | Comando | Quién arranca nodos |
-|---|---|---|
-| 1 | `./benchmarks/cluster/run-pair.sh 1node 1` | Solo Pablo |
-| 2 | `./benchmarks/cluster/run-pair.sh 2nodes 1` | Pablo y Aimar |
-| 3 | `./benchmarks/cluster/run-pair.sh 3nodes 1` | Los tres |
-| 4 | `./benchmarks/cluster/run-pair.sh 3nodes-2w 1` | Los tres, dos `node-up` cada uno (workers 1 y 2) |
-
-En cada una:
-   1. El script escribe líneas `n1: ...`, `n2: ...`, `n3: ...`: **cada uno pega las suyas sin el `n1:`**.
-   2. Cuando a todos les salga `Logs: ...`, PABLO pulsa **Enter**. Mide solo.
-   3. Cada uno pega sus líneas de `monitor-down` y `node-down`, y PABLO pulsa **Enter**.
-   4. Igual con el otro diseño. Al final tiene que decir **EQUIVALENT**.
-   5. 👤 PABLO, V1, una vez por cada `run ...` que escribió el script (A y B):
+2. 👤 PABLO, V1: el mismo `export` antes de lanzar nada (el script lo imprime en los comandos de los demás):
 
 ```bash
-export RUN=<id que escribió el script>
-for n in 2 3; do ip=10.22.146.11$((n+1)); for f in resources-n$n.csv resources-summary-n$n.csv; do curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f 2>/dev/null; done; done
+export MIRROR_URL=http://10.22.146.112:8080
 ```
 
-4. 👤 PABLO, V1, al acabar las cuatro (misma rama de la sección 8):
+3. 👤 LOS TRES: los servidores de ficheros del 0.8 (Aimar y Amado) siguen abiertos. Nodos vacíos, con los dos diseños y los dos workers:
+
+```bash
+for d in a b; do for w in 2 1; do REMOVE_DATA=1 ./devops/deployment/node-down.sh $d $NODO $w; done; done
+docker ps        # no tiene que salir ningún contenedor ts-...
+```
+
+### 9.2 Una prueba (se repite para cada configuración)
+
+👤 PABLO, V1, lanza la configuración (`R` es el número de ronda: 1, 2 o 3):
+
+```bash
+./benchmarks/cluster/run-pair.sh <config> R
+```
+
+1. El script escribe líneas `n1: ...`, `n2: ...`, `n3: ...` (los `node-up` y `monitor-up` de cada nodo). **Cada uno pega las suyas sin el `n1:`**.
+2. Cuando a todos les salga `Logs: ...`, 👤 PABLO pulsa **Enter**. El script mide solo.
+3. Cuando acabe, cada uno pega sus líneas de `monitor-down` y `node-down`, y 👤 PABLO pulsa **Enter**.
+4. Lo mismo con el otro diseño (en las rondas pares empieza por B). Al final tiene que decir **EQUIVALENT**.
+5. 👤 PABLO, V1, trae los recursos de n2 y n3 de **los dos** runs de la configuración (los ids `AAAAMMDD-HHMM_design-?_<config>_rR` los escribió el script; esto lo hace de golpe para toda la ronda actual):
+
+```bash
+for RUN in $(cd benchmarks/results && ls -d 20??????-????_design-*_rR); do
+  for n in 2 3; do ip=10.22.146.11$((n+1)); for f in resources-n$n.csv resources-summary-n$n.csv; do
+    curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f || echo "falta $RUN/$f"
+  done; done
+done
+```
+
+Si sale `falta ...`, ese nodo no ha guardado el fichero: que lo ejecute otra vez o avisad.
+
+### 9.3 Orden
+
+| Ronda | Comandos de 👤 PABLO, en este orden | Quién arranca nodos |
+|---|---|---|
+| **1** | `./benchmarks/cluster/run-pair.sh 1node 1` | Solo Pablo |
+| | `./benchmarks/cluster/run-pair.sh 2nodes 1` | Pablo y Aimar |
+| | `./benchmarks/cluster/run-pair.sh 3nodes 1` | Los tres |
+| | `./benchmarks/cluster/run-pair.sh 3nodes-2w 1` | Los tres, dos `node-up` cada uno (workers 1 y 2) |
+| **2** | los mismos con `2` al final (empiezan por B) | igual |
+| **3** | los mismos con `3` al final | igual |
+| M6 | `./benchmarks/cluster/run-growing.sh 3nodes 1` (solo si queda tiempo) | Los tres |
+
+Al terminar **cada ronda** (no esperéis al final), 👤 PABLO, V1, sube los resultados:
 
 ```bash
 git add benchmarks/results
 git add -f benchmarks/results/*/logs-*.log 2>/dev/null
-git commit -m "test(bench): paired design A/B runs of $DIA"
-git push
+git commit -m "test(bench): paired design A/B runs r1 of $DIA"      # cambiad r1 por la ronda
+git push origin test/lab-runs-20261211-final
 ```
 
-Amado tiene que cambiar después `documents/report/benchmark.md` a una repetición.
+Cuando todo esté subido, 👤 PABLO abre la PR con el enlace que escribe el `push` (sección 8, paso 3). Amado tiene que cambiar después `documents/report/benchmark.md` al número de repeticiones que se hayan hecho.
+
+### 9.4 Si algo falla
+
+| Problema | Qué hacer |
+|---|---|
+| `Already ingested, start from an empty cluster` | El paso 9.1.3 en los tres y se relanza la configuración |
+| El script se queda esperando instancias | A alguien le falta un `node-up`: Consul en `http://10.22.146.112:8500` |
+| Los crawlers no descargan libros | La ventana V3 del espejo de Pablo está cerrada, o falta el `export MIRROR_URL` en la V1 |
+| `falta .../resources-n2.csv` | Ese nodo no pegó `monitor-down`/`node-down`, o su servidor de ficheros (0.8) está cerrado |
 
 ## 10. Recoger
 
