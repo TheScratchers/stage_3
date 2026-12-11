@@ -21,12 +21,32 @@ Documento interno del equipo: se borra del repositorio cuando terminen las ejecu
 1. Los comandos se copian y se pegan tal cual. En Git Bash se pega con **clic derecho → Paste** o con `Shift+Insert`.
 2. Si cerráis un Git Bash, al abrir otro hay que repetir el paso **0.1** (los dos `export`), el `export D=...` y el último `export RUN=...`.
 3. Cuando aparece `export RUN=...`, lo escriben **LOS TRES**, con el mismo nombre.
-4. Pablo usa **dos** ventanas de Git Bash: la **V1** (comandos) y la **V2** (sonda). Las dos necesitan sus `export`.
+4. Pablo usa **tres** ventanas de Git Bash: la **V1** (comandos), la **V2** (sonda) y la **V3** (espejo de libros, abierta todo el día). V1 y V2 necesitan sus `export`.
 5. No se tira el ordenador de Pablo (n1) salvo en T6 y T7, que son las que lo piden.
+
+## Orden del día
+
+Todo se hace hoy, desde cero, en este orden. Lo obligatorio va primero por si se acaba el tiempo.
+
+| Bloque | Sección | Qué | Tiempo aprox. | Se graba |
+|---|---|---|---|---|
+| 1 | 0 | Preparación de los tres ordenadores y espejo de libros | 45 min | No |
+| 2 | M5 | Benchmark A/B en 4 configuraciones (1, 2 y 3 nodos, y 3 nodos con 2 workers) | 90 min | No |
+| 3 | 1–4 | Diseño A: arranque, carga, matriz y pruebas de fallos T1–T9 | 70 min | §1–3 y T1 |
+| 4 | 5 | Diseño B: lo mismo (mínimo T1, T2, T3, T8 y T9) | 50 min | Arranque de B |
+| 5 | M6 | Índice creciente (solo si queda tiempo) | 50 min | No |
+| 6 | 6–7 | Subir los resultados a GitHub y recoger | 15 min | No |
+
+**Si se acaba el tiempo, se quita en este orden:** el M6, luego T4–T7 del Diseño B, luego la
+configuración `3nodes-2w` del M5. Nunca T1, T8 ni T9 de ningún diseño, ni `1node`, `2nodes` y `3nodes`
+del M5.
+
+Grabar no guarda nada: las medidas las guardan los scripts en `benchmarks/results/<RUN>/` cada vez que
+se ejecutan. Todo lo que se ejecuta hoy acaba en GitHub en la sección 6.
 
 ---
 
-## 0. Preparación (LOS TRES a la vez, unos 15 min, no se graba)
+## 0. Preparación (LOS TRES a la vez, unos 45 min, no se graba)
 
 **0.1 Abrir Git Bash** 👤 LOS TRES. En el Explorador, abrid la carpeta `stage_3` y haced clic derecho en un hueco → *Mostrar más opciones* → **Open Git Bash here**. Después, en 🟦 Git Bash:
 
@@ -57,7 +77,7 @@ mvn -v           # 3.9.x
 
 ```powershell
 Remove-NetFirewallRule -DisplayName "TheScratchers*" -ErrorAction SilentlyContinue
-New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8000,8300-8302,8500,61616
+New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8000,8080,8300-8302,8500,61616
 New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8301,8302
 New-NetFirewallRule -DisplayName "TheScratchers ping" -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8
 w32tm /resync
@@ -101,6 +121,67 @@ mkdir -p benchmarks/results/hosts
 ```bash
 jwebserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
 ```
+
+**0.10 Espejo de libros** (para M5 y M6) 👤 **PABLO**. Abre la **V3** de Git Bash en `stage_3` y déjala
+abierta toda la sesión. El primer comando descarga una vez los 300 libros del benchmark desde
+gutenberg.org y comprueba cada uno con su checksum (unos minutos); el segundo los sirve en el puerto
+8080, para que los crawlers de los tres nodos lean siempre el mismo texto y la red de fuera no cuente
+en las medidas:
+
+```bash
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror fetch --books samples/bench-books.txt --dir ~/bench-mirror
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080
+```
+
+El `fetch` tiene que acabar sin errores. Desde n2 o n3 se comprueba con `curl -sI http://10.22.146.112:8080/ | head -1`: vale cualquier línea `HTTP/1.1 ...`; si no sale nada, el puerto está cerrado.
+
+---
+
+## M5. Benchmark A/B (antes de las pruebas de fallos, no se graba)
+
+El mismo trabajo en el Diseño A y en el B, en cuatro configuraciones: la línea base y tres de escalado
+(enunciado §4). Pablo lanza cada una en la **V1**; el script **escribe los comandos** `node-up` y
+`monitor-up` que tiene que ejecutar cada uno en su ordenador, espera a que Pablo pulse **Enter**, mide, y
+después escribe los `monitor-down` y `node-down` (con `REMOVE_DATA=1`). Cada diseño empieza con los
+nodos vacíos: si algún libro ya estaba cargado, el script se para con `Already ingested`.
+
+| Orden | Configuración | Comando 🟦 PABLO, V1 | Quién arranca nodos |
+|---|---|---|---|
+| M5.1 | Línea base, 1 nodo | `./benchmarks/cluster/run-pair.sh 1node 1` | Solo PABLO |
+| M5.2 | 2 nodos | `./benchmarks/cluster/run-pair.sh 2nodes 1` | PABLO y AIMAR |
+| M5.3 | 3 nodos | `./benchmarks/cluster/run-pair.sh 3nodes 1` | LOS TRES |
+| M5.4 | 3 nodos, 2 workers cada uno (escalado por procesos) | `./benchmarks/cluster/run-pair.sh 3nodes-2w 1` | LOS TRES (dos `node-up` cada uno: worker 1 y 2) |
+
+Cómo va cada configuración:
+
+1. El script escribe `=== Design A, ..., run <id>` y debajo una línea por nodo. 👤 Cada uno copia **su**
+   línea (`n1:` Pablo, `n2:` Aimar, `n3:` Amado) **sin** el prefijo `n1:` y la pega en su Git Bash. Lo
+   mismo con la de `monitor-up`.
+2. Cuando todos hayan terminado (última línea `Logs: ...`), PABLO pulsa **Enter**. El script mide solo
+   (unos 10 minutos por diseño).
+3. Al terminar, escribe los `monitor-down` y `node-down` de cada nodo: cada uno ejecuta los suyos y
+   PABLO pulsa **Enter**. Luego se repite con el Diseño B.
+4. Al acabar los dos diseños, el script escribe si las respuestas son iguales en A y B: tiene que decir
+   **EQUIVALENT**.
+5. 👤 PABLO, V1: se trae los recursos de n2 y n3, una vez por cada `run <id>` que escribió el script
+   (uno de A y otro de B):
+
+```bash
+export RUN=<id que escribió el script>
+for n in 2 3; do
+  ip=10.22.146.11$((n+1))
+  for f in resources-n$n.csv resources-summary-n$n.csv; do
+    curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f 2>/dev/null || rm -f benchmarks/results/$RUN/$f
+  done
+done
+ls benchmarks/results/$RUN
+```
+
+En `1node` no hay nada que traer; en `2nodes`, solo de n2.
+
+Al acabar M5.4 los tres nodos quedan vacíos y parados, que es como empieza la sección 1.
+
+---
 
 ---
 
@@ -251,23 +332,47 @@ Al terminar T9 no hace falta reiniciar: la siguiente sección empieza con `REMOV
 
 ---
 
+## M6. Índice creciente (solo si queda tiempo, no se graba)
+
+Antes, 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh b $NODO` (los nodos tienen que
+estar vacíos). Después, 👤 PABLO, V1:
+
+```bash
+./benchmarks/cluster/run-growing.sh 3nodes 1
+```
+
+Funciona como el M5, pero **cada tamaño del índice** (20, 100, 200 y 280 libros) empieza con los nodos
+vacíos: el script escribe los `node-up` y `node-down` de cada tamaño y espera al **Enter** (8 veces en
+total, 4 por diseño). Cada tamaño tiene que acabar en **EQUIVALENT**. Al terminar cada diseño, PABLO
+se trae los recursos de n2 y n3 con el bucle del paso 5 del M5.
+
+---
+
 ## 6. Guardar los resultados en GitHub (PABLO, al final)
+
+Todo va a una rama nueva desde `main`. Los logs se añaden con `-f` porque el `.gitignore` excluye los
+`*.log`: antes de añadirlos, abrid uno y comprobad que solo tiene la salida de los servicios.
 
 🟦 Git Bash, V1:
 
 ```bash
-git fetch origin
-git checkout test/chaos-runs          # ya tiene lo del 10 dic
-git pull origin test/chaos-runs
+git checkout -- devops/deployment/cluster.env        # las IPs no se suben
+git checkout main
+git pull origin main
+git checkout -b test/lab-runs-$DIA
 git add benchmarks/results
-git commit -m "test(chaos): design A and B fault runs of $DIA"
-git push origin test/chaos-runs
+git add -f benchmarks/results/*/logs-*.log
+git status --short | head -30                       # solo ficheros de benchmarks/results
+git commit -m "test: lab runs of $DIA (M5, M6, P6)"
+git push -u origin test/lab-runs-$DIA
 ```
+
+Después, abrid la PR con el enlace que escribe el `push`.
 
 ## 7. Recoger
 
 1. 👤 LOS TRES, 🟦: `./devops/deployment/node-down.sh b $NODO`
-2. 👤 AIMAR y AMADO: en la ventana del `jwebserver`, `Ctrl+C`.
+2. 👤 AIMAR y AMADO: en la ventana del `jwebserver`, `Ctrl+C`. 👤 PABLO: en la V3 (espejo), `Ctrl+C`.
 3. 👤 LOS TRES, 🟪 PowerShell (admin): `Remove-NetFirewallRule -DisplayName "TheScratchers*"`
 
 ---
@@ -294,5 +399,8 @@ Título: `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`. Mientras s
 | Un nodo no sale en Consul | Ese nodo: `docker ps`. Desde n1: `curl http://<IP>:7001/health`. Si no responde, repetid el 0.4 en ese nodo |
 | `load-corpus`: `Only X of 20 books` | Comprobad que Consul está todo en verde y repetid el mismo comando (los libros ya cargados salen `already_available`) |
 | `verify.sh before` no da `INTACT` | **Reinicio** (T8, paso 1) y volved a cargar (sección 2) |
+| M5/M6: `Already ingested, start from an empty cluster` | Algún nodo no estaba vacío: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO` y lo mismo con `b`, y volved a lanzar esa configuración |
+| M5/M6: se queda esperando instancias en Consul | Falta algún `node-up` o un nodo no sale en Consul: ver la fila "Un nodo no sale en Consul" |
+| Los crawlers no descargan en M5/M6 | El espejo (V3 de Pablo) está cerrado, o falta el 8080 en el cortafuegos de n1: `curl -sI http://10.22.146.112:8080/` desde n2 tiene que responder |
 | `chaos.sh`: `No container ...` | Lo estáis ejecutando en el ordenador equivocado, o con `a`/`b` cambiado |
 | Se cerró un Git Bash | Repetid el 0.1 (`cd` a `stage_3` y los `export`), el `export D=...` y el `export RUN=...` de la prueba |
