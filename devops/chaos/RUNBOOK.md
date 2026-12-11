@@ -7,7 +7,6 @@ Documento interno del equipo: se borra del repositorio cuando terminen las ejecu
 | Marca | Significa |
 |---|---|
 | 🟦 **Git Bash** | Se escribe en Git Bash, **dentro de la carpeta `stage_3`**. Es casi todo. |
-| 🟪 **PowerShell (admin)** | Solo en el paso 0.4 (cortafuegos y hora) y al final (7.3). |
 | 👤 **PABLO / AIMAR / AMADO / LOS TRES** | Quién escribe el comando, en su ordenador. |
 | 🎥 | Ese momento se graba para el vídeo. |
 
@@ -53,20 +52,7 @@ java -version    # 21
 mvn -v           # 3.9.x
 ```
 
-**0.4 Cortafuegos y hora** 👤 LOS TRES. Abrid **PowerShell como administrador**: menú Inicio → escribid `PowerShell` → clic derecho → *Ejecutar como administrador*. En 🟪 PowerShell, pegadlo todo junto:
-
-```powershell
-Remove-NetFirewallRule -DisplayName "TheScratchers*" -ErrorAction SilentlyContinue
-New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8000,8300-8302,8500,61616
-New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8301,8302
-New-NetFirewallRule -DisplayName "TheScratchers ping" -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8
-w32tm /resync
-w32tm /query /status
-```
-
-Si `w32tm /resync` da error, no pasa nada: lo que importa es la hora del paso 0.6. **Cerrad PowerShell** y volved a Git Bash.
-
-**0.5 IPs y red** 👤 LOS TRES, 🟦 Git Bash:
+**0.4 IPs y red** 👤 LOS TRES, 🟦 Git Bash:
 
 ```bash
 sed -i -e 's/^N1_HOST=.*/N1_HOST=10.22.146.112/' -e 's/^N2_HOST=.*/N2_HOST=10.22.146.113/' -e 's/^N3_HOST=.*/N3_HOST=10.22.146.114/' devops/deployment/cluster.env
@@ -74,9 +60,9 @@ grep _HOST devops/deployment/cluster.env        # las 3 IPs
 ping -n 2 10.22.146.112; ping -n 2 10.22.146.113; ping -n 2 10.22.146.114   # los tres responden
 ```
 
-**0.6 Hora** 👤 LOS TRES a la vez (uno dice "ya"), 🟦 Git Bash: `date +%T`. La diferencia entre los tres tiene que ser de 2 segundos como mucho.
+**0.5 Hora** 👤 LOS TRES a la vez (uno dice "ya"), 🟦 Git Bash: `date +%T`. La diferencia entre los tres tiene que ser de 2 segundos como mucho.
 
-**0.7 Compilar** 👤 LOS TRES, 🟦 Git Bash (tarda varios minutos):
+**0.6 Compilar** 👤 LOS TRES, 🟦 Git Bash (tarda varios minutos):
 
 ```bash
 mvn clean verify                     # tiene que acabar en BUILD SUCCESS
@@ -89,14 +75,14 @@ Si `build-images` falla con `invalid file request ... .jar` (pasa por OneDrive),
 for f in $(find . -path '*/target/*.jar'); do cp "$f" "$f.tmp" && rm "$f" && mv "$f.tmp" "$f"; done
 ```
 
-**0.8 Datos del ordenador** (para el informe) 👤 LOS TRES, 🟦 Git Bash:
+**0.7 Datos del ordenador** (para el informe) 👤 LOS TRES, 🟦 Git Bash:
 
 ```bash
 mkdir -p benchmarks/results/hosts
 { hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-$NODO.txt
 ```
 
-**0.9 Servidor de ficheros** 👤 **AIMAR y AMADO**. Abrid una **segunda** ventana de Git Bash en `stage_3`, escribid esto y **dejadla abierta toda la sesión**. Sirve para que Pablo se lleve vuestros ficheros:
+**0.8 Servidor de ficheros** 👤 **AIMAR y AMADO**. Abrid una **segunda** ventana de Git Bash en `stage_3`, escribid esto y **dejadla abierta toda la sesión**. Sirve para que Pablo se lleve vuestros ficheros:
 
 ```bash
 jwebserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
@@ -114,7 +100,7 @@ jwebserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
 | 2 | AIMAR y AMADO (después de Pablo) | `./devops/deployment/node-up.sh a $NODO` | la última línea `Logs: ...` |
 | 3 | PABLO | abrir en el navegador **http://10.22.146.112:8500** | que en *Services* salgan `crawler`, `indexer` y `search` con **3 instancias en verde** |
 
-Si falta un nodo en Consul: en ese ordenador, `docker ps` (todos `Up`) y repetid el 0.4. Desde n1 se comprueba con `curl http://10.22.146.113:7001/health` (la IP del que falta).
+Si falta un nodo en Consul: en ese ordenador, `docker ps` (todos `Up`): si no aparece, mirad sus logs. Desde n1 se comprueba con `curl http://10.22.146.113:7001/health` (la IP del que falta).
 
 ## 2. Cargar los 20 libros por los 3 crawlers 🎥
 
@@ -253,8 +239,8 @@ Al terminar T9 no hace falta reiniciar: la siguiente sección empieza con `REMOV
 
 ## 6. Guardar los resultados en GitHub (PABLO, al final)
 
-1. 👤 PABLO, V1, 🟦: se trae los datos de los ordenadores de Aimar y Amado (paso 0.8), con los servidores
-   de ficheros del paso 0.9 todavía abiertos:
+1. 👤 PABLO, V1, 🟦: se trae los datos de los ordenadores de Aimar y Amado (paso 0.7), con los servidores
+   de ficheros del paso 0.8 todavía abiertos:
 
 ```bash
 for n in 2 3; do
@@ -285,7 +271,6 @@ git push -u origin test/lab-runs-$DIA
 
 1. 👤 LOS TRES, 🟦: `./devops/deployment/node-down.sh b $NODO`
 2. 👤 AIMAR y AMADO: en la ventana del `jwebserver`, `Ctrl+C`.
-3. 👤 LOS TRES, 🟪 PowerShell (admin): `Remove-NetFirewallRule -DisplayName "TheScratchers*"`
 
 ---
 
@@ -306,9 +291,9 @@ Título: `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`. Mientras s
 
 | Problema | Qué hacer |
 |---|---|
-| `build-images`: `invalid file request ... .jar` | El bucle `for f in ...` del 0.7 y repetirlo |
+| `build-images`: `invalid file request ... .jar` | El bucle `for f in ...` del 0.6 y repetirlo |
 | `node-up`: `Timed out waiting for ...` | `docker logs ts-a-$NODO-w1-worker-1 2>&1 \| tail -30` y enseñádselo a Aimar |
-| Un nodo no sale en Consul | Ese nodo: `docker ps`. Desde n1: `curl http://<IP>:7001/health`. Si no responde, repetid el 0.4 en ese nodo |
+| Un nodo no sale en Consul | Ese nodo: `docker ps`. Desde n1: `curl http://<IP>:7001/health`. Si no responde, `docker logs ts-a-$NODO-w1-worker-1 2>&1 \| tail -30` en ese nodo |
 | `load-corpus`: `Only X of 20 books` | Comprobad que Consul está todo en verde y repetid el mismo comando (los libros ya cargados salen `already_available`) |
 | `verify.sh before` no da `INTACT` | **Reinicio** (T8, paso 1) y volved a cargar (sección 2) |
 | `chaos.sh`: `No container ...` | Lo estáis ejecutando en el ordenador equivocado, o con `a`/`b` cambiado |
