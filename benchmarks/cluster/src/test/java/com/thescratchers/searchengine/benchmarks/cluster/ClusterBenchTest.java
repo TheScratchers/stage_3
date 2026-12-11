@@ -5,11 +5,14 @@ import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,6 +102,44 @@ class ClusterBenchTest {
     }
 
     /** A crawler that queues on {@code POST /crawl/{id}} and lists what it queued as ingested. */
+    @Test
+    void discoveryListsThePassingInstancesOfTheDesignFromConsul() throws Exception {
+        List<String> queries = new CopyOnWriteArrayList<>();
+        String consul = server("/v1/health/service/", exchange -> {
+            queries.add(exchange.getRequestURI().toString());
+            respond(exchange, 200, "[{\"Service\":{\"Address\":\"10.0.0.2\",\"Port\":7003}},"
+                    + "{\"Service\":{\"Address\":\"10.0.0.1\",\"Port\":7013}}]");
+        });
+
+        assertEquals(List.of("http://10.0.0.1:7013", "http://10.0.0.2:7003"),
+                Discovery.instances(http, consul, "search", "design-a"));
+        assertEquals(List.of("/v1/health/service/search?passing=true&tag=design-a"), queries);
+        assertEquals(List.of(), Discovery.instances(http, "http://127.0.0.1:1", "search", "design-a"));
+    }
+
+    @Test
+    void mirrorCopiesBooksByteForByteAndDetectsABookThatChanged(@TempDir Path tmp) throws Exception {
+        // Not valid UTF-8 on purpose: the checksum must be of the raw bytes.
+        byte[] book = {'G', 'u', 't', (byte) 0xE9, '\r', '\n'};
+        Path source = Files.createDirectories(tmp.resolve("source"));
+        Files.write(source.resolve("pg11.txt"), book);
+        HttpServer served = Mirror.serve(source, 0);
+        servers.add(served);
+        String url = "http://127.0.0.1:" + served.getAddress().getPort();
+        assertEquals(404, http.get(url + "/cache/epub/11/pg12.txt").status());
+
+        Path mirror = tmp.resolve("mirror");
+        Path checksums = tmp.resolve("books.sha256");
+        assertEquals(Map.of(11, Mirror.Status.DOWNLOADED, 99, Mirror.Status.MISSING),
+                Mirror.fetch(List.of(11, 99), url, mirror, checksums, Duration.ZERO));
+        assertArrayEquals(book, Files.readAllBytes(mirror.resolve("pg11.txt")));
+        assertEquals(Map.of("pg11.txt", Mirror.sha256(book)), Mirror.readChecksums(checksums));
+
+        Files.writeString(mirror.resolve("pg11.txt"), "edited");
+        assertEquals(Map.of(11, Mirror.Status.MISMATCH),
+                Mirror.fetch(List.of(11), url, mirror, checksums, Duration.ZERO));
+    }
+
     private String crawler(List<Integer> crawled) throws IOException {
         HttpServer server = start();
         server.createContext("/crawl/", exchange -> {
