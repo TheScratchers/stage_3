@@ -1,0 +1,8 @@
+task,node,worker,outcome,count
+index,n1,n1-w1,ok,8
+index,n2,n2-w1,ok,6
+index,n3,n3-w1,ok,6
+ingest,n1,n1-w1,ok,20
+search,n1,n1-w1,ok,15
+search,n2,n2-w1,ok,12
+search,n3,n3-w1,ok,9
