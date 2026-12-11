@@ -99,6 +99,7 @@ Options: `--quick` (levels 1, 4, 16 and short runs), `--only latency,indexing,co
 [`cluster/`](cluster) measures the cluster of Stage 3 with the same load on Design A (local SQLite
 copies) and Design B (Hazelcast), following section 12 of `documents/cluster.md`. Search load is
 generated with the load client above; resource use comes from the node monitor (`devops/monitor/`).
+Short step-by-step guide for the lab session, in Spanish: [`cluster/LAB.md`](cluster/LAB.md).
 
 ### Throughput corpus and local mirror
 
