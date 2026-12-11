@@ -253,16 +253,33 @@ Al terminar T9 no hace falta reiniciar: la siguiente sección empieza con `REMOV
 
 ## 6. Guardar los resultados en GitHub (PABLO, al final)
 
-🟦 Git Bash, V1:
+1. 👤 PABLO, V1, 🟦: se trae los datos de los ordenadores de Aimar y Amado (paso 0.8), con los servidores
+   de ficheros del paso 0.9 todavía abiertos:
 
 ```bash
-git fetch origin
-git checkout test/chaos-runs          # ya tiene lo del 10 dic
-git pull origin test/chaos-runs
-git add benchmarks/results
-git commit -m "test(chaos): design A and B fault runs of $DIA"
-git push origin test/chaos-runs
+for n in 2 3; do
+  curl -fsS -o benchmarks/results/hosts/host-n$n.txt http://10.22.146.11$((n+1)):8000/hosts/host-n$n.txt
+done
+ls benchmarks/results/hosts                          # host-n1.txt, host-n2.txt y host-n3.txt
 ```
+
+2. Todo va a una rama nueva desde `main`. Los logs se añaden con `-f` porque el `.gitignore` excluye
+   los `*.log`: antes de añadirlos, abrid uno y comprobad que solo tiene la salida de los servicios.
+   👤 PABLO, V1, 🟦:
+
+```bash
+git checkout -- devops/deployment/cluster.env        # las IPs no se suben
+git checkout main
+git pull origin main
+git checkout -b test/lab-runs-$DIA
+git add benchmarks/results
+git add -f benchmarks/results/*/logs-*.log
+git status --short | head -30                       # solo ficheros de benchmarks/results
+git commit -m "test(chaos): design A and B fault runs of $DIA"
+git push -u origin test/lab-runs-$DIA
+```
+
+3. Abrid la PR con el enlace que escribe el `push`.
 
 ## 7. Recoger
 
