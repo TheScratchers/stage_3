@@ -1,6 +1,7 @@
 PC-1512
 cpus: 8
-Binary file (standard input) matches
+Memoria f¡sica total:                      16.256 MB
+Memoria f¡sica disponible:                 7.774 MB
 Docker version 29.4.1, build 055a478
 java version "26" 2026-03-17
 Java(TM) SE Runtime Environment (build 26+35-2893)
