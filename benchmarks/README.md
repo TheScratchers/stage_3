@@ -170,3 +170,40 @@ Docker, a rehearsal on one computer runs against `devops/deployment/start-all.sh
 `GUTENBERG_BASE_URL` pointing to the mirror and one indexer, `INDEXER_REPLICAS=1`) with
 `NO_PROMPT=1 GATEWAY_URL=http://localhost:7003 CRAWLERS=... INDEXERS=... SEARCHES=...` instead of
 Consul; its numbers are not results of the report.
+
+## Growing index: the same batch and queries on larger indexes
+
+`run-growing.sh <config> <repetition>` answers how the cost of one more batch, and of the same
+queries, changes as the index grows. It uses the corpus, mirror, configurations, design order and
+settings of `run-pair.sh` (both load their shared functions from `cluster/bench-lib.sh`).
+
+The batch is always the same 20 books (`samples/books.txt`), added on top of a base of 20, 100, 200
+and 280 other books of `samples/bench-books.txt`. A book cannot be ingested twice, so every size
+starts from empty nodes: the script prints the `node-down` and `node-up` commands between sizes. The
+monitor is started once per design and runs across all of them.
+
+```bash
+./benchmarks/cluster/run-growing.sh 3nodes 1                  # r1: A then B
+./benchmarks/cluster/run-growing.sh 1node 1 --only a --quick  # rehearsal: 5 books on bases of 5, 10 and 15
+```
+
+Each design writes `benchmarks/results/<yyyyMMdd-HHmm>_design-<a|b>_<config>-growing_r<n>/`:
+
+| File | Content |
+|---|---|
+| `growing.csv` | One row per base size: time of the base and of the batch (ingestion, indexing, books/s) and, per concurrency level `c<n>`, errors, throughput, mean, p95 and maximum latency |
+| `size-<N>/base/`, `size-<N>/batch/` | Raw files of `ingest-index`; `base.txt` and `batch.txt` are the exact book lists |
+| `size-<N>/load/` | Raw files of the load client (1 and 8 clients, 10 s warm-up, 30 s measured) |
+| `size-<N>/equivalence-<design>.tsv`, `equivalence.txt` | Answers of the query set, compared between the designs at every size |
+| `command.txt`, `host.txt`, `pair.txt` | As in a paired run |
+
+Between steps the script waits until every search instance reports the expected `total_books`, so in
+Design A the batch and the queries never overlap the copies still pulling the previous step.
+
+The smallest base is 20 books and not 0 because on an empty index the batch is indexed by JVMs that
+have just started: in rehearsals of Design B it took longer there than on a base of 20. `SIZES=0,...`
+still works, read as a cold start.
+
+For a rehearsal without Docker, `UP_CMD` and `DOWN_CMD` replace the prompts with commands that start
+and empty a local system (`start-all.sh`, `stop-all.sh` and deleting `DATA_DIR`; the design is in
+`$DESIGN`).
