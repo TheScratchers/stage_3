@@ -69,12 +69,37 @@ class ClusterBenchTest {
                 "{\"books_indexed\":" + crawled.stream().filter(id -> id % 2 == 0).count() + "}"));
 
         IngestIndex.Result result = new IngestIndex(http, Duration.ofMillis(10), Duration.ofSeconds(5))
-                .run(List.of(1, 2, 3, 4), List.of(crawler), List.of(odd, even), IngestIndex.Count.SUM);
+                .run(List.of(1, 2, 3, 4), List.of(crawler), List.of(odd, even), IngestIndex.Count.SUM, List.of());
 
         assertEquals(List.of(1, 2, 3, 4), crawled);
         assertTrue(result.ingestedMillis() >= 0 && result.indexedMillis() >= result.ingestedMillis());
         assertEquals(4, result.progress().get(result.progress().size() - 1).indexed());
         assertTrue(result.summary().get(1).startsWith("4,"));
+        assertEquals(-1, result.visibleMillis());
+    }
+
+    @Test
+    void theBatchIsVisibleWhenTheSlowestSearchInstanceServesAllOfIt() throws Exception {
+        List<Integer> crawled = new CopyOnWriteArrayList<>();
+        AtomicLong committedAt = new AtomicLong(Long.MAX_VALUE);
+        String crawler = crawler(crawled);
+        String indexer = server("/index/status", exchange -> {
+            if (crawled.size() == 2) {
+                committedAt.compareAndSet(Long.MAX_VALUE, System.nanoTime());
+            }
+            respond(exchange, 200, "{\"books_indexed\":" + (5 + crawled.size()) + "}");
+        });
+        String current = server("/search/filters", exchange -> respond(exchange, 200,
+                "{\"total_books\":" + (5 + crawled.size()) + "}"));
+        // A copy that pulls the batch 150 ms after the commit.
+        String lagging = server("/search/filters", exchange -> respond(exchange, 200,
+                "{\"total_books\":" + (System.nanoTime() - committedAt.get() > 150_000_000L ? 7 : 5) + "}"));
+
+        IngestIndex.Result result = new IngestIndex(http, Duration.ofMillis(10), Duration.ofSeconds(5))
+                .run(List.of(1, 2), List.of(crawler), List.of(indexer), IngestIndex.Count.MAX, List.of(current, lagging));
+
+        assertTrue(result.visibleMillis() >= 150 && result.visibleMillis() > result.indexedMillis(),
+                "indexed " + result.indexedMillis() + " ms, visible " + result.visibleMillis() + " ms");
     }
 
     @Test
@@ -84,7 +109,7 @@ class ClusterBenchTest {
 
         IngestIndex ingest = new IngestIndex(http, Duration.ofMillis(10), Duration.ofSeconds(1));
         assertThrows(IllegalStateException.class,
-                () -> ingest.run(List.of(1, 2), List.of(crawler), List.of(indexer), IngestIndex.Count.MAX));
+                () -> ingest.run(List.of(1, 2), List.of(crawler), List.of(indexer), IngestIndex.Count.MAX, List.of()));
     }
 
     @Test

@@ -16,7 +16,8 @@ import java.util.Map;
  *
  * <pre>
  * java -jar benchmarks/cluster/target/cluster-bench.jar ingest-index --crawlers http://n1:7001,http://n2:7001
- *     --indexers http://n1:7002,http://n2:7002 --count sum|max [--books FILE] [--timeout-s 1800] --out DIR
+ *     --indexers http://n1:7002,http://n2:7002 --count sum|max [--searches http://n1:7003,http://n2:7003]
+ *     [--books FILE] [--timeout-s 1800] --out DIR
  * java -jar ... freshness --indexer http://n1:7002 --searches http://n1:7003,http://n2:7003
  *     [--books samples/books.txt] [--timeout-s 30] --out DIR
  * java -jar ... equivalence capture --gateway http://n1/api [--cases FILE] --out DIR/equivalence-a.tsv
@@ -51,14 +52,15 @@ public final class ClusterBench {
                 ? args[0] + " " + args[1] : args[0];
         switch (command) {
             case "ingest-index" -> {
+                List<String> searches = options.containsKey("searches") ? list(options, "searches") : List.of();
                 IngestIndex.Result result = new IngestIndex(http, Duration.ofMillis(200),
                         Duration.ofSeconds(Long.parseLong(options.getOrDefault("timeout-s", "1800"))))
                         .run(books(options), list(options, "crawlers"), list(options, "indexers"),
-                                IngestIndex.Count.valueOf(required(options, "count").toUpperCase()));
+                                IngestIndex.Count.valueOf(required(options, "count").toUpperCase()), searches);
                 Path out = out(options);
                 Files.write(out.resolve("ingest-index-progress.csv"), IngestIndex.progressCsv(result));
                 write(out.resolve("ingest-index-summary.csv"), result.summary());
-                System.exit(result.indexedMillis() >= 0 ? 0 : 1);
+                System.exit((searches.isEmpty() ? result.indexedMillis() : result.visibleMillis()) >= 0 ? 0 : 1);
             }
             case "freshness" -> {
                 List<Freshness.Sample> samples = new Freshness(http, Duration.ofMillis(20),

@@ -72,25 +72,9 @@ for size in $sizes; do
     fi
 done
 
-# Waits until every search instance serves the given number of books: in Design A the copies pull the
-# changes after the indexers count them, and neither the next batch nor the queries may overlap it.
-wait_visible() {
-    local searches="$1" expected="$2" url total=""
-    for url in ${searches//,/ }; do
-        for _ in $(seq 1 600); do
-            total="$(curl -fsS --max-time 5 "$url/search/filters" 2>/dev/null \
-                | grep -oE '"total_books": *[0-9]+' | grep -oE '[0-9]+$' || true)"
-            [ "${total:-0}" -eq "$expected" ] && continue 2
-            sleep 0.2
-        done
-        echo "$url serves ${total:-no} books, expected $expected" >&2
-        return 1
-    done
-}
-
 # One row of growing.csv from the summaries of a size.
 csv_header() {
-    local level columns="base_books,base_ingest_s,base_index_s,batch_books,batch_ingest_s,batch_index_s,batch_index_books_per_s"
+    local level columns="base_books,base_ingest_s,base_index_s,batch_books,batch_ingest_s,batch_index_s,batch_index_books_per_s,batch_visible_s"
     for level in ${SEARCH_CLIENTS//,/ }; do
         columns="$columns,c${level}_errors,c${level}_rps,c${level}_mean_ms,c${level}_p95_ms,c${level}_max_ms"
     done
@@ -99,7 +83,7 @@ csv_header() {
 csv_row() {
     local size="$1" dir="$2" base="," batch search
     [ "$size" -gt 0 ] && base="$(tail -n 1 "$dir/base/ingest-index-summary.csv" | cut -d, -f2,4)"
-    batch="$(tail -n 1 "$dir/batch/ingest-index-summary.csv" | cut -d, -f1,2,4,5)"
+    batch="$(tail -n 1 "$dir/batch/ingest-index-summary.csv" | tr -d '\r' | cut -d, -f1,2,4,5,6)"
     search="$(tail -n +2 "$dir/load/summary.csv" | tr -d '\r' | cut -d, -f3,4,5,7,9 | paste -sd, -)"
     echo "$size,$base,$batch,$search"
 }
@@ -128,15 +112,15 @@ run_size() {
     printf '%s\n' "${corpus[@]:0:BATCH}" > "$out/batch.txt"
     if [ "$size" -gt 0 ]; then
         printf '%s\n' "${corpus[@]:BATCH:size}" > "$out/base.txt"
+        # ingest-index returns when every search instance serves the books: in Design A the copies pull them
+        # after the indexers commit, and neither the next batch nor the queries may overlap it.
         echo "1/4 ingest and index the base ($size books)"
         java -jar "$bench" ingest-index --crawlers "$crawlers" --indexers "$indexers" --count "$count" \
-            --books "$out/base.txt" --out "$out/base"
-        wait_visible "$searches" "$size"
+            --searches "$searches" --books "$out/base.txt" --out "$out/base"
     fi
     echo "2/4 ingest and index the batch ($BATCH books)"
     java -jar "$bench" ingest-index --crawlers "$crawlers" --indexers "$indexers" --count "$count" \
-        --books "$out/batch.txt" --out "$out/batch"
-    wait_visible "$searches" $((size + BATCH))
+        --searches "$searches" --books "$out/batch.txt" --out "$out/batch"
 
     echo "3/4 equivalence capture"
     java -jar "$bench" equivalence capture --gateway "$GATEWAY_URL" --out "$out/equivalence-$design.tsv"

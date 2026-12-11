@@ -121,7 +121,7 @@ The workers download from it with `GUTENBERG_BASE_URL=http://n1:8080` (printed b
 
 | Command of `cluster-bench.jar` | What it measures | Files |
 |---|---|---|
-| `ingest-index` | Queues the corpus with `POST /crawl/{id}` spread over the crawlers and polls until every book is in the ingestion log (ingestion) and counted by the indexers (indexing): books/s for both, from the first request | `ingest-index-progress.csv`, `ingest-index-summary.csv` |
+| `ingest-index` | Queues the corpus with `POST /crawl/{id}` spread over the crawlers and polls until every book is in the ingestion log (ingestion) and counted by the indexers (indexing): books/s for both, from the first request. With `--searches`, also the time until every search instance serves the whole batch (`visible_s`) | `ingest-index-progress.csv`, `ingest-index-summary.csv` |
 | `equivalence capture` / `compare` | Answers of the query set (`devops/integration-test/cases/corpus-search.json`) through the gateway; two captures are equivalent when every answer is identical except the `indexed_at` and `index_updated_at` timestamps | `equivalence-<design>.tsv`, `equivalence.txt` |
 | `freshness` | For each book, `POST /index/update/{id}` on one indexer, then `GET /books/{id}` on every search instance every 20 ms until it serves the new `indexed_at`; all times are taken on the computer that runs it, so node clocks do not matter | `freshness.csv`, `freshness-summary.csv` |
 | `discover` | Ready instances of one role and design, from Consul | — |
@@ -191,14 +191,15 @@ Each design writes `benchmarks/results/<yyyyMMdd-HHmm>_design-<a|b>_<config>-gro
 
 | File | Content |
 |---|---|
-| `growing.csv` | One row per base size: time of the base and of the batch (ingestion, indexing, books/s) and, per concurrency level `c<n>`, errors, throughput, mean, p95 and maximum latency |
+| `growing.csv` | One row per base size: time of the base and of the batch (ingestion, indexing, books/s), time until every search instance serves the batch (`batch_visible_s`) and, per concurrency level `c<n>`, errors, throughput, mean, p95 and maximum latency |
 | `size-<N>/base/`, `size-<N>/batch/` | Raw files of `ingest-index`; `base.txt` and `batch.txt` are the exact book lists |
 | `size-<N>/load/` | Raw files of the load client (1 and 8 clients, 10 s warm-up, 30 s measured) |
 | `size-<N>/equivalence-<design>.tsv`, `equivalence.txt` | Answers of the query set, compared between the designs at every size |
 | `command.txt`, `host.txt`, `pair.txt` | As in a paired run |
 
-Between steps the script waits until every search instance reports the expected `total_books`, so in
-Design A the batch and the queries never overlap the copies still pulling the previous step.
+Compare the designs on `batch_visible_s`: `batch_index_s` ends when the indexers commit, and in Design A
+the search copies still have to pull the batch. Both are polled every 200 ms. Each step waits until every
+search instance serves its books, so the batch and the queries never overlap copies still pulling.
 
 The smallest base is 20 books and not 0 because on an empty index the batch is indexed by JVMs that
 have just started: in rehearsals of Design B it took longer there than on a base of 20. `SIZES=0,...`
