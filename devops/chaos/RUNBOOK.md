@@ -441,6 +441,8 @@ java -jar benchmarks/cluster/target/cluster-bench.jar mirror fetch --books sampl
 java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080
 ```
 
+Si Windows pregunta si permite a Java acceder a la red, **permitidlo** (redes privadas y públicas): sin eso Aimar y Amado no podrán descargar los libros del espejo. Para comprobarlo, desde n2 o n3: `curl -sI http://10.22.146.112:8080/cache/epub/84/pg84.txt | head -1` tiene que dar `200` (si el libro 84 no está en `bench-books.txt`, probad con otro id de ese fichero).
+
 2. 👤 PABLO, V1: el mismo `export` antes de lanzar nada (el script lo imprime en los comandos de los demás):
 
 ```bash
