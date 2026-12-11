@@ -3,6 +3,7 @@ package com.thescratchers.searchengine.common.infrastructure;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -11,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -59,6 +61,32 @@ class SqliteTest {
     @Test
     void readOnlyFailsWhenDatabaseIsMissing() {
         assertThrows(SQLException.class, () -> Sqlite.openReadOnly(tempDir.resolve("missing.db")));
+    }
+
+    @Test
+    void checkpointEmptiesTheWalWhileAnotherConnectionIsOpen() throws SQLException, IOException {
+        Path db = tempDir.resolve("wal.db");
+        Path wal = tempDir.resolve("wal.db-wal");
+        try (Connection writer = Sqlite.open(db); Statement stmt = writer.createStatement()) {
+            stmt.execute("CREATE TABLE t (x INTEGER)");
+            try (Connection reader = Sqlite.openReadOnly(db)) {
+                assertEquals("wal", pragma(reader, "journal_mode"));
+                stmt.execute("INSERT INTO t VALUES (42)");
+                assertTrue(Files.size(wal) > 0);
+
+                assertTrue(Sqlite.checkpoint(writer));
+
+                assertEquals(0, Files.size(wal));
+            }
+        }
+    }
+
+    @Test
+    void checkpointDoesNotFailWhenItCannotRun() throws SQLException {
+        Connection conn = Sqlite.open(tempDir.resolve("closed.db"));
+        conn.close();
+
+        assertFalse(Sqlite.checkpoint(conn));
     }
 
     private static String pragma(Connection conn, String name) throws SQLException {

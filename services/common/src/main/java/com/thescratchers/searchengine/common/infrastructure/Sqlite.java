@@ -7,7 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 /**
  * Opens SQLite connections with the settings agreed for every database of the project.
@@ -57,6 +59,29 @@ public final class Sqlite {
         config.setReadOnly(true);
         config.setBusyTimeout(BUSY_TIMEOUT_MS);
         return DriverManager.getConnection(url(dbFile), config.toProperties());
+    }
+
+    /**
+     * Moves the committed changes of the WAL into the database file and empties the WAL. Call it after a
+     * commit, outside any transaction.
+     *
+     * <p>SQLite only empties the WAL by itself when no reader is using it or when the last connection
+     * closes, and a read-only connection cannot do it. If the last writer closes while a search is
+     * running, the whole WAL stays, and every later search, which opens its own connection, has to
+     * process it again until the next write.
+     *
+     * <p>It waits for running readers up to the busy timeout. The data is already committed, so a
+     * checkpoint that cannot finish is not an error: the next write tries again.
+     *
+     * @return whether the WAL was emptied
+     */
+    public static boolean checkpoint(Connection conn) {
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("PRAGMA wal_checkpoint(TRUNCATE)")) {
+            return rs.next() && rs.getInt("busy") == 0;
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     private static String url(Path dbFile) {

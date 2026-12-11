@@ -11,6 +11,7 @@ import com.thescratchers.searchengine.search.architecture.model.SearchQuery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -49,6 +50,19 @@ class SqliteIndexCopyTest {
         assertEquals(Optional.of(new BookDetails(book(1, "Pride"), "2026-12-10T10:00:01Z")), reader.findBook(1));
         assertEquals("2026-12-10T10:00:02Z", reader.filterValues().indexUpdatedAt());
         assertEquals(Map.of(A, 2L), copy.versions());
+    }
+
+    @Test
+    void leavesNoWriteAheadLogBehindWhenASearchHasTheCopyOpen() throws Exception {
+        Path db = dir.resolve("copy.db");
+        SqliteIndexCopy copy = new SqliteIndexCopy(db);
+
+        try (Connection search = Sqlite.openReadOnly(db); Statement stmt = search.createStatement()) {
+            stmt.executeQuery("SELECT COUNT(*) FROM books").close();
+            copy.apply(page(A, 1, upsert(1, 1, "2026-12-10T10:00:01Z", "Pride", Map.of("pride", 50))));
+
+            assertEquals(0, Files.size(dir.resolve("copy.db-wal")));
+        }
     }
 
     @Test
