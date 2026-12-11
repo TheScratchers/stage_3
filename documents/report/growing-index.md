@@ -55,11 +55,13 @@ expected number of books, so in Design A neither overlaps the copies still pulli
 The query terms were chosen for the 20 books of the batch, so they always match, and match more books
 as the base grows.
 
-**Pairing and repetitions.** The experiment is run three times, with both designs one after the
-other on the same machines and in alternating order (r1 A then B, r2 B then A, r3 A then B). Each
-run has an id, `<yyyyMMdd-HHmm>_design-<a|b>_3nodes-growing_r<n>`, and its directory in
-`benchmarks/results/` holds the command, the book lists, the raw files and `growing.csv`, with one
-row per size. The tables report the median of the three repetitions with its range.
+**Pairing and repetitions.** Both designs run one after the other on the same machines (r1: A
+then B). The run has an id, `<yyyyMMdd-HHmm>_design-<a|b>_3nodes-growing_r<n>`, and its directory in
+`benchmarks/results/` holds the command, the book lists, the raw files and `growing.csv`, with one row
+per size. Each size needs its own empty cluster, so one repetition takes eight restarts of the three
+computers; the lab session allowed one. With a single repetition the tables report that run, and a
+difference between sizes or designs smaller than the run-to-run variation of the comparative
+benchmark is not treated as significant.
 
 ### Results
 
