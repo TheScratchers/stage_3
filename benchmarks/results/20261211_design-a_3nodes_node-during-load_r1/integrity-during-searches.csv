@@ -17,5 +17,5 @@ status,sha256,as_expected,name
 200,087bbd65df667a6669f534d677a3bc2dd2f8c1ff96f5ec039dad544bd5bf513e,true,corpus AND query 'love death' (20 books)
 200,ac1d2a24f99d1079b82b22ac61264d6e533840b7e68cfcb478ff180da0da4eda,true,corpus filter: author=dickens returns his three books
 200,efe6190acc1fa85b3df9a4b1874448451147ef32e7b66a66172285bd085aec8b,true,corpus filter: year=2004 (3 books)
-200,03290575b489cf97ecf21efb8ed5931c68689306bdfa0276f1ffbc2272f65c35,true,book details of 1342
-200,b9fe589fa2c0f4da03e7337e1debabc3a7805a3284bdba29d23d88bfb91209fd,true,filter values of the corpus
+200,55e656cca2485f0ac17b213f50fae2ceb7ddcf85c4e0a476c2974ca6908db5da,true,book details of 1342
+200,8e679a1b0db662657d701dd4b92d7450114fc86af5498f55e4e06d15e59549ae,true,filter values of the corpus
