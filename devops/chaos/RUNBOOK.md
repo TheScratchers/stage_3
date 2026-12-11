@@ -1,161 +1,267 @@
-# Lab runbook
+# Runbook del laboratorio (paso a paso)
 
-Three Windows computers. Use **Git Bash** from the repository root for everything (the chaos tools are
-bash only), except where it says *PowerShell*. Scripts are described in [`README.md`](README.md),
-[`../evidence/README.md`](../evidence/README.md) and [`../deployment/README.md`](../deployment/README.md).
+Documento interno del equipo: se borra del repositorio cuando terminen las ejecuciones.
 
-| Node | Computer | Address | Who | Runs |
-|---|---|---|---|---|
-| `n1` | first | `10.22.146.112` | Pablo | gateway, primary broker, probe, `verify.sh` |
-| `n2` | second | `10.22.146.113` | Aimar | failover broker |
-| `n3` | third | `10.22.146.114` | Amado | |
+## Cómo leer esto
 
-Run id, the same on the three computers (`export` it in every Git Bash window):
+| Marca | Significa |
+|---|---|
+| 🟦 **Git Bash** | Se escribe en Git Bash, **dentro de la carpeta `stage_3`**. Es casi todo. |
+| 🟪 **PowerShell (admin)** | Solo en el paso 0.4 (cortafuegos y hora) y al final (7.3). |
+| 👤 **PABLO / AIMAR / AMADO / LOS TRES** | Quién escribe el comando, en su ordenador. |
+| 🎥 | Ese momento se graba para el vídeo. |
+
+| Nodo | Ordenador de | IP | Qué tiene además |
+|---|---|---|---|
+| `n1` | **Pablo** | `10.22.146.112` | gateway, broker principal, Consul web, sonda y `verify.sh` |
+| `n2` | **Aimar** | `10.22.146.113` | broker de reserva |
+| `n3` | **Amado** | `10.22.146.114` | — |
+
+**Reglas:**
+1. Los comandos se copian y se pegan tal cual. En Git Bash se pega con **clic derecho → Paste** o con `Shift+Insert`.
+2. Si cerráis un Git Bash, al abrir otro hay que repetir el paso **0.1** (los dos `export`) y el último `export RUN=...`.
+3. Cuando aparece `export RUN=...`, lo escriben **LOS TRES**, con el mismo nombre.
+4. Pablo usa **dos** ventanas de Git Bash: la **V1** (comandos) y la **V2** (sonda). Las dos necesitan sus `export`.
+5. No se tira el ordenador de Pablo (n1) salvo en las pruebas F5 y F8, que son las que lo piden.
+
+---
+
+## 0. Preparación (LOS TRES a la vez, unos 15 min, no se graba)
+
+**0.1 Abrir Git Bash** 👤 LOS TRES. En el Explorador, abrid la carpeta `stage_3` y haced clic derecho en un hueco → *Mostrar más opciones* → **Open Git Bash here**. Después, en 🟦 Git Bash:
 
 ```bash
-export RUN=20261210-1700_design-a_3nodes_r1
+export NODO=n1          # Pablo n1, Aimar n2, Amado n3  ← CAMBIARLO
+export DIA=20261212     # ← la fecha de hoy, la misma en los tres (AAAAMMDD)
+ls                      # tienen que salir devops, services, samples...
 ```
 
-## 1. Setup (all three, same time)
+**0.2 Código** 👤 LOS TRES, 🟦 Git Bash:
 
-**1.1 Code.** `git pull origin main` and `git log --oneline -1` (same commit on the three).
+```bash
+git checkout -- devops/deployment/cluster.env   # quita las IPs del otro día
+git checkout main
+git pull origin main
+git log --oneline -1          # los tres tienen que ver el MISMO commit
+```
 
-**1.2 Requirements.** `docker ps` (Docker Desktop running), `java -version` (21), `mvn -v`.
+**0.3 Programas** 👤 LOS TRES. Abrid **Docker Desktop** y esperad a que ponga *Engine running*. Después, en 🟦 Git Bash:
 
-**1.3 Addresses** (local change, do not commit):
+```bash
+docker ps        # sale una tabla (aunque esté vacía), sin error
+java -version    # 21
+mvn -v           # 3.9.x
+```
+
+**0.4 Cortafuegos y hora** 👤 LOS TRES. Abrid **PowerShell como administrador**: menú Inicio → escribid `PowerShell` → clic derecho → *Ejecutar como administrador*. En 🟪 PowerShell, pegadlo todo junto:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "TheScratchers*" -ErrorAction SilentlyContinue
+New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8000,8300-8302,8500,61616
+New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8301,8302
+New-NetFirewallRule -DisplayName "TheScratchers ping" -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8
+w32tm /resync
+w32tm /query /status
+```
+
+Si `w32tm /resync` da error, no pasa nada: lo que importa es la hora del paso 0.6. **Cerrad PowerShell** y volved a Git Bash.
+
+**0.5 IPs y red** 👤 LOS TRES, 🟦 Git Bash:
 
 ```bash
 sed -i -e 's/^N1_HOST=.*/N1_HOST=10.22.146.112/' -e 's/^N2_HOST=.*/N2_HOST=10.22.146.113/' -e 's/^N3_HOST=.*/N3_HOST=10.22.146.114/' devops/deployment/cluster.env
-grep -E "_HOST|NODES" devops/deployment/cluster.env
+grep _HOST devops/deployment/cluster.env        # las 3 IPs
+ping -n 2 10.22.146.112; ping -n 2 10.22.146.113; ping -n 2 10.22.146.114   # los tres responden
 ```
 
-**1.4 Build** (minutes). If `build-images` fails with `invalid file request ... .jar` (OneDrive), copy and put
-back each jar in `target/` and rerun.
+**0.6 Hora** 👤 LOS TRES a la vez (uno dice "ya"), 🟦 Git Bash: `date +%T`. La diferencia entre los tres tiene que ser de 2 segundos como mucho.
+
+**0.7 Compilar** 👤 LOS TRES, 🟦 Git Bash (tarda varios minutos):
 
 ```bash
-mvn clean verify
+mvn clean verify                     # tiene que acabar en BUILD SUCCESS
 ./devops/builds/build-images.sh
 ```
 
-**1.5 Firewall.** *PowerShell as administrator*:
+Si `build-images` falla con `invalid file request ... .jar` (pasa por OneDrive), ejecutad esto y repetid `build-images`:
 
-```powershell
-New-NetFirewallRule -DisplayName "TheScratchers cluster" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 80,5701-5703,7001-7003,7011-7013,8300-8302,8500,61616
-New-NetFirewallRule -DisplayName "TheScratchers cluster udp" -Direction Inbound -Action Allow -Protocol UDP -LocalPort 8301,8302
-New-NetFirewallRule -DisplayName "TheScratchers ping" -Direction Inbound -Action Allow -Protocol ICMPv4 -IcmpType 8
+```bash
+for f in $(find . -path '*/target/*.jar'); do cp "$f" "$f.tmp" && rm "$f" && mv "$f.tmp" "$f"; done
 ```
 
-At the end: `Remove-NetFirewallRule -DisplayName "TheScratchers*"`.
-
-**1.6 Network.** *PowerShell*: `ping 10.22.146.112`, `ping 10.22.146.113`, `ping 10.22.146.114` (all must answer).
-
-**1.7 Clock.** *PowerShell*: `w32tm /query /status` (recent sync; if not, `w32tm /resync` as admin). Then `date` on
-the three at once: within 1–2 s.
-
-**1.8 Hardware** (for the report; use your own node name):
+**0.8 Datos del ordenador** (para el informe) 👤 LOS TRES, 🟦 Git Bash:
 
 ```bash
 mkdir -p benchmarks/results/hosts
-{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-n1.txt
+{ hostname; echo "cpus: $NUMBER_OF_PROCESSORS"; systeminfo | grep -i -E "physical memory|memoria f"; docker --version; java -version 2>&1; } > benchmarks/results/hosts/host-$NODO.txt
 ```
 
-## 2. Start Design A
-
-**n1 first**, wait for its last line, then n2 and n3. Each one its own node:
+**0.9 Servidor de ficheros** 👤 **AIMAR y AMADO**. Abrid una **segunda** ventana de Git Bash en `stage_3`, escribid esto y **dejadla abierta toda la sesión**. Sirve para que Pablo se lleve vuestros ficheros:
 
 ```bash
-./devops/deployment/node-up.sh a n1      # n2 on the second, n3 on the third
+jwebserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
 ```
 
-Optional (resource use): `./devops/monitor/monitor-up.sh n1 $RUN` (own node name).
+---
 
-Check: `http://10.22.146.112:8500` (Consul) shows crawler, indexer and search green on the three nodes. If
-one is missing: *PowerShell* `Test-NetConnection 10.22.146.113 -Port 7001` and recheck 1.5.
+## 1. Arrancar el Diseño A 🎥
 
-## 3. Corpus and baseline (n1)
+👤 LOS TRES, 🟦 Git Bash: `export RUN=${DIA}_design-a_3nodes_r1`
+
+| Orden | Quién | Comando 🟦 | Hay que esperar a... |
+|---|---|---|---|
+| 1 | PABLO | `./devops/deployment/node-up.sh a n1` | la última línea `Logs: docker logs ...` |
+| 2 | AIMAR y AMADO (después de Pablo) | `./devops/deployment/node-up.sh a $NODO` | la última línea `Logs: ...` |
+| 3 | PABLO | abrir en el navegador **http://10.22.146.112:8500** | que en *Services* salgan `crawler`, `indexer` y `search` con **3 instancias en verde** |
+
+Si falta un nodo en Consul: en ese ordenador, `docker ps` (todos `Up`) y repetid el 0.4. Desde n1 se comprueba con `curl http://10.22.146.113:7001/health` (la IP del que falta).
+
+## 2. Cargar los 20 libros por los 3 crawlers 🎥
+
+👤 PABLO, V1, 🟦 Git Bash. Se reparten los libros entre los tres crawlers para que la matriz tenga ingesta en los 3 nodos:
 
 ```bash
-SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh   # SEARCH_URL: counts the books in the whole cluster
-./devops/chaos/verify.sh before $RUN          # must end in INTACT
+grep -v -e '^#' -e '^$' samples/books.txt | tr -d '\r' > /tmp/libros.txt
+sed -n '1,7p' /tmp/libros.txt > /tmp/libros-1; sed -n '8,14p' /tmp/libros.txt > /tmp/libros-2; sed -n '15,$p' /tmp/libros.txt > /tmp/libros-3
+G=http://10.22.146.112/api
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.112:7001 ./devops/deployment/load-corpus.sh /tmp/libros-1
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.113:7001 ./devops/deployment/load-corpus.sh /tmp/libros-2
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.114:7001 ./devops/deployment/load-corpus.sh /tmp/libros-3
+curl -s $G/search/filters | grep -o '"total_books":[0-9]*'     # tiene que decir 20 (si no, esperad 10 s y repetidlo)
+curl -s "$G/search?q=whale&limit=3"                            # una búsqueda de ejemplo para el vídeo
+./devops/chaos/verify.sh before $RUN                           # tiene que acabar en INTACT
 ```
 
-`DIFFERS FROM CORPUS` lines are expected (Gutenberg edited some books) and do not count.
+Las líneas `DIFFERS FROM CORPUS` son normales: Gutenberg ha cambiado el título del libro 84.
 
-Node-by-task matrix, after a few searches through the gateway. Every worker must show `ingest`, `index`
-and `search`:
+## 3. Matriz nodo × tarea 🎥
+
+1. 👤 LOS TRES, 🟦: `./devops/evidence/collect-logs.sh $RUN $NODO`
+2. 👤 PABLO, 🟦: se trae los ficheros (receta **R** de abajo) y después:
 
 ```bash
-./devops/evidence/collect-logs.sh $RUN n1                 # on every node, own name
-# copy logs-n2.log and logs-n3.log into benchmarks/results/$RUN/ on n1, then on n1:
 java devops/evidence/TaskMatrix.java benchmarks/results/$RUN
 ```
 
-## 4. Fault test (scenario 1: one node lost, required)
+En la tabla, **cada nodo** tiene que tener `ingest`, `index` y `search`.
 
-`chaos.sh` runs on the computer of the failed node; the probe and `verify.sh` on n1. Do not fail n1 (it runs
-the gateway).
+### R. Receta: recoger ficheros (al final de CADA prueba)
 
-| Step | Where | Command |
-|---|---|---|
-| 1 | n1 | `./devops/chaos/verify.sh before $RUN` |
-| 2 | n1 | `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN &` |
-| 3 | n2 | `./devops/chaos/chaos.sh crash a n2 node 1 $RUN` |
-| 4 | n1 | `sleep 60`, then `./devops/chaos/verify.sh during $RUN` |
-| 5 | n2 | `./devops/chaos/chaos.sh recover a n2 node 1 $RUN` |
-| 6 | n1 | `sleep 60`, then `kill %1`, then `./devops/chaos/verify.sh after $RUN` |
+1. 👤 LOS TRES, 🟦: `./devops/evidence/collect-logs.sh $RUN $NODO`
+2. 👤 Solo **el que provocó el fallo**, 🟦: `cp benchmarks/results/$RUN/chaos-events.csv benchmarks/results/$RUN/chaos-events-$NODO.csv`
+3. 👤 PABLO, V1, 🟦, todo junto:
 
-Expected: search keeps answering; `during` has books `UNDER_REPLICATED` (none `LOST`) and ends `NOT INTACT`;
-`after` ends `INTACT`. Evidence: `probe-search-summary.txt`, `integrity-during.txt`, `integrity-after.txt`.
+```bash
+for n in 2 3; do
+  ip=10.22.146.11$((n+1))
+  for f in logs-n$n.log chaos-events-n$n.csv drain-n$n.txt; do
+    curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f 2>/dev/null || rm -f benchmarks/results/$RUN/$f
+  done
+done
+ls benchmarks/results/$RUN
+```
 
-Other scenarios, same six steps with another step 3 (new `RUN` for each):
+4. 👤 PABLO: apuntad en `benchmarks/results/$RUN/notes.md` una línea con lo que pasó (cualquier cosa rara, errores, reintentos).
 
-| # | Fault | Step 3 | Expected |
+---
+
+## 4. Pruebas de fallos, Diseño A
+
+Todas las pruebas siguen los **mismos 8 pasos**. Lo único que cambia es el fallo (pasos 4 y 6), que está en la tabla de debajo. La "F" es la fila de `documents/report/faults.md`.
+
+| Paso | Quién | Dónde | Qué |
 |---|---|---|---|
-| 2 | Two nodes (limit test) | n2 and n3 within one second: `chaos.sh crash a n2 node 1 $RUN` and `... n3 node ...` | Books on n2+n3 `INACCESSIBLE`, Consul loses quorum; after: no `LOST` |
-| 3 | Search worker | n2: `chaos.sh crash a n2 worker 1 $RUN` | Gateway stops routing to it; a few failed requests at most |
-| 4 | Crawler/indexer during a load | n2, during `load-corpus.sh` (with `SEARCH_URL`): `chaos.sh crash a n2 worker 1 $RUN` | Another worker takes over; after `INTACT` |
-| 5 | Primary broker | n1: `chaos.sh crash a n1 broker 1 $RUN`; after recovery on n2: `./devops/chaos/drain.sh a n2 n1 $RUN` | Failover to n2 and back; `drain-n2.txt` |
-| 6 | Gateway | n1: `chaos.sh crash a n1 gateway 1 $RUN` | API down until it returns |
+| 1 | LOS TRES | 🟦 (Pablo en V1 **y** V2) | `export RUN=${DIA}_design-a_3nodes_<prueba>_r1` (`<prueba>` = columna *Nombre*) |
+| 2 | PABLO | V1 | `./devops/chaos/verify.sh before $RUN` → `INTACT` |
+| 3 | PABLO | V2 | **Sonda**: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv` (van saliendo líneas con `200`) |
+| 4 | el de la tabla | 🟦 | **comando de fallo** |
+| 5 | PABLO | V1 | esperar **60 s** y `./devops/chaos/verify.sh during $RUN` |
+| 6 | el de la tabla | 🟦 | **comando de recuperar** |
+| 7 | PABLO | V2 | esperar **60 s**, `Ctrl+C` y después `kill %1` (saca el resumen de la sonda) |
+| 8 | PABLO | V1 | `./devops/chaos/verify.sh after $RUN` → `INTACT`, y después la receta **R** |
 
-Routing times (scenario 3): use `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN &`
-instead of `probe.sh`, then `java devops/evidence/Propagation.java benchmarks/results/$RUN search`.
+| Orden | F | Nombre | Quién falla | Fallo (paso 4) | Recuperar (paso 6) | Lo que tiene que pasar |
+|---|---|---|---|---|---|---|
+| 1 🎥 | F6 | `node` | AIMAR | `./devops/chaos/chaos.sh crash a n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`) | `./devops/chaos/chaos.sh recover a n2 node 1 $RUN` | La sonda sigue en `200`. Consul pone n2 en rojo. `during`: libros `UNDER_REPLICATED`, ninguno `LOST`, y acaba en `NOT INTACT` (es lo normal). `after`: `INTACT` |
+| 2 | F1 | `search` | AIMAR | `./devops/chaos/chaos.sh crash a n2 worker 1 $RUN` | `./devops/chaos/chaos.sh recover a n2 worker 1 $RUN` | El gateway deja de mandarle peticiones; como mucho, alguna petición fallida |
+| 3 | F2 | `freeze` | AMADO | `./devops/chaos/chaos.sh freeze a n3 worker 1 $RUN` | `./devops/chaos/chaos.sh recover a n3 worker 1 $RUN` | Alguna petición tarda hasta 10 s y luego va a otro nodo; Consul lo pone en rojo |
+| 4 | F7 | `consul` | AMADO | `./devops/chaos/chaos.sh crash a n3 consul 1 $RUN` | `./devops/chaos/chaos.sh recover a n3 consul 1 $RUN` | La web de Consul sigue funcionando (quedan 2 de 3 servidores) y la búsqueda sigue respondiendo |
+| 5 | F5 | `broker` | PABLO (en V1) | `./devops/chaos/chaos.sh crash a n1 broker 1 $RUN` | `./devops/chaos/chaos.sh recover a n1 broker 1 $RUN`. 30 s después, **AIMAR**: `./devops/chaos/drain.sh a n2 n1 $RUN` | Los clientes pasan al broker de n2 y vuelven a n1. Aimar tiene `drain-n2.txt` (lo trae la receta R) |
+| 6 | F8 | `gateway` | PABLO (en V1) | `./devops/chaos/chaos.sh crash a n1 gateway 1 $RUN` | `./devops/chaos/chaos.sh recover a n1 gateway 1 $RUN` | La sonda **falla** mientras el gateway está caído (es lo esperado) y vuelve a `200` al recuperarlo. `during` también falla |
 
-**Between tests:** all containers running (`docker ps -a`) and `verify.sh before` `INTACT`. Otherwise reset every
-node: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1`, `node-up.sh`, `load-corpus.sh` (with `SEARCH_URL`).
+**F1 y F2, tiempos de enrutado:** en el paso 3, en vez de la sonda, usad `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN` (se para con `Ctrl+C`, y entonces no hace falta `kill %1`). Después de la receta R, en V1: `java devops/evidence/Propagation.java benchmarks/results/$RUN search`.
 
-## 5. After each test
+**Antes de cada prueba:** si `verify.sh before` no da `INTACT` o `docker ps -a` muestra algo `Exited`, se reinicia todo con el **reinicio** de abajo.
 
-On every node, own name; on the nodes that injected a fault also copy the events file:
+### F3 + F4: crawler e indexer caídos en mitad de una carga
+
+Hace falta un clúster vacío:
+
+1. **Reinicio**: 👤 LOS TRES, 🟦: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`. Después, `node-up` como en la sección 1 (Pablo el primero).
+2. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_load-crash_r1`
+3. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh`
+4. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash a n2 worker 1 $RUN`
+5. 👤 AIMAR, 30 s después: `./devops/chaos/chaos.sh recover a n2 worker 1 $RUN`
+6. 👤 PABLO, cuando la carga diga `Done: 20 books indexed`: `./devops/chaos/verify.sh after $RUN` → `INTACT` (ningún libro perdido). Después, la receta R.
+
+### Opcional (solo si sobra tiempo): dos nodos a la vez
+
+Igual que F6 (`Nombre` = `two-nodes`), pero AIMAR y AMADO hacen el `crash ... node` a la vez ("3, 2, 1, ya"), cada uno con su nodo. Se espera que los libros salgan `INACCESSIBLE`, que Consul pierda el quórum y que en `after` no haya ninguno `LOST`. Al terminar, haced el **reinicio**.
+
+---
+
+## 5. Diseño B
+
+1. 👤 LOS TRES, 🟦: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
+2. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_r1`
+3. Sección 1 con **`b`**: `node-up.sh b n1` (Pablo el primero) y después `node-up.sh b $NODO`. 🎥 Consul con los 3 nodos.
+4. Secciones 2 y 3 tal cual (las mismas órdenes).
+5. Pruebas: como mínimo **F6** (`export RUN=${DIA}_design-b_3nodes_node_r1`, y `chaos.sh crash b n2 node 1 $RUN` / `recover b ...`). Si hay tiempo, F1 con `b`. Se espera que, al caer n2, Hazelcast mueva sus particiones a los otros nodos sin perder datos.
+
+---
+
+## 6. Guardar los resultados en GitHub (PABLO, al final)
+
+🟦 Git Bash, V1:
 
 ```bash
-./devops/evidence/collect-logs.sh $RUN n2
-cp benchmarks/results/$RUN/chaos-events.csv benchmarks/results/$RUN/chaos-events-n2.csv
-```
-
-Copy those files to `benchmarks/results/$RUN/` on n1 and note in `notes.md` what was done and when. At the
-end, `./devops/monitor/monitor-down.sh n1` (own name) and, from n1:
-
-```bash
-git checkout -b test/chaos-runs
+git fetch origin
+git checkout test/chaos-runs          # ya tiene lo del 10 dic
+git pull origin test/chaos-runs
 git add benchmarks/results
-git commit -m "test(chaos): design A fault runs of <date>"
-git push -u origin test/chaos-runs
+git commit -m "test(chaos): design A and B fault runs of $DIA"
+git push origin test/chaos-runs
 ```
 
-## 6. Design B
+## 7. Recoger
 
-On every node: `./devops/deployment/node-down.sh a n1` (own name), then repeat sections 2–5 with `b`
-(`node-up.sh b n1`, `chaos.sh crash b n2 node 1 $RUN`, `RUN=..._design-b_...`). Differences: losing a node also
-moves Hazelcast partitions (no data lost with one backup); losing two nodes loses partitions and search
-returns incomplete results (`verify.sh during` shows it).
+1. 👤 LOS TRES, 🟦: `./devops/deployment/node-down.sh b $NODO`
+2. 👤 AIMAR y AMADO: en la ventana del `jwebserver`, `Ctrl+C`.
+3. 👤 LOS TRES, 🟪 PowerShell (admin): `Remove-NetFirewallRule -DisplayName "TheScratchers*"`
 
-## 7. Video (4–7 min, max 10; unlisted on YouTube; title `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`)
+---
 
-| Time | Shown | Who |
-|---|---|---|
-| 0:00–2:00 | Three computers and Consul with services on three nodes, both designs | Aimar |
-| 2:00–4:30 | Corpus load, searches through the gateway, traffic spread, node-by-task matrix | Amado / Aimar |
-| 4:30–6:30 | Scenario 1: probe running, crash of n2, Consul marks it critical, searches keep answering, `verify.sh during`, `recover`, `verify.sh after` `INTACT` | Pablo |
-| 6:30–7:00 | Recommended design and why (needs the M5 numbers; add it last if not ready) | All |
+## 8. Guion del vídeo (4–7 min, máximo 10; YouTube oculto)
 
-Keep the probe and Consul side by side, say the run id aloud, cut the waits when editing.
+Título: `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`. Mientras se graba: la sonda y Consul a la vez en la pantalla de Pablo, decid en voz alta el nombre del `RUN` y quitad las esperas al editar.
+
+| Tiempo | Qué se ve | Sección | Habla |
+|---|---|---|---|
+| 0:00–2:00 | Los tres ordenadores, `node-up` y Consul con los servicios en 3 nodos (A y B) | 1 y 5 | Aimar |
+| 2:00–4:30 | Carga por los 3 crawlers, búsquedas por el gateway, matriz nodo × tarea | 2 y 3 | Amado / Aimar |
+| 4:30–6:30 | F6: sonda en marcha, n2 cae (`docker ps -a` en el de Aimar), Consul en rojo, búsquedas que siguen respondiendo, `during`, `recover`, `after` `INTACT` | 4, orden 1 | Pablo |
+| 6:30–7:00 | Qué diseño recomendamos y por qué (con los números de M5) | — | Los tres |
+
+---
+
+## Si algo falla
+
+| Problema | Qué hacer |
+|---|---|
+| `build-images`: `invalid file request ... .jar` | El bucle `for f in ...` del 0.7 y repetirlo |
+| `node-up`: `Timed out waiting for ...` | `docker logs ts-a-$NODO-w1-worker-1 2>&1 \| tail -30` y enseñádselo a Aimar |
+| Un nodo no sale en Consul | Ese nodo: `docker ps`. Desde n1: `curl http://<IP>:7001/health`. Si no responde, repetid el 0.4 en ese nodo |
+| `load-corpus`: `Only X of 20 books` | Comprobad que Consul está todo en verde y repetid el mismo comando (los libros ya cargados salen `already_available`) |
+| `verify.sh before` no da `INTACT` | **Reinicio** (sección F3 + F4, paso 1) y volved a cargar (sección 2) |
+| `chaos.sh`: `No container ...` | Lo estáis ejecutando en el ordenador equivocado, o con `a`/`b` cambiado |
+| Se cerró un Git Bash | Repetid el 0.1 (`cd` a `stage_3` y los `export`) y el `export RUN=...` de la prueba |
