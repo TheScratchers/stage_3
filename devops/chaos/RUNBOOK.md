@@ -25,7 +25,7 @@ Documento interno del equipo: se borra del repositorio cuando terminen las ejecu
 
 ---
 
-## 0. Preparación (LOS TRES a la vez, unos 15 min, no se graba)
+## 0. Preparación (LOS TRES a la vez, unos 45 min, no se graba)
 
 **0.1 Abrir Git Bash** 👤 LOS TRES. En el Explorador, abrid la carpeta `stage_3` y haced clic derecho en un hueco → *Mostrar más opciones* → **Open Git Bash here**. Después, en 🟦 Git Bash:
 
@@ -85,7 +85,7 @@ mkdir -p benchmarks/results/hosts
 **0.8 Servidor de ficheros** 👤 **AIMAR y AMADO**. Abrid una **segunda** ventana de Git Bash en `stage_3`, escribid esto y **dejadla abierta toda la sesión**. Sirve para que Pablo se lleve vuestros ficheros:
 
 ```bash
-jwebserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
+java -m jdk.httpserver -b 0.0.0.0 -p 8000 -d "$(pwd -W)/benchmarks/results"
 ```
 
 ---
@@ -151,93 +151,169 @@ ls benchmarks/results/$RUN
 
 ---
 
-## 4. Pruebas, Diseño A
+## 4. Funciones para recoger ficheros (una vez)
 
-👤 LOS TRES (Pablo en V1 **y** V2), 🟦: `export D=a`. Los comandos de las pruebas usan `$D` para valer en los dos diseños.
+Cada prueba deja ficheros en los tres ordenadores. En vez de copiarlos a mano, se define una vez:
 
-Lo que pide el enunciado y en qué prueba está:
-
-| Enunciado | Prueba |
-|---|---|
-| §5.1: un nodo, **con búsquedas y con ingesta/indexación en marcha** (en cada diseño) | **T1** (solo búsquedas, para el vídeo) y **T8** (en mitad de una carga) |
-| §5.1: dos nodos a la vez (prueba límite) | **T9** |
-| §3.3: una instancia nueva entra, una sale y una recuperada vuelve (en cada diseño) | **T2** (entra y sale) y **T3** (vuelve) |
-
-### Plantilla: los mismos 8 pasos en cada prueba
-
-En la tabla de abajo solo cambian el fallo (paso 4) y la recuperación (paso 6). La "F" es la fila de `documents/report/faults.md`.
-
-| Paso | Quién | Dónde | Qué |
-|---|---|---|---|
-| 1 | LOS TRES | 🟦 (Pablo en V1 **y** V2) | `export RUN=${DIA}_design-${D}_3nodes_<nombre>_r1` (`<nombre>` = columna *Nombre*) |
-| 2 | PABLO | V1 | `./devops/chaos/verify.sh before $RUN` → `INTACT` |
-| 3 | PABLO | V2 | **Sonda**: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv` (van saliendo líneas con `200`) |
-| 4 | el de la tabla | 🟦 | **fallo** |
-| 5 | PABLO | V1 | esperar **60 s** y `./devops/chaos/verify.sh during $RUN` |
-| 6 | el de la tabla | 🟦 | **recuperar** |
-| 7 | PABLO | V2 | esperar **60 s**, `Ctrl+C` y después `kill %1` (saca el resumen de la sonda) |
-| 8 | PABLO | V1 | `./devops/chaos/verify.sh after $RUN` → `INTACT`, y después la receta **R** |
-
-**Sonda de rutas (T2, T3 y T4):** en el paso 3, en vez de `probe.sh`, usad `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN`. Se para con `Ctrl+C` en el paso 7 y entonces no hace falta `kill %1`. Después de la receta R, en V1: `java devops/evidence/Propagation.java benchmarks/results/$RUN search`.
-
-| Orden | F | Nombre | Quién | Fallo (paso 4) | Recuperar (paso 6) | Lo que tiene que pasar |
-|---|---|---|---|---|---|---|
-| T1 🎥 | F6 | `node` | AIMAR | `./devops/chaos/chaos.sh crash $D n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`) | `./devops/chaos/chaos.sh recover $D n2 node 1 $RUN` | La sonda sigue en `200` y Consul pone n2 en rojo. `during`: libros `UNDER_REPLICATED`, ninguno `LOST`, y acaba en `NOT INTACT` (es lo normal). `after`: `INTACT` |
-| T2 | — | `join` | AMADO | **Entra un worker nuevo** (solo búsqueda): `date +%s%3N \| tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh $D n3 2`. Esperad 30 s | **Sale**: `./devops/chaos/chaos.sh stop $D n3 worker 2 $RUN` | En Consul aparece una 4.ª instancia de `search` (`n3-w2`, puerto 7013) y en la sonda de rutas empieza a salir `10.22.146.114:7013`. Al pararla, deja de salir |
-| T3 | F1 | `search` | AIMAR | `./devops/chaos/chaos.sh crash $D n2 worker 1 $RUN` | `./devops/chaos/chaos.sh recover $D n2 worker 1 $RUN` | El gateway deja de mandarle peticiones (como mucho, alguna petición fallida) y, al recuperarlo, vuelve a recibir tráfico |
-| T4 | F2 | `freeze` | AMADO | `./devops/chaos/chaos.sh freeze $D n3 worker 1 $RUN` | `./devops/chaos/chaos.sh recover $D n3 worker 1 $RUN` | Alguna petición tarda hasta 10 s y luego va a otro nodo; Consul lo pone en rojo |
-| T5 | F7 | `consul` | AMADO | `./devops/chaos/chaos.sh crash $D n3 consul 1 $RUN` | `./devops/chaos/chaos.sh recover $D n3 consul 1 $RUN` | La web de Consul sigue funcionando (quedan 2 de 3 servidores) y la búsqueda sigue respondiendo |
-| T6 | F5 | `broker` | PABLO (en V1) | `./devops/chaos/chaos.sh crash $D n1 broker 1 $RUN` | `./devops/chaos/chaos.sh recover $D n1 broker 1 $RUN`. 30 s después, **AIMAR**: `./devops/chaos/drain.sh $D n2 n1 $RUN` | Los clientes pasan al broker de n2 y vuelven a n1. Aimar tiene `drain-n2.txt` (lo trae la receta R) |
-| T7 | F8 | `gateway` | PABLO (en V1) | `./devops/chaos/chaos.sh crash $D n1 gateway 1 $RUN` | `./devops/chaos/chaos.sh recover $D n1 gateway 1 $RUN` | La sonda **falla** mientras el gateway está caído (es lo esperado) y vuelve a `200` al recuperarlo. `during` también falla |
-
-**Al acabar T2**, AMADO quita el worker nuevo: `./devops/deployment/node-down.sh $D n3 2`.
-
-**Antes de cada prueba:** si `verify.sh before` no da `INTACT` o `docker ps -a` muestra algo `Exited`, haced el **reinicio** (T8, paso 1) y volved a cargar (sección 2).
-
-### T8: un nodo cae en mitad de una carga (F3 + F4 + F6 con ingesta)
-
-Se tira n2 entero mientras se descargan e indexan libros. Así caen a la vez su crawler y su indexer (filas F3 y F4) y se cubre el §5.1 "con ingesta/indexación en marcha". Hace falta un clúster vacío:
-
-1. **Reinicio** 👤 LOS TRES, 🟦: `REMOVE_DATA=1 ./devops/deployment/node-down.sh $D $NODO`. Después, `node-up` como en la sección 1, con `$D` (`./devops/deployment/node-up.sh $D n1` Pablo el primero, luego `./devops/deployment/node-up.sh $D $NODO`). En Consul, todo en verde.
-2. 👤 LOS TRES (Pablo en V1 y V2): `export RUN=${DIA}_design-${D}_3nodes_node-during-load_r1`
-3. 👤 PABLO, V2: la **sonda** del paso 3 de la plantilla (aquí no hay `verify.sh before`, porque el clúster está vacío).
-4. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh 2>&1 | tee benchmarks/results/$RUN/load.txt`
-5. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash $D n2 node 1 $RUN`
-6. 👤 PABLO, cuando la carga acabe (`Done: ...`), con n2 todavía caído: `./devops/chaos/verify.sh during $RUN`
-7. 👤 AIMAR: `./devops/chaos/chaos.sh recover $D n2 node 1 $RUN`
-8. 👤 PABLO: esperar 60 s; en V2, `Ctrl+C` y `kill %1`; en V1, `./devops/chaos/verify.sh after $RUN` → `INTACT` (ningún libro perdido). Después, la receta R.
-
-Si la carga termina en `Only X of 20 books`, no se repite: es un resultado y se apunta en `notes.md`. Después de `recover`, repetid el mismo `load-corpus` para que entren los que faltan, y luego `verify.sh after`.
-
-### T9: dos nodos a la vez (prueba límite, obligatoria)
-
-La plantilla de 8 pasos con `<nombre>` = `two-nodes`. En el paso 4, **AIMAR y AMADO a la vez** ("3, 2, 1, ya"), cada uno en su ordenador:
+👤 AIMAR y AMADO, en su Git Bash de comandos:
 
 ```bash
-./devops/chaos/chaos.sh crash $D $NODO node 1 $RUN
+entregar() { ./devops/evidence/collect-logs.sh $RUN $NODO; [ -f benchmarks/results/$RUN/chaos-events.csv ] && cp benchmarks/results/$RUN/chaos-events.csv benchmarks/results/$RUN/chaos-events-$NODO.csv; true; }
 ```
 
-En el paso 6, los dos: `./devops/chaos/chaos.sh recover $D $NODO node 1 $RUN`. Antes de la receta R, los **dos** hacen el `cp` de `chaos-events` (paso 2 de R).
+👤 PABLO, en la V1:
 
-Es una prueba **límite**: con 3 nodos solo queda uno, así que se esperan fallos y no pasa nada. Se apunta lo que pase:
-- **Diseño A:** libros `INACCESSIBLE` en `during`, Consul sin quórum (1 de 3) y quizá búsquedas que fallan. En `after` no tiene que haber ningún `LOST`.
-- **Diseño B:** Hazelcast pierde las particiones que tenían su original y su copia en n2 y n3, así que la búsqueda puede devolver resultados incompletos incluso en `after`. Si pasa, es el resultado del límite y se explica en el informe.
+```bash
+recoger() { ./devops/evidence/collect-logs.sh $RUN n1; for n in 2 3; do ip=10.22.146.11$((n+1)); for f in logs-n$n.log chaos-events-n$n.csv join-n$n.txt; do curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f 2>/dev/null || rm -f benchmarks/results/$RUN/$f; done; done; ls benchmarks/results/$RUN; }
+```
 
-Al terminar T9 no hace falta reiniciar: la siguiente sección empieza con `REMOVE_DATA`.
+Al final de cada prueba: primero Aimar y Amado escriben `entregar`, luego Pablo `recoger`. Si se cierra
+un Git Bash, hay que volver a pegar la función.
 
----
+## 5. Pruebas, Diseño A
 
-## 5. Diseño B
+Las cuatro pruebas que pide el enunciado, una detrás de otra. Cada una empieza con su `export RUN`,
+que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = sonda de Pablo.
 
-1. 👤 LOS TRES, 🟦: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
-2. 👤 LOS TRES (Pablo en V1 y V2): `export D=b` y `export RUN=${DIA}_design-b_3nodes_r1`
-3. Sección 1 con **`b`**: `./devops/deployment/node-up.sh b n1` (Pablo el primero) y después `./devops/deployment/node-up.sh b $NODO`. 🎥 Consul con los 3 nodos.
-4. Secciones 2 y 3 tal cual (las mismas órdenes).
-5. Pruebas de la sección 4 con `D=b` (los comandos ya llevan `$D`). Mínimo, en este orden: **T1, T2, T3, T8 y T9**. Si hay tiempo, T4–T7. Al caer n2, Hazelcast tiene que mover sus particiones a los otros nodos sin perder datos (tiene una copia de reserva).
+### A.1 Entra un worker nuevo y luego sale (§3.3)
 
----
+1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_join_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN` (se queda escribiendo líneas)
+3. 👤 AMADO: `mkdir -p benchmarks/results/$RUN; date +%s%3N | tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh a n3 2`
+4. Esperad **30 s**. En Consul aparece una 4.ª instancia de `search` (`n3-w2`).
+5. 👤 AMADO: `./devops/chaos/chaos.sh stop a n3 worker 2 $RUN`
+6. Esperad **20 s**. 👤 PABLO, V2: `Ctrl+C`.
+7. 👤 AMADO: `./devops/deployment/node-down.sh a n3 2` y después `entregar`
+8. 👤 AIMAR: `entregar`
+9. 👤 PABLO, V1: `recoger` y después `java devops/evidence/Propagation.java benchmarks/results/$RUN search`
 
-## 6. Guardar los resultados en GitHub (PABLO, al final)
+### A.2 Cae un worker de búsqueda y vuelve (§3.3)
+
+1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_search_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN`
+3. 👤 AIMAR: `./devops/chaos/chaos.sh crash a n2 worker 1 $RUN`
+4. Esperad **20 s**. Consul pone la búsqueda de n2 en rojo.
+5. 👤 AIMAR: `./devops/chaos/chaos.sh recover a n2 worker 1 $RUN`
+6. Esperad **30 s**. 👤 PABLO, V2: `Ctrl+C`.
+7. 👤 AIMAR y AMADO: `entregar`
+8. 👤 PABLO, V1: `recoger` y después `java devops/evidence/Propagation.java benchmarks/results/$RUN search`
+
+### A.3 Cae un nodo en mitad de una carga (§5.1) 🎥
+
+Necesita el clúster vacío.
+
+1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
+2. 👤 PABLO: `./devops/deployment/node-up.sh a n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh a $NODO`. En Consul, todo en verde.
+3. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_node-during-load_r1`
+4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+5. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh 2>&1 | tee benchmarks/results/$RUN/load.txt`
+6. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash a n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`)
+7. 👤 PABLO, V1, cuando la carga acabe (`Done: ...`), con n2 todavía caído: `./devops/chaos/verify.sh during $RUN`
+8. 👤 AIMAR: `./devops/chaos/chaos.sh recover a n2 node 1 $RUN`
+9. Esperad **60 s**. 👤 PABLO, V2: `Ctrl+C` y después `kill %1`
+10. 👤 PABLO, V1: `./devops/chaos/verify.sh after $RUN` → `INTACT`
+11. 👤 AIMAR y AMADO: `entregar`. 👤 PABLO, V1: `recoger`
+
+Lo esperado: la sonda sigue en `200`, Consul pone n2 en rojo y en `after` no hay ningún libro `LOST`.
+Si la carga acaba en `Only X of 20 books`, se apunta en `notes.md`, se repite el mismo `load-corpus`
+después del paso 8 y luego el paso 10.
+
+### A.4 Caen dos nodos a la vez (§5.1, prueba límite)
+
+El clúster ya tiene los 20 libros de la prueba anterior.
+
+1. 👤 LOS TRES: `export RUN=${DIA}_design-a_3nodes_two-nodes_r1`
+2. 👤 PABLO, V1: `./devops/chaos/verify.sh before $RUN` → `INTACT`
+3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+4. 👤 AIMAR y AMADO a la vez ("3, 2, 1, ya"): `./devops/chaos/chaos.sh crash a $NODO node 1 $RUN`
+5. Esperad **60 s**. 👤 PABLO, V1: `./devops/chaos/verify.sh during $RUN`
+6. 👤 AIMAR y AMADO: `./devops/chaos/chaos.sh recover a $NODO node 1 $RUN`
+7. Esperad **60 s**. 👤 PABLO, V2: `Ctrl+C` y después `kill %1`
+8. 👤 PABLO, V1: `./devops/chaos/verify.sh after $RUN`
+9. 👤 AIMAR y AMADO: `entregar`. 👤 PABLO, V1: `recoger`
+
+Es una prueba **límite**: con 3 nodos solo queda uno, así que se esperan fallos y se apuntan en `notes.md`.
+
+## 6. Cambiar al Diseño B 🎥
+
+1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO`
+2. 👤 PABLO: `./devops/deployment/node-up.sh b n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh b $NODO`.
+3. 👤 PABLO: Consul con los 3 nodos en verde (🎥, es el despliegue de B para el vídeo).
+4. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_r1`
+5. 👤 PABLO, V1: cargar los 20 libros por los 3 crawlers:
+
+```bash
+G=http://10.22.146.112/api
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.112:7001 ./devops/deployment/load-corpus.sh /tmp/libros-1
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.113:7001 ./devops/deployment/load-corpus.sh /tmp/libros-2
+SEARCH_URL=$G CRAWLER_URL=http://10.22.146.114:7001 ./devops/deployment/load-corpus.sh /tmp/libros-3
+curl -s $G/search/filters | grep -o '"total_books":[0-9]*'     # 20
+```
+
+## 7. Pruebas, Diseño B
+
+Las cuatro pruebas que pide el enunciado, una detrás de otra. Cada una empieza con su `export RUN`,
+que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = sonda de Pablo.
+
+### B.1 Entra un worker nuevo y luego sale (§3.3)
+
+1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_join_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN` (se queda escribiendo líneas)
+3. 👤 AMADO: `mkdir -p benchmarks/results/$RUN; date +%s%3N | tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh b n3 2`
+4. Esperad **30 s**. En Consul aparece una 4.ª instancia de `search` (`n3-w2`).
+5. 👤 AMADO: `./devops/chaos/chaos.sh stop b n3 worker 2 $RUN`
+6. Esperad **20 s**. 👤 PABLO, V2: `Ctrl+C`.
+7. 👤 AMADO: `./devops/deployment/node-down.sh b n3 2` y después `entregar`
+8. 👤 AIMAR: `entregar`
+9. 👤 PABLO, V1: `recoger` y después `java devops/evidence/Propagation.java benchmarks/results/$RUN search`
+
+### B.2 Cae un worker de búsqueda y vuelve (§3.3)
+
+1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_search_r1`
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" $RUN`
+3. 👤 AIMAR: `./devops/chaos/chaos.sh crash b n2 worker 1 $RUN`
+4. Esperad **20 s**. Consul pone la búsqueda de n2 en rojo.
+5. 👤 AIMAR: `./devops/chaos/chaos.sh recover b n2 worker 1 $RUN`
+6. Esperad **30 s**. 👤 PABLO, V2: `Ctrl+C`.
+7. 👤 AIMAR y AMADO: `entregar`
+8. 👤 PABLO, V1: `recoger` y después `java devops/evidence/Propagation.java benchmarks/results/$RUN search`
+
+### B.3 Cae un nodo en mitad de una carga (§5.1)
+
+Necesita el clúster vacío.
+
+1. 👤 LOS TRES: `REMOVE_DATA=1 ./devops/deployment/node-down.sh b $NODO`
+2. 👤 PABLO: `./devops/deployment/node-up.sh b n1`. Cuando acabe, 👤 AIMAR y AMADO: `./devops/deployment/node-up.sh b $NODO`. En Consul, todo en verde.
+3. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_node-during-load_r1`
+4. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+5. 👤 PABLO, V1: `SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh 2>&1 | tee benchmarks/results/$RUN/load.txt`
+6. 👤 AIMAR, cuando Pablo diga "ya" (cuando lleve unos 5 libros): `./devops/chaos/chaos.sh crash b n2 node 1 $RUN` y después `docker ps -a` (todo `Exited`)
+7. 👤 PABLO, V1, cuando la carga acabe (`Done: ...`), con n2 todavía caído: `./devops/chaos/verify.sh during $RUN`
+8. 👤 AIMAR: `./devops/chaos/chaos.sh recover b n2 node 1 $RUN`
+9. Esperad **60 s**. 👤 PABLO, V2: `Ctrl+C` y después `kill %1`
+10. 👤 PABLO, V1: `./devops/chaos/verify.sh after $RUN` → `INTACT`
+11. 👤 AIMAR y AMADO: `entregar`. 👤 PABLO, V1: `recoger`
+
+Lo esperado: la sonda sigue en `200`, Consul pone n2 en rojo y en `after` no hay ningún libro `LOST`.
+Si la carga acaba en `Only X of 20 books`, se apunta en `notes.md`, se repite el mismo `load-corpus`
+después del paso 8 y luego el paso 10.
+
+### B.4 Caen dos nodos a la vez (§5.1, prueba límite)
+
+El clúster ya tiene los 20 libros de la prueba anterior.
+
+1. 👤 LOS TRES: `export RUN=${DIA}_design-b_3nodes_two-nodes_r1`
+2. 👤 PABLO, V1: `./devops/chaos/verify.sh before $RUN` → `INTACT`
+3. 👤 PABLO, V2: `./devops/chaos/probe.sh search "http://10.22.146.112/api/search?q=whale" $RUN & sleep 2; tail -f benchmarks/results/$RUN/probe-search.csv`
+4. 👤 AIMAR y AMADO a la vez ("3, 2, 1, ya"): `./devops/chaos/chaos.sh crash b $NODO node 1 $RUN`
+5. Esperad **60 s**. 👤 PABLO, V1: `./devops/chaos/verify.sh during $RUN`
+6. 👤 AIMAR y AMADO: `./devops/chaos/chaos.sh recover b $NODO node 1 $RUN`
+7. Esperad **60 s**. 👤 PABLO, V2: `Ctrl+C` y después `kill %1`
+8. 👤 PABLO, V1: `./devops/chaos/verify.sh after $RUN`
+9. 👤 AIMAR y AMADO: `entregar`. 👤 PABLO, V1: `recoger`
+
+Es una prueba **límite**: con 3 nodos solo queda uno, así que se esperan fallos y se apuntan en `notes.md`.
+## 8. Guardar los resultados de las pruebas en GitHub (PABLO)
 
 1. 👤 PABLO, V1, 🟦: se trae los datos de los ordenadores de Aimar y Amado (paso 0.7), con los servidores
    de ficheros del paso 0.8 todavía abiertos:
@@ -249,12 +325,11 @@ done
 ls benchmarks/results/hosts                          # host-n1.txt, host-n2.txt y host-n3.txt
 ```
 
-2. Todo va a una rama nueva desde `main`. Los logs se añaden con `-f` porque el `.gitignore` excluye
+2. Todo va a una rama nueva desde `main`. `cluster.env` se queda con las IPs (las necesita el benchmark) y no se sube: solo se añade `benchmarks/results`. Los logs se añaden con `-f` porque el `.gitignore` excluye
    los `*.log`: antes de añadirlos, abrid uno y comprobad que solo tiene la salida de los servicios.
    👤 PABLO, V1, 🟦:
 
 ```bash
-git checkout -- devops/deployment/cluster.env        # las IPs no se suben
 git checkout main
 git pull origin main
 git checkout -b test/lab-runs-$DIA
@@ -267,22 +342,64 @@ git push -u origin test/lab-runs-$DIA
 
 3. Abrid la PR con el enlace que escribe el `push`.
 
-## 7. Recoger
+## 9. Benchmark, ronda 1 (PABLO lanza, no se graba)
+
+1. 👤 PABLO, en una ventana nueva que no se cierra (el espejo de libros; el primero tarda unos minutos):
+
+```bash
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror fetch --books samples/bench-books.txt --dir ~/bench-mirror
+java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080
+```
+
+2. 👤 LOS TRES, nodos vacíos: `for d in a b; do for w in 2 1; do REMOVE_DATA=1 ./devops/deployment/node-down.sh $d $NODO $w; done; done`
+3. 👤 PABLO, V1, las cuatro configuraciones en este orden (unos 20 min cada una):
+
+| | Comando | Quién arranca nodos |
+|---|---|---|
+| 1 | `./benchmarks/cluster/run-pair.sh 1node 1` | Solo Pablo |
+| 2 | `./benchmarks/cluster/run-pair.sh 2nodes 1` | Pablo y Aimar |
+| 3 | `./benchmarks/cluster/run-pair.sh 3nodes 1` | Los tres |
+| 4 | `./benchmarks/cluster/run-pair.sh 3nodes-2w 1` | Los tres, dos `node-up` cada uno (workers 1 y 2) |
+
+En cada una:
+   1. El script escribe líneas `n1: ...`, `n2: ...`, `n3: ...`: **cada uno pega las suyas sin el `n1:`**.
+   2. Cuando a todos les salga `Logs: ...`, PABLO pulsa **Enter**. Mide solo.
+   3. Cada uno pega sus líneas de `monitor-down` y `node-down`, y PABLO pulsa **Enter**.
+   4. Igual con el otro diseño. Al final tiene que decir **EQUIVALENT**.
+   5. 👤 PABLO, V1, una vez por cada `run ...` que escribió el script (A y B):
+
+```bash
+export RUN=<id que escribió el script>
+for n in 2 3; do ip=10.22.146.11$((n+1)); for f in resources-n$n.csv resources-summary-n$n.csv; do curl -fsS -o benchmarks/results/$RUN/$f http://$ip:8000/$RUN/$f 2>/dev/null; done; done
+```
+
+4. 👤 PABLO, V1, al acabar las cuatro (misma rama de la sección 8):
+
+```bash
+git add benchmarks/results
+git add -f benchmarks/results/*/logs-*.log 2>/dev/null
+git commit -m "test(bench): paired design A/B runs of $DIA"
+git push
+```
+
+Amado tiene que cambiar después `documents/report/benchmark.md` a una repetición.
+
+## 10. Recoger
 
 1. 👤 LOS TRES, 🟦: `./devops/deployment/node-down.sh b $NODO`
-2. 👤 AIMAR y AMADO: en la ventana del `jwebserver`, `Ctrl+C`.
+2. 👤 AIMAR y AMADO: en la ventana del servidor de ficheros, `Ctrl+C`.
 
 ---
 
-## 8. Guion del vídeo (4–7 min, máximo 10; YouTube oculto)
+## 11. Guion del vídeo (4–7 min, máximo 10; YouTube oculto)
 
 Título: `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`. Mientras se graba: la sonda y Consul a la vez en la pantalla de Pablo, decid en voz alta el nombre del `RUN` y quitad las esperas al editar.
 
 | Tiempo | Qué se ve | Sección | Habla |
 |---|---|---|---|
-| 0:00–2:00 | Los tres ordenadores, `node-up` y Consul con los servicios en 3 nodos (A y B) | 1 y 5 | Aimar |
+| 0:00–2:00 | Los tres ordenadores, `node-up` y Consul con los servicios en 3 nodos (A y B) | 1 y 6 | Aimar |
 | 2:00–4:30 | Carga por los 3 crawlers, búsquedas por el gateway, matriz nodo × tarea | 2 y 3 | Amado / Aimar |
-| 4:30–6:30 | T1 (F6): sonda en marcha, n2 cae (`docker ps -a` en el de Aimar), Consul en rojo, búsquedas que siguen respondiendo, `during`, `recover`, `after` `INTACT` | 4, T1 | Pablo |
+| 4:30–6:30 | A.3: carga en marcha, n2 cae (`docker ps -a` en el de Aimar), Consul en rojo, búsquedas que siguen respondiendo, `during`, `recover`, `after` `INTACT` | 5, A.3 | Pablo |
 | 6:30–7:00 | Qué diseño recomendamos y por qué (con los números de M5) | — | Los tres |
 
 ---
@@ -295,6 +412,6 @@ Título: `[Stage 3] Search Engine Project – TheScratchers (ULPGC)`. Mientras s
 | `node-up`: `Timed out waiting for ...` | `docker logs ts-a-$NODO-w1-worker-1 2>&1 \| tail -30` y enseñádselo a Aimar |
 | Un nodo no sale en Consul | Ese nodo: `docker ps`. Desde n1: `curl http://<IP>:7001/health`. Si no responde, `docker logs ts-a-$NODO-w1-worker-1 2>&1 \| tail -30` en ese nodo |
 | `load-corpus`: `Only X of 20 books` | Comprobad que Consul está todo en verde y repetid el mismo comando (los libros ya cargados salen `already_available`) |
-| `verify.sh before` no da `INTACT` | **Reinicio** (T8, paso 1) y volved a cargar (sección 2) |
+| `verify.sh before` no da `INTACT` | Reinicio (paso 1 y 2 de A.3) y volved a cargar los libros |
 | `chaos.sh`: `No container ...` | Lo estáis ejecutando en el ordenador equivocado, o con `a`/`b` cambiado |
-| Se cerró un Git Bash | Repetid el 0.1 (`cd` a `stage_3` y los `export`), el `export D=...` y el `export RUN=...` de la prueba |
+| Se cerró un Git Bash | Repetid el 0.1 (`cd` a `stage_3` y los `export`), la función de la sección 4 y el `export RUN=...` de la prueba |
