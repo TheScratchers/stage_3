@@ -143,6 +143,9 @@ drives the load (n1, or a separate computer with `CONSUL_URL` and `GATEWAY_URL` 
 | `3nodes` | n1, n2, n3 | 1 | physical |
 | `3nodes-2w` | n1, n2, n3 | 2 | process (ports +10, Hazelcast +1) |
 
+`cluster.env` keeps the addresses of the three nodes in every configuration: the printed commands set
+`CLUSTER_NODES` to the nodes that take part (`devops/deployment/README.md`).
+
 Odd repetitions run A then B, even ones B then A. For each design the script prints the `node-up`
 and `monitor-up` commands of every node with the run id and waits; then it measures, in this order,
 into `benchmarks/results/<yyyyMMdd-HHmm>_design-<a|b>_<config>_r<n>/`:
