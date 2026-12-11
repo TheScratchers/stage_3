@@ -182,8 +182,9 @@ que escriben **LOS TRES** (Pablo en V1 **y** V2). V1 = comandos de Pablo, V2 = s
 
 ### A.1 Entra un worker nuevo y luego sale (§3.3)
 
-1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_join_r1`
-2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}` (se queda escribiendo líneas)
+0. 👤 PABLO, solo si quedó un `benchmarks/results/route-search.csv` suelto de un intento anterior (no es de esta prueba): `mkdir -p benchmarks/results/_descartado && mv benchmarks/results/route-search.csv benchmarks/results/_descartado/`
+1. 👤 LOS TRES, y PABLO **en la V1 y en la V2**: `export RUN=${DIA}_design-a_3nodes_join_r2` (`r2` porque el primer intento, `r1`, salió mal y no se reutiliza)
+2. 👤 PABLO, V2: `java devops/evidence/RouteProbe.java search "http://10.22.146.112/api/search?q=whale" ${RUN:?haz el export RUN en esta ventana}` (se queda escribiendo líneas). A los 5 s, en la V1: `wc -l benchmarks/results/$RUN/route-search.csv` tiene que existir y crecer; si no, parad y avisad antes de seguir.
 3. 👤 AMADO: `mkdir -p benchmarks/results/$RUN; date +%s%3N | tee benchmarks/results/$RUN/join-n3.txt; WORKER_ROLES=search ./devops/deployment/node-up.sh a n3 2`
 4. Esperad **30 s**. En Consul aparece una 4.ª instancia de `search` (`n3-w2`).
 5. 👤 AMADO: `./devops/chaos/chaos.sh stop a n3 worker 2 $RUN`
@@ -255,6 +256,9 @@ SEARCH_URL=$G CRAWLER_URL=http://10.22.146.114:7001 ./devops/deployment/load-cor
 curl -s $G/search/filters | grep -o '"total_books":[0-9]*'     # 20
 ```
 
+6. 👤 PABLO, V1: `./devops/chaos/verify.sh before $RUN` → `INTACT`
+7. **Matriz nodo × tarea del Diseño B** (el enunciado la pide por worker, y la de la sección 3 es solo del A). Repetid los pasos de la **sección 3** con este `RUN`: 👤 LOS TRES `collect-logs`, 👤 PABLO receta **R** y `TaskMatrix`. En la tabla, **cada nodo** tiene que tener `ingest`, `index` y `search`.
+
 ## 7. Pruebas, Diseño B
 
 Las cuatro pruebas que pide el enunciado, una detrás de otra. Cada una empieza con su `export RUN`,
@@ -303,6 +307,14 @@ Lo esperado: la sonda sigue en `200`, Consul pone n2 en rojo y en `after` no hay
 Si la carga acaba en `Only X of 20 books`, se apunta en `notes.md`, se repite el mismo `load-corpus`
 después del paso 8 y luego el paso 10.
 
+**Evidencia de Hazelcast (Diseño B, §3.2 del enunciado).** Los indexers son los miembros del clúster Hazelcast y cada línea `Members {size:N` de sus logs dice cuántos hay. 👤 PABLO, V1, después de `recoger`:
+
+```bash
+grep -H "Members {size" benchmarks/results/$RUN/logs-*.log | tee benchmarks/results/$RUN/hazelcast-members.txt
+```
+
+Lo esperado: `size:3` al principio, `size:2` tras caer n2 y otra vez `size:3` después del `recover`. Apuntad en `notes.md` qué miembro (nodo) cayó y cuánto tardó en volver a `size:3`; esa es la prueba del rebalanceo de particiones y copias.
+
 ### B.4 Caen dos nodos a la vez (§5.1, prueba límite)
 
 El clúster ya tiene los 20 libros de la prueba anterior.
@@ -318,6 +330,15 @@ El clúster ya tiene los 20 libros de la prueba anterior.
 9. 👤 AIMAR y AMADO: `entregar`. 👤 PABLO, V1: `recoger`
 
 Es una prueba **límite**: con 3 nodos solo queda uno, así que se esperan fallos y se apuntan en `notes.md`.
+
+**Evidencia de Hazelcast (Diseño B, §3.2 del enunciado).** Los indexers son los miembros del clúster Hazelcast y cada línea `Members {size:N` de sus logs dice cuántos hay. 👤 PABLO, V1, después de `recoger`:
+
+```bash
+grep -H "Members {size" benchmarks/results/$RUN/logs-*.log | tee benchmarks/results/$RUN/hazelcast-members.txt
+```
+
+Lo esperado: `size:3` al principio, `size:1` con los dos nodos caídos y de nuevo `size:3` tras el `recover`. Apuntad en `notes.md` qué miembro (nodo) cayó y cuánto tardó en volver a `size:3`; esa es la prueba del rebalanceo de particiones y copias.
+
 ## 8. Guardar los resultados de las pruebas en GitHub (PABLO)
 
 1. 👤 PABLO, V1, 🟦: se trae los datos de los ordenadores de Aimar y Amado (paso 0.7), con los servidores
