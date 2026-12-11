@@ -12,6 +12,8 @@
 # request is repeated until it succeeds, which publishes the event again without downloading the
 # book again (documents/cluster.md, section 7.5). Settings (environment variables, all optional):
 #   CRAWLER_URL, INDEXER_URL, SEARCH_URL  services to use, e.g. http://n2:7001 (default http://localhost:<port>)
+#   With SEARCH_URL set, in a cluster (e.g. http://10.22.146.112/api), the books are counted there (total_books of
+#   /search/filters): every indexer holds only the part of the books it took from the queue.
 #   INGEST_RETRIES            attempts after a 503 before giving up on a book (default 10)
 #   INGEST_RETRY_DELAY        seconds between those attempts                  (default 3)
 
@@ -51,11 +53,15 @@ foreach ($id in $ids) {
 }
 
 $expected = $ids.Count - $failed
-Write-Host "Waiting until $expected books are indexed ($indexing/index/status)"
+$statusUrl = if ($env:SEARCH_URL) { "$($env:SEARCH_URL)/search/filters" } else { "$indexing/index/status" }
+Write-Host "Waiting until $expected books are indexed ($statusUrl)"
 $deadline = (Get-Date).AddMinutes(5)
 do {
     Start-Sleep -Milliseconds 500
-    try { $indexed = (Invoke-RestMethod -Uri "$indexing/index/status" -TimeoutSec 5).books_indexed } catch { $indexed = 0 }
+    try {
+        $status = Invoke-RestMethod -Uri $statusUrl -TimeoutSec 5
+        $indexed = if ($env:SEARCH_URL) { $status.total_books } else { $status.books_indexed }
+    } catch { $indexed = 0 }
     if ((Get-Date) -gt $deadline) { throw "Only $indexed of $expected books were indexed after 5 minutes" }
 } while ($indexed -lt $expected)
 $search = if ($env:SEARCH_URL) { $env:SEARCH_URL } else { "http://localhost:" + $(if ($env:SEARCH_PORT) { $env:SEARCH_PORT } else { 7003 }) }

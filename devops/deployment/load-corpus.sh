@@ -13,6 +13,9 @@
 # request is repeated until it succeeds, which publishes the event again without downloading the
 # book again (documents/cluster.md, section 7.5). Settings (environment variables, all optional):
 #   CRAWLER_URL, INDEXER_URL, SEARCH_URL  services to use, e.g. http://n2:7001 (default http://localhost:<port>)
+#   SEARCH_URL                 in a cluster, the public API (e.g. http://10.22.146.112/api): the books are then
+#                              counted there (total_books of /search/filters), because every indexer holds only
+#                              the part of the books it took from the queue
 #   INGEST_RETRIES            attempts after a 503 before giving up on a book (default 10)
 #   INGEST_RETRY_DELAY        seconds between those attempts                  (default 3)
 set -euo pipefail
@@ -57,10 +60,15 @@ for id in "${ids[@]}"; do
 done
 
 expected=$((${#ids[@]} - failed))
-echo "Waiting until $expected books are indexed ($INDEXING/index/status)"
+if [ -n "${SEARCH_URL:-}" ]; then
+    status_url="$SEARCH_URL/search/filters"; status_key='"total_books"'
+else
+    status_url="$INDEXING/index/status"; status_key='"books_indexed"'
+fi
+echo "Waiting until $expected books are indexed ($status_url)"
 indexed=0
 for _ in $(seq 1 600); do
-    indexed="$(curl -fsS "$INDEXING/index/status" 2>/dev/null | grep -o '"books_indexed":[0-9]*' | cut -d: -f2 || true)"
+    indexed="$(curl -fsS "$status_url" 2>/dev/null | grep -o "$status_key:[0-9]*" | cut -d: -f2 || true)"
     [ "${indexed:-0}" -ge "$expected" ] && break
     sleep 0.5
 done

@@ -28,7 +28,9 @@ Two ways of running the system:
 
    On Windows: `.\devops\deployment\node-up.ps1 a n1`. Use `b` instead of `a` for Design B.
 5. Load the corpus through any crawler, for example
-   `CRAWLER_URL=http://<n2 address>:7001 ./devops/deployment/load-corpus.sh`. A `503` (broker
+   `SEARCH_URL=http://<n1 address>/api CRAWLER_URL=http://<n2 address>:7001 ./devops/deployment/load-corpus.sh`.
+   With `SEARCH_URL` the script counts the books through the gateway: each indexer holds only the part of the
+   books it took from the queue, so waiting for its own count would never reach the total. A `503` (broker
    unavailable) is retried (`INGEST_RETRIES`, default 10, every `INGEST_RETRY_DELAY` = 3 s).
 6. Search through the gateway on n1, which only forwards to ready search instances:
    `curl "http://<n1 address>/api/search?q=whale"`. The `X-Upstream-Addr` response header tells

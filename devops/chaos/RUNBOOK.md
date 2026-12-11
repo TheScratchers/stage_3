@@ -75,7 +75,7 @@ one is missing: *PowerShell* `Test-NetConnection 10.22.146.113 -Port 7001` and r
 ## 3. Corpus and baseline (n1)
 
 ```bash
-./devops/deployment/load-corpus.sh
+SEARCH_URL=http://10.22.146.112/api ./devops/deployment/load-corpus.sh   # SEARCH_URL: counts the books in the whole cluster
 ./devops/chaos/verify.sh before $RUN          # must end in INTACT
 ```
 
@@ -113,7 +113,7 @@ Other scenarios, same six steps with another step 3 (new `RUN` for each):
 |---|---|---|---|
 | 2 | Two nodes (limit test) | n2 and n3 within one second: `chaos.sh crash a n2 node 1 $RUN` and `... n3 node ...` | Books on n2+n3 `INACCESSIBLE`, Consul loses quorum; after: no `LOST` |
 | 3 | Search worker | n2: `chaos.sh crash a n2 worker 1 $RUN` | Gateway stops routing to it; a few failed requests at most |
-| 4 | Crawler/indexer during a load | n2, during `load-corpus.sh`: `chaos.sh crash a n2 worker 1 $RUN` | Another worker takes over; after `INTACT` |
+| 4 | Crawler/indexer during a load | n2, during `load-corpus.sh` (with `SEARCH_URL`): `chaos.sh crash a n2 worker 1 $RUN` | Another worker takes over; after `INTACT` |
 | 5 | Primary broker | n1: `chaos.sh crash a n1 broker 1 $RUN`; after recovery on n2: `./devops/chaos/drain.sh a n2 n1 $RUN` | Failover to n2 and back; `drain-n2.txt` |
 | 6 | Gateway | n1: `chaos.sh crash a n1 gateway 1 $RUN` | API down until it returns |
 
@@ -121,7 +121,7 @@ Routing times (scenario 3): use `java devops/evidence/RouteProbe.java search "ht
 instead of `probe.sh`, then `java devops/evidence/Propagation.java benchmarks/results/$RUN search`.
 
 **Between tests:** all containers running (`docker ps -a`) and `verify.sh before` `INTACT`. Otherwise reset every
-node: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1`, `node-up.sh`, `load-corpus.sh`.
+node: `REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1`, `node-up.sh`, `load-corpus.sh` (with `SEARCH_URL`).
 
 ## 5. After each test
 
