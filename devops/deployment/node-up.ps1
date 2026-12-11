@@ -14,6 +14,9 @@
 #   INDEX_PEERS      Design A: host:port of every indexer and search instance, for the index copies
 #                    (default: built from cluster.env, see WORKERS_PER_NODE)
 #   WORKERS_PER_NODE Design A: workers per node to list in INDEX_PEERS (default 1; same on every node)
+#   CLUSTER_NODES    nodes that take part, e.g. "n1 n2": Consul waits only for these servers, and INDEX_PEERS
+#                    and HAZELCAST_MEMBERS list only these nodes (default: every node of cluster.env;
+#                    same on every node)
 #   INDEX_MAX_LAG_SECONDS  Design A: lag after which a copy stops being ready (default 10)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
@@ -39,6 +42,19 @@ foreach ($key in $cluster.Keys) { [Environment]::SetEnvironmentVariable($key, $c
 $nodeHost = $cluster["$($Node.ToUpper())_HOST"]
 if (-not $nodeHost) { throw "$($Node.ToUpper())_HOST is not set in devops\deployment\cluster.env" }
 
+function Test-InList($item, $list) { return (" " + $list + " ").Contains(" $item ") }
+
+# Nodes that take part: CLUSTER_NODES, or every node of cluster.env.
+$clusterNodes = if ($env:CLUSTER_NODES) { @($env:CLUSTER_NODES -split '\s+' | Where-Object { $_ }) } else {
+    @($cluster.Keys | Where-Object { $_ -match '^N[0-9]+_HOST$' } | Sort-Object | ForEach-Object { ($_ -replace '_HOST$', '').ToLower() })
+}
+foreach ($n in $clusterNodes) {
+    if ($n -cnotmatch '^n[0-9]+$' -or -not $cluster["$($n.ToUpper())_HOST"]) {
+        throw "CLUSTER_NODES: $n has no address in devops\deployment\cluster.env"
+    }
+}
+if ($clusterNodes -notcontains $Node) { throw "$Node is not in CLUSTER_NODES ($clusterNodes)" }
+
 $env:NODE_NAME = $Node
 $env:WORKER_ID = "$Node-w$Worker"
 # Other nodes reach this worker at its node address. On a single computer, Consul and the gateway
@@ -63,7 +79,7 @@ $env:HAZELCAST_PORT = 5701 + $Worker - 1
 if ($Design -eq "a" -and -not $env:INDEX_PEERS) {
     $perNode = if ($env:WORKERS_PER_NODE) { [int]$env:WORKERS_PER_NODE } else { 1 }
     $peers = @()
-    foreach ($key in ($cluster.Keys | Where-Object { $_ -match '^N[0-9]+_HOST$' } | Sort-Object)) {
+    foreach ($key in ($clusterNodes | ForEach-Object { "$($_.ToUpper())_HOST" })) {
         $peerHost = if ($cluster[$key] -eq "host-gateway") { $env:ADVERTISE_HOST } else { $cluster[$key] }
         for ($i = 1; $i -le $perNode; $i++) {
             $offset = 10 * ($i - 1)
@@ -80,7 +96,7 @@ if ($Design -eq "a" -and -not $env:INDEX_PEERS) {
 if ($Design -eq "b" -and -not $env:HAZELCAST_MEMBERS) {
     $perNode = if ($env:WORKERS_PER_NODE) { [int]$env:WORKERS_PER_NODE } else { 1 }
     $members = @()
-    foreach ($key in ($cluster.Keys | Where-Object { $_ -match '^N[0-9]+_HOST$' } | Sort-Object)) {
+    foreach ($key in ($clusterNodes | ForEach-Object { "$($_.ToUpper())_HOST" })) {
         $memberHost = if ($cluster[$key] -eq "host-gateway") { $env:ADVERTISE_HOST } else { $cluster[$key] }
         for ($i = 1; $i -le $perNode; $i++) {
             $members += "$($memberHost):$(5700 + $i)"
@@ -90,8 +106,6 @@ if ($Design -eq "b" -and -not $env:HAZELCAST_MEMBERS) {
     $env:HAZELCAST_MEMBERS = ($members | Select-Object -Unique) -join ","
 }
 
-function Test-InList($item, $list) { return (" " + $list + " ").Contains(" $item ") }
-
 $profileArgs = @()
 if ($Worker -eq 1) {
     $profileArgs += @("--profile", "consul")
@@ -100,11 +114,13 @@ if ($Worker -eq 1) {
 }
 
 # Consul agent: on one computer a single server; in the lab a server on CONSUL_SERVER_NODES (or a
-# client) that advertises the node address and joins the other servers.
+# client) that advertises the node address and joins the other servers. Only the servers that take part
+# count: with -bootstrap-expect=3 and two nodes, Consul would never elect a leader.
 if ($nodeHost -eq "host-gateway") {
     $env:CONSUL_ARGS = "-server -bootstrap-expect=1"
 } else {
-    $servers = @($cluster["CONSUL_SERVER_NODES"] -split '\s+' | Where-Object { $_ })
+    $servers = @($cluster["CONSUL_SERVER_NODES"] -split '\s+' | Where-Object { $clusterNodes -contains $_ })
+    if (-not $servers) { throw "No node of CONSUL_SERVER_NODES is in CLUSTER_NODES ($clusterNodes)" }
     $consulArgs = "-advertise=$nodeHost"
     foreach ($server in $servers) {
         if ($server -ne $Node) { $consulArgs += " -retry-join=" + $cluster["$($server.ToUpper())_HOST"] }

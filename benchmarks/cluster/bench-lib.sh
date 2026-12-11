@@ -55,23 +55,16 @@ describe_host() {
     echo "git: $(git rev-parse --short HEAD)$(git diff --quiet || echo ' (modified)')"
 }
 
-hz_members() {
-    local members="" node w
-    for node in $nodes; do for w in $(seq 1 "$workers"); do members="$members,$node:$((5700 + w))"; done; done
-    echo "${members#,}"
-}
-
 # print_up DESIGN RUN [MONITOR]: MONITOR=0 leaves out the monitor (it is already running).
 print_up() {
     local design="$1" run="$2" monitor="${3:-1}" node w extra=""
     [ "$config" = "1node" ] && extra="DATALAKE_REPLICAS=1 "
-    [ "$design" = "b" ] && extra="${extra}HAZELCAST_MEMBERS=$(hz_members) "
     echo
     echo "=== Design $(echo "$design" | tr '[:lower:]' '[:upper:]'), $config, run $run"
     echo "On every node, from the repository root (nodes must be empty: see the node-down commands):"
     for node in $nodes; do
         for w in $(seq 1 "$workers"); do
-            echo "  $node: ${extra}GUTENBERG_BASE_URL=$MIRROR_URL TASK_LOG_SEARCH=false WORKERS_PER_NODE=$workers ./devops/deployment/node-up.sh $design $node $w"
+            echo "  $node: CLUSTER_NODES=\"$nodes\" ${extra}GUTENBERG_BASE_URL=$MIRROR_URL TASK_LOG_SEARCH=false WORKERS_PER_NODE=$workers ./devops/deployment/node-up.sh $design $node $w"
         done
         if [ "$monitor" = "1" ]; then echo "  $node: ./devops/monitor/monitor-up.sh $node $run"; fi
     done

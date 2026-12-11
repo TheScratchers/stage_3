@@ -15,6 +15,9 @@
 #   INDEX_PEERS      Design A: host:port of every indexer and search instance, for the index copies
 #                    (default: built from cluster.env, see WORKERS_PER_NODE)
 #   WORKERS_PER_NODE Design A: workers per node to list in INDEX_PEERS (default 1; same on every node)
+#   CLUSTER_NODES    nodes that take part, e.g. "n1 n2": Consul waits only for these servers, and INDEX_PEERS
+#                    and HAZELCAST_MEMBERS list only these nodes (default: every node of cluster.env;
+#                    same on every node)
 #   INDEX_MAX_LAG_SECONDS  Design A: lag after which a copy stops being ready (default 10)
 #   JAVA_OPTS        JVM options of every role        (default -Xmx1g)
 #   IMAGE_TAG        image tag to run                 (default latest)
@@ -39,6 +42,17 @@ node_var="$(echo "$node" | tr '[:lower:]' '[:upper:]')_HOST"
 node_host="${!node_var:-}"
 [ -n "$node_host" ] || { echo "$node_var is not set in devops/deployment/cluster.env" >&2; exit 1; }
 
+in_list() { echo " $2 " | grep -q " $1 "; }
+host_of() { local var; var="$(echo "$1" | tr '[:lower:]' '[:upper:]')_HOST"; echo "${!var:-}"; }
+
+# Nodes that take part: CLUSTER_NODES, or every node of cluster.env.
+cluster_nodes="${CLUSTER_NODES:-$(grep -oE '^N[0-9]+_HOST' devops/deployment/cluster.env | sed 's/_HOST$//' | tr 'N\n' 'n ')}"
+for n in $cluster_nodes; do
+    echo "$n" | grep -Eq '^n[0-9]+$' && [ -n "$(host_of "$n")" ] || {
+        echo "CLUSTER_NODES: $n has no address in devops/deployment/cluster.env" >&2; exit 1; }
+done
+in_list "$node" "$cluster_nodes" || { echo "$node is not in CLUSTER_NODES ($cluster_nodes)" >&2; exit 1; }
+
 export NODE_NAME="$node"
 export WORKER_ID="$node-w$worker"
 # Other nodes reach this worker at its node address. On a single computer, Consul and the gateway
@@ -60,8 +74,8 @@ export HAZELCAST_PORT=$((5701 + worker - 1))
 # and search instance of the cluster (it skips itself). The list is the same on every node.
 if [ "$design" = "a" ] && [ -z "${INDEX_PEERS:-}" ]; then
     peers=""
-    for var in $(grep -oE '^N[0-9]+_HOST' devops/deployment/cluster.env); do
-        peer_host="${!var}"
+    for n in $cluster_nodes; do
+        peer_host="$(host_of "$n")"
         [ "$peer_host" = "host-gateway" ] && peer_host="$ADVERTISE_HOST"
         for i in $(seq 1 "${WORKERS_PER_NODE:-1}"); do
             offset=$((10 * (i - 1)))
@@ -77,8 +91,8 @@ fi
 # the member of every worker of every node (port 5700 + worker number) and is the same on every node.
 if [ "$design" = "b" ] && [ -z "${HAZELCAST_MEMBERS:-}" ]; then
     members=""
-    for var in $(grep -oE '^N[0-9]+_HOST' devops/deployment/cluster.env); do
-        member_host="${!var}"
+    for n in $cluster_nodes; do
+        member_host="$(host_of "$n")"
         [ "$member_host" = "host-gateway" ] && member_host="$ADVERTISE_HOST"
         for i in $(seq 1 "${WORKERS_PER_NODE:-1}"); do
             members="$members,$member_host:$((5700 + i))"
@@ -89,9 +103,6 @@ if [ "$design" = "b" ] && [ -z "${HAZELCAST_MEMBERS:-}" ]; then
     export HAZELCAST_MEMBERS
 fi
 
-in_list() { echo " $2 " | grep -q " $1 "; }
-host_of() { local var; var="$(echo "$1" | tr '[:lower:]' '[:upper:]')_HOST"; echo "${!var:-}"; }
-
 profiles=()
 if [ "$worker" -eq 1 ]; then
     profiles+=(--profile consul)
@@ -100,16 +111,19 @@ if [ "$worker" -eq 1 ]; then
 fi
 
 # Consul agent: on one computer a single server; in the lab a server on CONSUL_SERVER_NODES (or a
-# client) that advertises the node address and joins the other servers.
+# client) that advertises the node address and joins the other servers. Only the servers that take part
+# count: with -bootstrap-expect=3 and two nodes, Consul would never elect a leader.
 if [ "$node_host" = "host-gateway" ]; then
     CONSUL_ARGS="-server -bootstrap-expect=1"
 else
     CONSUL_ARGS="-advertise=$node_host"
     servers=0
     for server in $CONSUL_SERVER_NODES; do
+        in_list "$server" "$cluster_nodes" || continue
         servers=$((servers + 1))
         [ "$server" = "$node" ] || CONSUL_ARGS="$CONSUL_ARGS -retry-join=$(host_of "$server")"
     done
+    [ "$servers" -gt 0 ] || { echo "No node of CONSUL_SERVER_NODES is in CLUSTER_NODES ($cluster_nodes)" >&2; exit 1; }
     in_list "$node" "$CONSUL_SERVER_NODES" && CONSUL_ARGS="-server -bootstrap-expect=$servers $CONSUL_ARGS"
 fi
 export CONSUL_ARGS

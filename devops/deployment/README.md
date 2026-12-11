@@ -52,8 +52,8 @@ How it works:
   (`failover:(tcp://n1:61616,tcp://n2:61616)?…`) is used unchanged. `ADVERTISE_HOST` is the node's
   own address.
 - Worker 1 of each node also starts the node's **Consul agent**: a server on `CONSUL_SERVER_NODES`
-  (`-bootstrap-expect=3`, joining the other servers), a client elsewhere. Every role registers in
-  that agent (`<role>-<WORKER_ID>`, tag `design-a`/`design-b`, check `GET /ready` every 2 s) and
+  (`-bootstrap-expect` = number of servers, joining the other ones), a client elsewhere. Every role
+  registers in that agent (`<role>-<WORKER_ID>`, tag `design-a`/`design-b`, check `GET /ready` every 2 s) and
   registers again on its own after a Consul restart; it keeps working while Consul is down.
 - The **gateway** (Nginx + consul-template) runs on `GATEWAY_NODE`. Its upstream holds only the
   passing `search` instances of its design and is reloaded when that set changes; an instance that
@@ -67,6 +67,11 @@ How it works:
 - **Process scaling**: `./devops/deployment/node-up.sh a n1 2` starts worker `n1-w2` on the same node
   with the role ports shifted by 10 (7011, 7012, 7013) and Hazelcast on 5702; only worker 1 starts the
   infrastructure.
+- **Fewer nodes**: to run on some of the nodes of `cluster.env`, give the same `CLUSTER_NODES` to every
+  `node-up`, for example `CLUSTER_NODES="n1 n2" ./devops/deployment/node-up.sh a n1`. Consul then
+  waits only for those servers (with three expected and two started it never elects a leader), and
+  `INDEX_PEERS` and `HAZELCAST_MEMBERS` hold only those nodes. Consul remembers its servers in its
+  volume: stop the previous cluster with `REMOVE_DATA=1` before changing the number of nodes.
 - On a single computer leave `cluster.env` as it is (`host-gateway`) and run only `n1`: Consul runs
   as a single server and instances advertise the IPv4 gateway of Docker's bridge network.
 
