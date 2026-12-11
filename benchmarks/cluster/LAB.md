@@ -34,11 +34,11 @@ imágenes) y `export NODO=n1` (o `n2`, `n3`) en cada ordenador.
    java -jar benchmarks/cluster/target/cluster-bench.jar mirror serve --dir ~/bench-mirror --port 8080
    ```
 
-4. **LOS TRES**: el nodo vacío:
+4. **LOS TRES**: el nodo vacío, también el worker 2 (si se hizo la prueba T2 del runbook, n3 tiene
+   un worker 2 con su índice viejo y `3nodes-2w` empezaría con él):
 
    ```bash
-   REMOVE_DATA=1 ./devops/deployment/node-down.sh a $NODO
-   REMOVE_DATA=1 ./devops/deployment/node-down.sh b $NODO
+   for d in a b; do for w in 2 1; do REMOVE_DATA=1 ./devops/deployment/node-down.sh $d $NODO $w; done; done
    ```
 
 ## Cada prueba
@@ -69,13 +69,24 @@ imágenes) y `export NODO=n1` (o `n2`, `n3`) en cada ordenador.
 
 ## Orden
 
-| | Comando (PABLO) | Quién arranca nodos |
+El método del informe (`documents/report/benchmark.md`) pide **tres repeticiones** de cada
+configuración, alternando el orden de los diseños: el último número del comando es la repetición
+(`1` y `3`: A y luego B; `2`: B y luego A, lo hace el script solo). Se hace primero la repetición 1 de
+todas las configuraciones, luego la 2 y luego la 3: así, si se acaba el tiempo, cada configuración
+tiene al menos una. Lo que no se llegue a hacer se cambia después en `benchmark.md`.
+
+| Ronda | Comandos (PABLO), en este orden | Quién arranca nodos |
 |---|---|---|
-| 1 | `./benchmarks/cluster/run-pair.sh 3nodes 1` | Los tres |
-| 2 | `./benchmarks/cluster/run-pair.sh 3nodes-2w 1` | Los tres, **dos** `node-up` cada uno (workers 1 y 2) |
-| 3 | `./benchmarks/cluster/run-pair.sh 2nodes 1` | Pablo y Aimar. Solo con el arreglo de Consul de `1node`/`2nodes` en `main` |
-| 4 | `./benchmarks/cluster/run-pair.sh 1node 1` | Solo Pablo. Igual que el 3 |
-| 5 | `./benchmarks/cluster/run-growing.sh 3nodes 1` | Los tres. M6, solo si queda tiempo: 8 arranques y paradas |
+| r1 | `run-pair.sh 1node 1`, `run-pair.sh 2nodes 1`, `run-pair.sh 3nodes 1`, `run-pair.sh 3nodes-2w 1` | `1node`: solo Pablo. `2nodes`: Pablo y Aimar. `3nodes`: los tres. `3nodes-2w`: los tres, **dos** `node-up` cada uno (workers 1 y 2) |
+| r2 | los mismos cuatro con `2` al final | Igual |
+| r3 | los mismos cuatro con `3` al final | Igual |
+| M6 | `run-growing.sh 3nodes 1` | Los tres. Solo si queda tiempo: 8 arranques y paradas |
+
+Todos los comandos empiezan por `./benchmarks/cluster/`. Cada `run-pair.sh` tarda unos 20 minutos
+(los dos diseños), así que cada ronda son unos 80.
+
+Las líneas de `node-up` que escribe el script llevan `CLUSTER_NODES`: con él, Consul espera solo a los
+nodos de esa configuración. Se copian tal cual.
 
 ## Si algo falla
 
