@@ -37,19 +37,14 @@
 # Options: --only a|b runs one design; --quick uses the 20 sample books and short load levels.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+. benchmarks/cluster/bench-lib.sh
 
 usage() { echo "Usage: $0 <1node|2nodes|3nodes|3nodes-2w> <repetition> [--only a|b] [--quick]" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 args="$*"
-config="$1"; rep="$2"; shift 2
+set_config "$1" || usage
+rep="$2"; shift 2
 echo "$rep" | grep -Eq '^[1-9][0-9]*$' || usage
-case "$config" in
-    1node) nodes="n1"; workers=1 ;;
-    2nodes) nodes="n1 n2"; workers=1 ;;
-    3nodes) nodes="n1 n2 n3"; workers=1 ;;
-    3nodes-2w) nodes="n1 n2 n3"; workers=2 ;;
-    *) usage ;;
-esac
 designs="a b"; [ $((rep % 2)) -eq 0 ] && designs="b a"
 quick=0
 while [ $# -gt 0 ]; do
@@ -60,9 +55,6 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-CONSUL_URL="${CONSUL_URL:-http://localhost:8500}"
-GATEWAY_URL="${GATEWAY_URL:-http://localhost/api}"
-MIRROR_URL="${MIRROR_URL:-http://n1:8080}"
 BOOKS="${BOOKS:-samples/bench-books.txt}"
 SEARCH_CLIENTS="${SEARCH_CLIENTS:-1,2,4,8,16,32}"
 WARMUP_S="${WARMUP_S:-10}"; DURATION_S="${DURATION_S:-30}"
@@ -71,73 +63,7 @@ FRESHNESS_BOOKS="${FRESHNESS_BOOKS:-samples/books.txt}"
 if [ "$quick" = "1" ]; then
     BOOKS=samples/books.txt; SEARCH_CLIENTS=1,4; WARMUP_S=2; DURATION_S=5; INDEXING_LOAD_S=5
 fi
-bench=benchmarks/cluster/target/cluster-bench.jar
-load=benchmarks/load-client/target/load-client.jar
-for jar in "$bench" "$load"; do
-    [ -f "$jar" ] || { echo "$jar not found: run mvn clean verify first" >&2; exit 1; }
-done
-instances=$(( $(echo "$nodes" | wc -w) * workers ))
-
-pause() {
-    [ "${NO_PROMPT:-0}" = "1" ] && return
-    read -r -p "$1 Press Enter to continue... " _
-}
-
-# Base URLs of a role: from the environment, or the ready instances of the design in Consul.
-discover() {
-    local role="$1" design="$2" var
-    case "$role" in crawler) var=CRAWLERS ;; indexer) var=INDEXERS ;; *) var=SEARCHES ;; esac
-    if [ -n "${!var:-}" ]; then echo "${!var}"; return; fi
-    for _ in $(seq 1 60); do
-        if java -jar "$bench" discover --consul "$CONSUL_URL" --service "$role" --tag "design-$design" \
-            --expect "$instances" 2>/dev/null; then return; fi
-        sleep 2
-    done
-    java -jar "$bench" discover --consul "$CONSUL_URL" --service "$role" --tag "design-$design" --expect "$instances"
-}
-
-describe_host() {
-    echo "host: $(hostname)"
-    uname -a
-    echo "cpus: $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS:-?}")"
-    if command -v free >/dev/null; then free -m; fi
-    java -version 2>&1
-    echo "git: $(git rev-parse --short HEAD)$(git diff --quiet || echo ' (modified)')"
-}
-
-hz_members() {
-    local members="" node w
-    for node in $nodes; do for w in $(seq 1 "$workers"); do members="$members,$node:$((5700 + w))"; done; done
-    echo "${members#,}"
-}
-
-print_up() {
-    local design="$1" run="$2" node w extra=""
-    [ "$config" = "1node" ] && extra="DATALAKE_REPLICAS=1 "
-    [ "$design" = "b" ] && extra="${extra}HAZELCAST_MEMBERS=$(hz_members) "
-    echo
-    echo "=== Design $(echo "$design" | tr '[:lower:]' '[:upper:]'), $config, run $run"
-    echo "On every node, from the repository root (nodes must be empty: see the node-down commands):"
-    for node in $nodes; do
-        for w in $(seq 1 "$workers"); do
-            echo "  $node: ${extra}GUTENBERG_BASE_URL=$MIRROR_URL TASK_LOG_SEARCH=false WORKERS_PER_NODE=$workers ./devops/deployment/node-up.sh $design $node $w"
-        done
-        echo "  $node: ./devops/monitor/monitor-up.sh $node $run"
-    done
-}
-
-print_down() {
-    local design="$1" run="$2" node w
-    echo
-    echo "Design $design done. On every node:"
-    for node in $nodes; do
-        echo "  $node: ./devops/monitor/monitor-down.sh $node"
-        for w in $(seq "$workers" -1 1); do
-            echo "  $node: REMOVE_DATA=1 ./devops/deployment/node-down.sh $design $node $w"
-        done
-    done
-    echo "Then copy benchmarks/results/$run/resources-*.csv of every node into benchmarks/results/$run/ here."
-}
+require_jars
 
 run_design() {
     local design="$1" run="$2" out="benchmarks/results/$2" count=sum
