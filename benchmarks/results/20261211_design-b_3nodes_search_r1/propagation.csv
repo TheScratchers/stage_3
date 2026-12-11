@@ -1,0 +1,5 @@
+event_epoch_ms,action,node,host,kind,propagation_ms,non_2xx_requests
+1797004164972,crash,n2,10.22.146.113,leave,0,0
+1797004188958,recover,n2,10.22.146.113,join,281961,1
+1797004472866,crash,n2,10.22.146.113,leave,0,0
+1797004495271,recover,n2,10.22.146.113,join,4256,0

@@ -1,0 +1,3 @@
+url=http://10.22.146.112/api/search?q=whale
+requests=214 failures=8
+longest_outage_ms=10223 starting_at_epoch_ms=1797004934394

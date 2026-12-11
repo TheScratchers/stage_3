@@ -1,0 +1,11 @@
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n1.log:2026-12-11T15:56:25.467112716Z [indexer] Members {size:1, ver:1} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n1.log:2026-12-11T15:56:43.802156953Z [indexer] Members {size:2, ver:2} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n1.log:2026-12-11T15:56:43.885625016Z [indexer] Members {size:3, ver:3} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n1.log:2026-12-11T15:57:28.734312831Z [indexer] Members {size:2, ver:4} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n1.log:2026-12-11T15:58:40.330282386Z [indexer] Members {size:3, ver:5} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n2.log:2026-12-11T15:56:43.804160594Z [indexer] Members {size:2, ver:2} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n2.log:2026-12-11T15:56:43.876774108Z [indexer] Members {size:3, ver:3} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n2.log:2026-12-11T15:58:40.360383101Z [indexer] Members {size:3, ver:5} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n3.log:2026-12-11T15:56:43.938780345Z [indexer] Members {size:3, ver:3} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n3.log:2026-12-11T15:57:28.772571238Z [indexer] Members {size:2, ver:4} [
+benchmarks/results/20261211_design-b_3nodes_node-during-load_r1/logs-n3.log:2026-12-11T15:58:40.370537779Z [indexer] Members {size:3, ver:5} [
