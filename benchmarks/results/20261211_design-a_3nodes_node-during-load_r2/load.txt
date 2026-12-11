@@ -1,0 +1,24 @@
+Ingesting 20 books through http://localhost:7001
+  11     downloaded
+  84     downloaded
+  1342   downloaded
+  2701   downloaded
+  1661   downloaded
+  98     downloaded
+  345    downloaded
+  76     downloaded
+  74     downloaded
+  43     downloaded
+  174    downloaded
+  46     downloaded
+  120    downloaded
+  1260   downloaded
+  2554   downloaded
+  844    503 (broker unavailable), retry 1/10 in 3s
+  844    downloaded
+  1400   downloaded
+  2591   downloaded
+  5200   downloaded
+  55     downloaded
+Waiting until 20 books are indexed (http://10.22.146.112/api/search/filters)
+Done: 20 books indexed, 0 failed. Try: curl 'http://10.22.146.112/api/search?q=monster'
