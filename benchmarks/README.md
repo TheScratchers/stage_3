@@ -121,7 +121,7 @@ The workers download from it with `GUTENBERG_BASE_URL=http://n1:8080` (printed b
 
 | Command of `cluster-bench.jar` | What it measures | Files |
 |---|---|---|
-| `ingest-index` | Queues the corpus with `POST /crawl/{id}` spread over the crawlers and polls until every book is in the ingestion log (ingestion) and counted by the indexers (indexing): books/s for both, from the first request | `ingest-index-progress.csv`, `ingest-index-summary.csv` |
+| `ingest-index` | Queues the corpus with `POST /crawl/{id}` spread over the crawlers and polls until every book is in the ingestion log (ingestion) and counted by the indexers (indexing): books/s for both, from the first request. With `--searches`, also the time until every search instance serves the whole batch (`visible_s`) | `ingest-index-progress.csv`, `ingest-index-summary.csv` |
 | `equivalence capture` / `compare` | Answers of the query set (`devops/integration-test/cases/corpus-search.json`) through the gateway; two captures are equivalent when every answer is identical except the `indexed_at` and `index_updated_at` timestamps | `equivalence-<design>.tsv`, `equivalence.txt` |
 | `freshness` | For each book, `POST /index/update/{id}` on one indexer, then `GET /books/{id}` on every search instance every 20 ms until it serves the new `indexed_at`; all times are taken on the computer that runs it, so node clocks do not matter | `freshness.csv`, `freshness-summary.csv` |
 | `discover` | Ready instances of one role and design, from Consul | — |
@@ -170,3 +170,41 @@ Docker, a rehearsal on one computer runs against `devops/deployment/start-all.sh
 `GUTENBERG_BASE_URL` pointing to the mirror and one indexer, `INDEXER_REPLICAS=1`) with
 `NO_PROMPT=1 GATEWAY_URL=http://localhost:7003 CRAWLERS=... INDEXERS=... SEARCHES=...` instead of
 Consul; its numbers are not results of the report.
+
+## Growing index: the same batch and queries on larger indexes
+
+`run-growing.sh <config> <repetition>` answers how the cost of one more batch, and of the same
+queries, changes as the index grows. It uses the corpus, mirror, configurations, design order and
+settings of `run-pair.sh` (both load their shared functions from `cluster/bench-lib.sh`).
+
+The batch is always the same 20 books (`samples/books.txt`), added on top of a base of 20, 100, 200
+and 280 other books of `samples/bench-books.txt`. A book cannot be ingested twice, so every size
+starts from empty nodes: the script prints the `node-down` and `node-up` commands between sizes. The
+monitor is started once per design and runs across all of them.
+
+```bash
+./benchmarks/cluster/run-growing.sh 3nodes 1                  # r1: A then B
+./benchmarks/cluster/run-growing.sh 1node 1 --only a --quick  # rehearsal: 5 books on bases of 5, 10 and 15
+```
+
+Each design writes `benchmarks/results/<yyyyMMdd-HHmm>_design-<a|b>_<config>-growing_r<n>/`:
+
+| File | Content |
+|---|---|
+| `growing.csv` | One row per base size: time of the base and of the batch (ingestion, indexing, books/s), time until every search instance serves the batch (`batch_visible_s`) and, per concurrency level `c<n>`, errors, throughput, mean, p95 and maximum latency |
+| `size-<N>/base/`, `size-<N>/batch/` | Raw files of `ingest-index`; `base.txt` and `batch.txt` are the exact book lists |
+| `size-<N>/load/` | Raw files of the load client (1 and 8 clients, 10 s warm-up, 30 s measured) |
+| `size-<N>/equivalence-<design>.tsv`, `equivalence.txt` | Answers of the query set, compared between the designs at every size |
+| `command.txt`, `host.txt`, `pair.txt` | As in a paired run |
+
+Compare the designs on `batch_visible_s`: `batch_index_s` ends when the indexers commit, and in Design A
+the search copies still have to pull the batch. Both are polled every 200 ms. Each step waits until every
+search instance serves its books, so the batch and the queries never overlap copies still pulling.
+
+The smallest base is 20 books and not 0 because on an empty index the batch is indexed by JVMs that
+have just started: in rehearsals of Design B it took longer there than on a base of 20. `SIZES=0,...`
+still works, read as a cold start.
+
+For a rehearsal without Docker, `UP_CMD` and `DOWN_CMD` replace the prompts with commands that start
+and empty a local system (`start-all.sh`, `stop-all.sh` and deleting `DATA_DIR`; the design is in
+`$DESIGN`).

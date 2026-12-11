@@ -23,6 +23,11 @@ import java.util.Set;
  * B every indexer sees the whole distributed index, and so do indexers that share one datamart
  * ({@code start-all} on one computer), so the largest count is used. Both rates are measured from the
  * first request, so indexing includes the ingestion it waits for; the report states it.
+ *
+ * <p>With search instances, it also waits until every one of them serves the whole batch
+ * ({@code total_books} of {@code GET /search/filters}): in design A the copies pull the changes after
+ * the indexers commit them, in design B they are visible at the commit. They are polled only once
+ * indexing is complete, so the indexing time is the same with and without them.
  */
 final class IngestIndex {
 
@@ -33,13 +38,13 @@ final class IngestIndex {
     record Progress(long millis, int ingested, int indexed) {
     }
 
-    /** Completion times in ms since the first request; -1 if not reached before the timeout. */
-    record Result(int books, long ingestedMillis, long indexedMillis, List<Progress> progress) {
+    /** Completion times in ms since the first request; -1 if not reached before the timeout, or not measured. */
+    record Result(int books, long ingestedMillis, long indexedMillis, long visibleMillis, List<Progress> progress) {
 
         List<String> summary() {
-            return List.of("books,ingest_s,ingest_docs_per_s,index_s,index_books_per_s",
+            return List.of("books,ingest_s,ingest_docs_per_s,index_s,index_books_per_s,visible_s",
                     books + "," + seconds(ingestedMillis) + "," + rate(ingestedMillis) + ","
-                            + seconds(indexedMillis) + "," + rate(indexedMillis));
+                            + seconds(indexedMillis) + "," + rate(indexedMillis) + "," + seconds(visibleMillis));
         }
 
         private String seconds(long millis) {
@@ -61,7 +66,8 @@ final class IngestIndex {
         this.timeout = timeout;
     }
 
-    Result run(List<Integer> books, List<String> crawlers, List<String> indexers, Count count)
+    /** Runs the batch; {@code searches} may be empty, and then visibility is not measured. */
+    Result run(List<Integer> books, List<String> crawlers, List<String> indexers, Count count, List<String> searches)
             throws InterruptedException {
         Set<Integer> already = ingested(crawlers, books);
         if (!already.isEmpty()) {
@@ -69,6 +75,7 @@ final class IngestIndex {
             throw new IllegalStateException("Already ingested, start from an empty cluster: " + already);
         }
         int indexedAtStart = indexed(indexers, count);
+        int visibleAtStart = visible(searches);
         long start = System.nanoTime();
         for (int i = 0; i < books.size(); i++) {
             queue(crawlers.get(i % crawlers.size()), books.get(i));
@@ -92,7 +99,16 @@ final class IngestIndex {
                 Thread.sleep(poll.toMillis());
             }
         }
-        return new Result(books.size(), ingestedMillis, indexedMillis, progress);
+        long visibleMillis = -1;
+        while (!searches.isEmpty() && indexedMillis >= 0 && visibleMillis < 0
+                && System.nanoTime() - start < timeout.toNanos()) {
+            if (visible(searches) == visibleAtStart + books.size()) {
+                visibleMillis = (System.nanoTime() - start) / 1_000_000;
+            } else {
+                Thread.sleep(poll.toMillis());
+            }
+        }
+        return new Result(books.size(), ingestedMillis, indexedMillis, visibleMillis, progress);
     }
 
     /** {@code POST /crawl/{id}}; a 503 (no broker) is repeated, as the load-corpus scripts do. */
@@ -138,6 +154,17 @@ final class IngestIndex {
             }
         }
         return total;
+    }
+
+    /** Books served by the search instance that serves the fewest; one that does not answer serves none. */
+    private int visible(List<String> searches) {
+        int fewest = Integer.MAX_VALUE;
+        for (String search : searches) {
+            Http.Response response = http.get(search + "/search/filters");
+            fewest = Math.min(fewest, response.ok()
+                    ? JsonParser.parseString(response.body()).getAsJsonObject().get("total_books").getAsInt() : 0);
+        }
+        return fewest;
     }
 
     static List<String> progressCsv(Result result) {
