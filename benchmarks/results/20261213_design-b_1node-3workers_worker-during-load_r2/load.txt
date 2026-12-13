@@ -1,0 +1,3 @@
+books searchable at the fault: 6, crawl requests queued: 10
+books searchable with w2 down: 20 after 1805 ms
+books searchable after recover: 20

@@ -73,7 +73,7 @@ ids in the table). The target of the contract is under 5 seconds.
 | An instance joins | A: 7.3 s, B: 5.8 s from the start command to its first answer, including container start-up and readiness | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
 | An instance leaves (clean stop) | It stopped answering before `docker stop` returned; one request in flight was retried on another instance | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
 | An instance leaves (crash) | B: no request was routed to it after the crash was recorded | 1 (B, see section 5.4) | `20261211_design-b_3nodes_search_r1` |
-| An instance leaves (frozen) | Not run in the lab session | — | — |
+| An instance leaves (frozen) | Not run in the lab. On one computer, Consul marked it critical after 1.2 s (A) and 2.2 s (B); in A the one request already on it waited the 10 s read timeout and was retried, in B every search hung (section 5.4.1) | A: 0. B: 12 of 144 | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` (one computer) |
 | A crashed instance returns | A: 4.1 s, B: 4.3 s from the restart to its first answer | 0 | `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` |
 
 The join time is above the 5 s target because it includes the start of the container and the JVM;
@@ -82,8 +82,7 @@ the table because it happened before the probe was started. For the stop rows, `
 reports 16.7 s (A) and 32.5 s (B), but those values are wrong: `Propagation.java` identifies an
 instance by its node's address, so it counts the other search worker of `n3`, which kept running, as
 the one that left. The values above come from `route-search.csv`, where every answer carries the
-address and port of its instance. The frozen instance (`chaos.sh freeze`) could not be measured
-because the lab session ended first.
+address and port of its instance. The frozen instance (`chaos.sh freeze`) was only measured on one computer, after the lab session ended.
 
 ### Known limits
 

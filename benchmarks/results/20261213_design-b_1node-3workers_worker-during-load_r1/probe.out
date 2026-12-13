@@ -1,0 +1,6 @@
+Probing http://localhost/api/search?q=whale every 0.2s -> benchmarks/results/20261213_design-b_1node-3workers_worker-during-load_r1/probe-search.csv (Ctrl+C to stop)
+15:01:26 failing (status 500)
+15:01:27 recovered after 482 ms
+url=http://localhost/api/search?q=whale
+requests=109 failures=1
+longest_outage_ms=482 starting_at_epoch_ms=1797174086320

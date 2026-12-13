@@ -1,0 +1,13 @@
+books 20
+ok 20
+under_replicated 0
+inaccessible 0
+corrupt 0
+lost 0
+searchable 20
+searches_ok 20/20 (same answer as the baseline)
+searches_as_corpus 19/20
+unreachable_crawlers -
+DIFFERS FROM CORPUS openapi example: keyword (GET /search?q=monster&limit=3): $.results[1].title: expected "Frankenstein; or, the modern prometheus" but was "Frankenstein; or, The modern Prometheus"
+INTACT
+dead_letters 0

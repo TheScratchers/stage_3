@@ -1,0 +1,8 @@
+DESKTOP-JME8LAT
+cpus: 24
+Memoria f¡sica total:                      32.616 MB
+Memoria f¡sica disponible:                 13.784 MB
+Docker version 29.8.1, build 4a63305
+openjdk version "21.0.12.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)

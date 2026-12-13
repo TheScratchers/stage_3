@@ -1,0 +1,4 @@
+event_epoch_ms action   node  host             kind   propagation_ms   non_2xx
+1797172975257  freeze   n1    172.17.0.1       leave  31094            0
+1797173006362  recover  n1    172.17.0.1       join   42               0
+Written: benchmarks\results\20261213_design-a_1node-3workers_freeze_r1\propagation.csv   (join -1 = it never answered)

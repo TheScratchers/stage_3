@@ -1,0 +1,2 @@
+crash at 1797174177682: 0 requests reached :7013 afterwards, 1 retried on another instance, last at -1 ms; non-2xx 0; longest wait 316 ms
+recover at 1797174182494: first answer from :7013 after 1927 ms
