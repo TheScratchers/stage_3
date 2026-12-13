@@ -18,7 +18,11 @@ The shared rules (data ownership, SQLite schema, events, tokenizer, corpus) are 
 discovery, tracing, run ids) in [`documents/cluster.md`](documents/cluster.md), and every HTTP
 endpoint is specified in [`documents/openapi.yaml`](documents/openapi.yaml) (OpenAPI 3.0).
 
-- **Demonstration video:** (link added when the video is uploaded)
+- **Demonstration video:** <https://youtu.be/6bovngBhcSk> (5:41, lab runs of 11 Dec 2026, shown at 2x with captions, no sound).
+  Chapters: 0:00 title · 0:07 designs A and B · 0:23 Design A started on three computers and loaded
+  through the 3 crawlers · 1:24 node-by-task matrix · 1:48 node `n2` lost during a load · 3:07
+  `verify.sh after`: INTACT · 3:53 Consul and the gateway probe after recovery · 4:21 two nodes lost,
+  then Design B started and loaded · 5:25 results and the chosen design
 - **Report sources:** [`documents/report/`](documents/report/) · raw results of every run:
   [`benchmarks/results/`](benchmarks/results/) (see [Run ids and the report](#run-ids-and-the-report))
 

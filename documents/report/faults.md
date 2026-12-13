@@ -89,7 +89,7 @@ for them: those rows are not measurements and only the second cycle is reported.
 **Scenario 6 (node lost during a load).** With `n2` stopped as a whole node in the middle of the
 load, the probe got every answer in both designs. During the fault, 8 books (A) and 7 books (B) were
 under-replicated because the crawler of `n2` could not be reached, none was lost, and every book was
-still searchable with the same answers. After the recovery both designs were INTACT and the load
+still searchable with the same answers (video 1:48–3:07). After the recovery both designs were INTACT (video 3:07–4:21) and the load
 had finished with 20 books indexed and 0 failed. In design B the Hazelcast cluster went from 3
 members to 2 about 1 s before the crash was recorded (the node clocks differ by about 1 s) and back
 to 3 about 2 s after the restart. The first design A run has no `after` check, so the repetition
