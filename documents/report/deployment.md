@@ -64,18 +64,26 @@ between nodes.
 
 ### Measurements of this section
 
-The times below are measured with `devops/evidence/` while one search instance is crashed and
-restarted on a lab node (run ids in the table). The target of the contract is under 5 seconds.
+The times below are measured with `devops/evidence/` (`RouteProbe.java` through the gateway every
+50 ms) on the lab cluster, while one search instance is started, crashed, restarted or stopped (run
+ids in the table). The target of the contract is under 5 seconds.
 
 | Event | Propagation time | Requests not answered with 2xx | Run id |
 |---|---|---|---|
-| An instance joins | TO FILL | TO FILL | TO FILL |
-| An instance leaves (crash) | TO FILL | TO FILL | TO FILL |
-| An instance leaves (frozen) | TO FILL | TO FILL | TO FILL |
-| A crashed instance returns | TO FILL | TO FILL | TO FILL |
+| An instance joins | A: 7.3 s, B: 5.8 s from the start command to its first answer, including container start-up and readiness | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
+| An instance leaves (clean stop) | It stopped answering before `docker stop` returned; one request in flight was retried on another instance | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
+| An instance leaves (crash) | B: no request was routed to it after the crash was recorded | 1 (B, see section 5.4) | `20261211_design-b_3nodes_search_r1` |
+| An instance leaves (frozen) | Not run in the lab session | — | — |
+| A crashed instance returns | A: 4.1 s, B: 4.3 s from the restart to its first answer | 0 | `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` |
 
-The same measurement is repeated with a frozen instance (`chaos.sh freeze`), because the gateway
-needs longer to notice it than a crashed one.
+The join time is above the 5 s target because it includes the start of the container and the JVM;
+once ready, the instance is routed to as quickly as a returning one. The crash of design A is not in
+the table because it happened before the probe was started. For the stop rows, `propagation.csv`
+reports 16.7 s (A) and 32.5 s (B), but those values are wrong: `Propagation.java` identifies an
+instance by its node's address, so it counts the other search worker of `n3`, which kept running, as
+the one that left. The values above come from `route-search.csv`, where every answer carries the
+address and port of its instance. The frozen instance (`chaos.sh freeze`) could not be measured
+because the lab session ended first.
 
 ### Known limits
 
@@ -83,5 +91,8 @@ needs longer to notice it than a crashed one.
   fault tests report what clients see in each case.
 - The monitor reads each container's network, not each process's, and the resident memory of Nginx
   is over-counted because its worker processes share pages.
-- (TO FILL after the lab runs: anything observed on the real cluster that differs from the single
-  computer, with its run id.)
+- On the lab cluster the node clocks differed by about 1 s even after the clock check before the run
+  (`20261211_design-b_3nodes_node-during-load_r1`), so times shorter than 1 s that compare two nodes
+  are within that error.
+- `Propagation.java` matches instances by node address, which is wrong when a node runs two search
+  instances (join runs above); the route probe data is used instead.
