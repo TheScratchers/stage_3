@@ -1,0 +1,7 @@
+host: DESKTOP-JME8LAT
+MINGW64_NT-10.0-26300 DESKTOP-JME8LAT 3.5.4-1e8cf1a5.x86_64 2024-09-25 21:18 UTC x86_64 Msys
+cpus: 24
+openjdk version "21.0.12.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)
+git: 27b6250

@@ -63,9 +63,10 @@ would not be comparable.
 
 **Pairing and repetitions.** In each pair A and B run one after the other on the same computer, each
 from an empty node (`node-down` with `REMOVE_DATA=1`, then `node-up`). The design of the study is three
-repetitions in alternating order; **one was run** (r1, always A then B). The tables therefore show
-single measurements, with no spread between runs, and an effect of the order cannot be separated from
-an effect of the design. `benchmarks/cluster/run-single-computer.sh` runs the three pairs. The directory
+repetitions in alternating order, and the three were run: r1 and r3 with A first, r2 with B first.
+`benchmarks/cluster/run-single-computer.sh` runs the three pairs of one round, and
+`java benchmarks/cluster/Summarize.java benchmarks/results '^20261213-'` computes the median and range of
+every measure (`benchmarks/results/summary-single-computer-20261213.md`, with the run id of every cell). The directory
 of each run in `benchmarks/results/` holds the exact command and settings, the host description and
 every raw file.
 
@@ -84,19 +85,103 @@ every raw file.
   varies 400 times, so rates of different corpora are not comparable; the corpus is fixed for that
   reason.
 - The study has a baseline and two scaling configurations, one fewer than the minimum of three it was
-  planned with, and one repetition of each. Small differences between designs or configurations are not significant.
+  planned with, and three repetitions of each: enough to show the spread between runs, not for a
+  statistical test. The report gives ranges, not confidence intervals, and small differences are not
+  treated as significant.
 
 ### Results
 
-| Config | Design A | Design B |
-|---|---|---|
-| `1node` | `20261213-1558_design-a_1node_r1` | `20261213-1603_design-b_1node_r1` |
-| `1node-2w` | `20261213-1610_design-a_1node-2w_r1` | `20261213-1615_design-b_1node-2w_r1` |
-| `1node-3w` | `20261213-1620_design-a_1node-3w_r1` | `20261213-1625_design-b_1node-3w_r1` |
+| Config | Round | Design A | Design B |
+|---|---|---|---|
+| `1node` | r1 | `20261213-1558_design-a_1node_r1` | `20261213-1603_design-b_1node_r1` |
+| `1node` | r2 | `20261213-1637_design-a_1node_r2` | `20261213-1631_design-b_1node_r2` |
+| `1node` | r3 | `20261213-1702_design-a_1node_r3` | `20261213-1707_design-b_1node_r3` |
+| `1node-2w` | r1 | `20261213-1610_design-a_1node-2w_r1` | `20261213-1615_design-b_1node-2w_r1` |
+| `1node-2w` | r2 | `20261213-1647_design-a_1node-2w_r2` | `20261213-1642_design-b_1node-2w_r2` |
+| `1node-2w` | r3 | `20261213-1712_design-a_1node-2w_r3` | `20261213-1717_design-b_1node-2w_r3` |
+| `1node-3w` | r1 | `20261213-1620_design-a_1node-3w_r1` | `20261213-1625_design-b_1node-3w_r1` |
+| `1node-3w` | r2 | `20261213-1657_design-a_1node-3w_r2` | `20261213-1652_design-b_1node-3w_r2` |
+| `1node-3w` | r3 | `20261213-1722_design-a_1node-3w_r3` | `20261213-1728_design-b_1node-3w_r3` |
 
-The answers of A and B to the query set were identical in the three pairs (`equivalence.txt`:
-`EQUIVALENT`), and no search request failed in any run. B/A is the ratio of the two designs in the same
-pair.
+No search request failed in any of the 18 runs. B/A is the ratio of the two designs in the same pair.
+
+**Query equivalence.** 7 of the 9 pairs are `EQUIVALENT`. In `1node-3w` r2 and r3 the pair is
+`NOT EQUIVALENT`: Design A answered with 299 and 298 books instead of 300 (`equivalence.txt`, and the
+`total_books` of the filters in `equivalence-a.tsv`). The capture ran just after the indexers had
+committed the 300 books, and the search instance that answered had not yet pulled the last one or two
+changes from the other two indexers. That is the publication rule of Design A: a copy stays ready while
+it lags less than `INDEX_MAX_LAG_SECONDS` (10 s). The copies did catch up: in the freshness test that
+followed, all three instances served every update. Design B answered the same in all 9 runs. The speed
+figures of these two pairs are kept, because the load at rest started tens of seconds later, but those
+two pairs are not a strict comparison on the same index state.
+
+#### Medians of the three rounds
+
+**`1node` (baseline)**, median and range of the three rounds:
+
+| Measure | Unit | A median [min-max] | B median [min-max] | B/A (median of pairs) |
+|---|---|---|---|---|
+| Ingestion and indexing | books/s | 7.02 [6.81-7.68] | 10.6 [7.90-10.8] | 1.51x |
+| Search during indexing, 8 clients | req/s | 4587 [4426-4793] | 1541 [1424-1676] | 0.32x |
+| Search during indexing, 8 clients, p95 | ms | 2.79 [2.65-2.91] | 12.3 [10.4-12.9] | 4.61x |
+| Search at rest, 1 client, p95 | ms | 2.02 [2.00-2.23] | 3.19 [3.09-3.25] | 1.53x |
+| Search at rest, 8 clients | req/s | 4741 [4489-4794] | 921 [918-923] | 0.19x |
+| Search at rest, 8 clients, p95 | ms | 2.34 [2.32-2.46] | 12.9 [12.7-12.9] | 5.53x |
+| Search at rest, 32 clients | req/s | 8059 [7700-8307] | 963 [955-975] | 0.12x |
+| Search at rest, 32 clients, mean | ms | 3.97 [3.85-4.15] | 33.2 [32.8-33.5] | 8.43x |
+| Search at rest, 32 clients, p95 | ms | 7.02 [6.89-7.35] | 40.6 [39.6-40.8] | 5.65x |
+| Search at rest, 32 clients, max | ms | 46.4 [33.7-67.5] | 58.2 [56.6-64.9] | 1.26x |
+| Search errors (all levels) | requests | 0.00 [0.00-0.00] | 0.00 [0.00-0.00] | - |
+| Freshness, p50 | ms | 72.0 [71.0-75.0] | 2.00 [2.00-2.00] | 0.03x |
+| Freshness, max | ms | 166 [165-168] | 5.00 [5.00-13.0] | 0.03x |
+| Memory of the workers, peak sum | MB | 1228 [1146-1280] | 1572 [1499-1640] | 1.28x |
+| Memory of all containers, peak sum | MB | 1637 [1551-1700] | 1980 [1942-2051] | 1.21x |
+
+**`1node-2w` (process scaling)**, median and range of the three rounds:
+
+| Measure | Unit | A median [min-max] | B median [min-max] | B/A (median of pairs) |
+|---|---|---|---|---|
+| Ingestion and indexing | books/s | 10.2 [7.45-11.1] | 10.5 [10.5-10.5] | 1.03x |
+| Search during indexing, 8 clients | req/s | 3465 [3462-3674] | 663 [660-711] | 0.19x |
+| Search during indexing, 8 clients, p95 | ms | 4.07 [3.82-4.09] | 37.0 [35.7-38.5] | 9.06x |
+| Search at rest, 1 client, p95 | ms | 2.26 [2.02-2.26] | 2.66 [2.60-2.72] | 1.21x |
+| Search at rest, 8 clients | req/s | 4421 [4415-4659] | 2610 [2596-2624] | 0.59x |
+| Search at rest, 8 clients, p95 | ms | 2.51 [2.39-2.53] | 4.91 [4.85-4.94] | 1.94x |
+| Search at rest, 32 clients | req/s | 7816 [7328-7876] | 5208 [5133-5272] | 0.67x |
+| Search at rest, 32 clients, mean | ms | 4.09 [4.06-4.37] | 6.14 [6.07-6.23] | 1.48x |
+| Search at rest, 32 clients, p95 | ms | 7.64 [7.29-8.46] | 10.1 [10.1-10.5] | 1.32x |
+| Search at rest, 32 clients, max | ms | 37.4 [25.4-38.8] | 31.4 [25.0-35.9] | 0.84x |
+| Search errors (all levels) | requests | 0.00 [0.00-0.00] | 0.00 [0.00-0.00] | - |
+| Freshness, p50 | ms | 95.0 [74.0-102] | 2.00 [2.00-2.00] | 0.02x |
+| Freshness, max | ms | 163 [163-286] | 5.00 [4.00-6.00] | 0.02x |
+| Memory of the workers, peak sum | MB | 2234 [2196-2378] | 4015 [3992-4202] | 1.79x |
+| Memory of all containers, peak sum | MB | 2650 [2614-2794] | 4434 [4431-4619] | 1.67x |
+
+**`1node-3w` (process scaling)**, median and range of the three rounds:
+
+| Measure | Unit | A median [min-max] | B median [min-max] | B/A (median of pairs) |
+|---|---|---|---|---|
+| Ingestion and indexing | books/s | 8.39 [7.88-13.1] | 11.0 [11.0-11.6] | 1.31x |
+| Search during indexing, 8 clients | req/s | 3032 [2622-3861] | 433 [391-509] | 0.13x |
+| Search during indexing, 8 clients, p95 | ms | 5.33 [3.86-6.49] | 68.1 [60.3-72.2] | 13.5x |
+| Search at rest, 1 client, p95 | ms | 2.25 [2.21-2.32] | 2.79 [2.69-2.97] | 1.20x |
+| Search at rest, 8 clients | req/s | 4201 [4140-4299] | 2729 [2716-2904] | 0.66x |
+| Search at rest, 8 clients, p95 | ms | 2.68 [2.57-2.70] | 4.52 [4.18-4.54] | 1.68x |
+| Search at rest, 32 clients | req/s | 7322 [6681-7464] | 4900 [4829-5039] | 0.67x |
+| Search at rest, 32 clients, mean | ms | 4.37 [4.28-4.79] | 6.53 [6.35-6.62] | 1.49x |
+| Search at rest, 32 clients, p95 | ms | 8.40 [7.65-8.71] | 10.9 [10.9-11.0] | 1.30x |
+| Search at rest, 32 clients, max | ms | 38.1 [29.1-52.1] | 39.4 [27.3-43.8] | 0.84x |
+| Search errors (all levels) | requests | 0.00 [0.00-0.00] | 0.00 [0.00-0.00] | - |
+| Freshness, p50 | ms | 109 [108-116] | 2.00 [2.00-3.00] | 0.02x |
+| Freshness, max | ms | 232 [219-270] | 5.00 [4.00-6.00] | 0.02x |
+| Memory of the workers, peak sum | MB | 3415 [3307-3545] | 5428 [5365-5495] | 1.57x |
+| Memory of all containers, peak sum | MB | 3834 [3728-3961] | 5839 [5802-5911] | 1.51x |
+
+#### Round r1 in detail
+
+The tables below are the first round, A then B in every pair. The medians above agree with them on every
+conclusion except the order effect on ingestion, discussed in the first list.
+
 
 **Ingestion and indexing** of the 300 books, with 8 search clients during the first 30 s:
 
@@ -115,9 +200,11 @@ pair.
 - Ingestion was expected to be the same in both designs, because the crawlers, the datalake and the
   broker are the same. It was faster in B in the three pairs. The search load of the first 30 s does not
   explain it: with one worker, A stored its last 77 books after that load had ended, and still took
-  about 14 s; the last 77 books of B took about 5 s. Two explanations remain open: A always ran first,
-  when the books of the mirror may not have been in the disk cache, and A writes its databases to the
-  disk that also holds the datalake. **The comparison of ingestion and indexing rates is inconclusive.**
+  about 14 s; the last 77 books of B took about 5 s. Round r2 ran B first: with one worker the gap
+  disappeared (B 7.9, A 7.7 books/s indexed), so in `1node` the order of the pair, for instance the disk
+  cache of the mirror, explains most of it. With two and three workers B ingested faster in every round
+  whichever ran first, while its indexing stayed between 10.5 and 11.6 books/s, and A varied between
+  7.5 and 13.1 books/s. **The comparison of ingestion and indexing rates is inconclusive.**
 
 **Search at rest**, 30 s per level:
 
@@ -205,22 +292,21 @@ updates that may take a fraction of a second to appear, **we would choose Design
 
 | Criterion | Better | Evidence |
 |---|---|---|
-| Search throughput and latency at rest | A | 1.3 to 8.5 times the throughput at 32 clients, lower p95 at every level |
-| Search latency while indexing | A | p95 of 2.6 to 5.3 ms against 12.3 to 72.2 ms |
-| Freshness | B | p50 of 2 to 3 ms against 72 to 108 ms |
-| Memory and network | A | Less memory in the three configurations; B sent 3 to 16 times more data |
-| CPU | A with two and three workers | Similar with one worker; B used 1.8 times more with two and three |
-| Indexing rate | Inconclusive | B/A from 1.58 to 0.83, with ingestion as the limit in A |
+| Search throughput and latency at rest | A | 1.5 to 8.4 times the throughput at 32 clients (medians), lower p95 at every level |
+| Search latency while indexing | A | Median p95 of 2.8 to 5.3 ms against 12.3 to 68.1 ms |
+| Freshness | B | Median p50 of 2 ms against 72 to 109 ms |
+| Memory and network | A | B 1.3 to 1.8 times the peak memory of the workers (medians); B sent 3 to 16 times more data (r1) |
+| CPU | A with two and three workers | Similar with one worker; B used 1.8 times more with two and three (r1) |
+| Indexing rate | Inconclusive | Median B/A from 1.03 to 1.51; with B first (r2, one worker) the gap disappeared |
 | Loss of two of the three nodes | A | Index complete in A; 10 of 20 books searchable in B (`faults.md`, scenario 9) |
 | Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 5.4.1) |
 
 Design B would be the choice if an update had to be visible as soon as it is confirmed, or if the index
 did not fit on every node.
 
-The decision is supported by one repetition on one computer. The network between computers, which
+The decision is supported by three repetitions on one computer. The network between computers, which
 Design B crosses on its reads and Design A does not, was not part of the measurement, and neither was
 the cost of the backups of B. Two experiments would resolve what is open:
 
 - `run-pair.sh` with `2nodes` and `3nodes` on three computers, for physical scaling and the backups.
-- Repetitions r2 (B then A) and r3, for the spread between runs and the order effect on ingestion, plus
-  a run of the batch without search load.
+- A run of the batch without search load, to separate ingestion from the cost of the queries.
