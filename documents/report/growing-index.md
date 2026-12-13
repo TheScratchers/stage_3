@@ -2,7 +2,7 @@
 
 ### 6.1 Question
 
-The comparative benchmark changes the number of computers and of clients on a fixed corpus. This
+The comparative benchmark changes the number of workers and of clients on a fixed corpus. This
 experiment fixes both and changes the size of the index: how does the cost of adding the same batch
 of books, and of answering the same queries, change as the index grows, in Design A (local SQLite
 copies) and in Design B (distributed Hazelcast index)?

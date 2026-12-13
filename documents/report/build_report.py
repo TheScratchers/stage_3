@@ -3,6 +3,11 @@
 Usage, from the repository root:
     python -m pip install markdown
     python documents/report/build_report.py [--chrome PATH] [--out documents/report/stage3-report.pdf]
+                                            [--ids FILE]
+
+--ids adds an ID column to the member table of the cover. FILE has one "name;ID" line per member, with
+the name exactly as in cover.md. The IDs are personal data: keep FILE out of the repository and use
+--out to write that PDF outside it too (the committed PDF has no IDs).
 
 The sections are joined in the order of SECTIONS, converted to HTML (python-markdown, with tables and
 fenced code), the SVG figures are inlined, links to files of the repository become GitHub links, and
@@ -87,6 +92,25 @@ def inline_figures(html):
     return re.sub(r'<p><img alt="[^"]*" src="(figures/[^"]+\.svg)" ?/?></p>', repl, html)
 
 
+def add_ids(cover, ids_file):
+    ids = dict(line.split(";", 1) for line in ids_file.read_text(encoding="utf-8").splitlines() if ";" in line)
+    out = []
+    for line in cover.splitlines():
+        if line.startswith("| Member | Area |"):
+            line = "| Member | ID | Area |"
+        elif line.startswith("|---|---|"):
+            line = "|---|---|---|"
+        elif line.startswith("| ") and line.split("|")[1].strip() in ids:
+            cells = line.split("|")
+            name = cells[1].strip()
+            line = f"| {name} | {ids[name].strip()} |" + "|".join(cells[2:])
+        out.append(line)
+    missing = [n for n in ids if n not in cover]
+    if missing:
+        sys.exit(f"Names not found in cover.md: {missing}")
+    return "\n".join(out)
+
+
 def toc(texts):
     items = []
     for text in texts:
@@ -109,9 +133,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome")
     ap.add_argument("--out", default=str(HERE / "stage3-report.pdf"))
+    ap.add_argument("--ids")
     args = ap.parse_args()
 
     texts = [(HERE / name).read_text(encoding="utf-8") for name in SECTIONS]
+    if args.ids:
+        texts[0] = add_ids(texts[0], Path(args.ids))
     texts = [re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", repo_link, t) for t in texts]
     md = lambda t: markdown.markdown(t, extensions=["tables", "fenced_code", "sane_lists"])
     body = f"<div class='cover'>{md(texts[0])}{toc(texts[1:])}</div>"

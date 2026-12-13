@@ -1,6 +1,6 @@
 # Search Engine Project – Stage 3: Distributed Search Cluster
 
-**Big Data** · BSc in Data Science and Engineering · Universidad de Las Palmas de Gran Canaria (ULPGC)
+**Big Data** · BSc in Data Science and Engineering · Universidad de Las Palmas de Gran Canaria (ULPGC) · Academic year 2026/2027
 
 **Team TheScratchers**
 

@@ -140,8 +140,8 @@ curl "http://localhost/api/search?q=monster&limit=3"   # through the gateway, to
 Node addresses go in `devops/deployment/cluster.env`; with its defaults only `n1` runs, on this
 computer. Roles, process scaling and the multi-node steps are described in
 [`devops/deployment/README.md`](devops/deployment/README.md).
-The lab session (three computers, fault tests, integrity checks and what to record for the video)
-is described step by step in [`devops/chaos/RUNBOOK.md`](devops/chaos/RUNBOOK.md).
+The fault tests on the three lab computers use the tools of [`devops/chaos/`](devops/chaos/README.md);
+their method, integrity checks and results are in section 4 of the report.
 
 ### Deploy each design on the lab machines
 
@@ -171,8 +171,8 @@ REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1   # n2 and n3 on their compu
 ```
 
 The Consul UI (`http://<any node>:8500/ui`) shows every instance and its readiness. The full lab
-session, with the fault tests and the evidence collected for every run, is in
-[`devops/chaos/RUNBOOK.md`](devops/chaos/RUNBOOK.md).
+session, with the fault tests and the evidence collected for every run, is described in
+[`devops/chaos/README.md`](devops/chaos/README.md) and in section 4 of the report.
 
 ### Configuration of the cluster tools
 
@@ -283,7 +283,7 @@ events, integrity checks) are in `benchmarks/results/<run id>/`.
 | `20261213_design-{a,b}_1node-3workers_worker-during-load_r1`, `_r2` | One computer: a worker killed while the crawl queue holds the corpus | `faults.md` scenarios 3 and 4, 4.4.1 |
 | `20261213_design-{a,b}_1node-3workers_gateway_r1` | One computer: the gateway killed for 30 s | `faults.md` scenario 8, 4.4.1 |
 | `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r{1,2,3}` | One computer: paired benchmark of the two designs with one, two and three workers, three rounds | `benchmark.md`, results |
-| `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 5.4.1 |
+| `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 4.4.1 |
 
 The growing-index experiment (report section 6) was not run, so it has no run ids.
 

@@ -28,7 +28,7 @@ client sees) and integrity (whether data was lost or duplicated) are reported se
 | # | Fault | Expected behaviour | Client failures / longest outage | Integrity | Run id |
 |---|---|---|---|---|---|
 | 1 | Crash of a search worker | Consul marks it critical, the gateway stops routing to it and retries the request in flight on another instance | A: 0 non-2xx in 1,119 routed requests. B: 1 `500` (from `n3`, at the moment of the crash) in 844 | Not checked (search only) | `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` |
-| 2 | Freeze of a search worker | The process still accepts connections but answers nothing: a request sent to it waits for the gateway's 10 s read timeout before it is retried on another instance, until Consul's check (every 2 s, 1 s timeout) marks it critical and the gateway stops routing to it | 1 computer. A: 0 of 207 failed; one request waited 10 s and was retried. **B: 12 of 144 failed, outage 28.7 s** (see 5.4.1) | A and B: no data change (search-only fault) | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` |
+| 2 | Freeze of a search worker | The process still accepts connections but answers nothing: a request sent to it waits for the gateway's 10 s read timeout before it is retried on another instance, until Consul's check (every 2 s, 1 s timeout) marks it critical and the gateway stops routing to it | 1 computer. A: 0 of 207 failed; one request waited 10 s and was retried. **B: 12 of 144 failed, outage 28.7 s** (see 4.4.1) | A and B: no data change (search-only fault) | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` |
 | 3 | Crash of a crawler during a crawl | Its open transaction is dropped and the request is redelivered to the crawler that inherits the group; no book is lost | Lab: covered by scenario 6 (the crawler of `n2` dies with its node during a synchronous load), 0 failures. 1 computer (worker killed while the crawl queue held the corpus): A and B 0 client failures (B r1: one HTTP 500) | Lab: INTACT. 1 computer: **A r1: 2 books never downloaded, their redelivered requests poison-acked into the DLQ** (4.4.1); A r2, B r1, B r2 INTACT | Lab: see scenario 6. 1 computer: `20261213_design-{a,b}_1node-3workers_worker-during-load_r{1,2}` |
 | 4 | Crash of an indexer during indexing | The unacknowledged `BookDownloaded` is redelivered to another indexer | Lab: covered by scenario 6 (the indexer of `n2` dies with its node); the load ended with 20 books indexed and 0 failed. 1 computer: **not exercised**, no index update was in flight on the crashed worker | Lab: INTACT | Lab: see scenario 6. 1 computer: same runs as 3 |
 | 5 | Crash of the `n1` broker and recovery | Clients move to `n2` and back; `drain.sh` moves what was left on `n2` | **Not executed** (4.4.2) | — | — |
@@ -72,8 +72,8 @@ in every check, is the capitalisation of one title in an OpenAPI example ("Frank
 modern Prometheus"); it is not caused by any fault.
 
 **Baseline and task distribution.** The node-by-task matrix (`task-matrix.csv`) shows every role
-working on every node. In design A each node ingested 6 or 7 books and indexed 12 to 14 (each book is
-indexed on the two nodes whose crawlers hold it), and searches were spread over
+working on every node. In design A each node ingested 6 or 7 books and indexed 12 to 14 (the corpus
+was loaded twice, at 13:44 and 15:20 UTC, so 40 index tasks; see 2.4), and searches were spread over
 the three nodes (1,527 / 859 / 1,505). In design B each node ingested 6 or 7 books and indexed 6 to
 8, once each (`20261211_design-a_3nodes_r1`, `20261211_design-b_3nodes_r1`).
 
@@ -146,7 +146,7 @@ and neither was completed. No stored book was lost, and the requests stay in the
 again. The crawler and broker are the same in both designs, so this is not a difference between A and B. In
 the other three runs w2 held no request at the crash, so the path was not exercised. The lab runs did not
 exercise it either: `load-corpus.sh` uses the synchronous `POST /ingest`. We report it as an observed failure
-of section 7.1, with one occurrence. Its cause in the client configuration is still to be found.
+of section 7.1 of the cluster contract (`documents/cluster.md`), with one occurrence. Its cause in the client configuration is still to be found.
 
 **Indexer takeover (scenario 4)** was not observed: in no run did the crashed worker hold an index update.
 
