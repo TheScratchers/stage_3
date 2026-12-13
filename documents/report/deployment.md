@@ -119,7 +119,8 @@ between nodes.
   again and Nginx reloads without dropping connections. The balancing method is `random two
   least_conn` (two random ready instances, the one with fewer active requests wins), because plain
   round-robin sent the first request of every Nginx worker process to the same instance at low load.
-  A request that fails on one instance before answering is retried on another. If the instance
+  A request that fails on one instance before answering, or that it answers with `500`, `502` or
+  `503`, is retried on another (at most 3 tries; the public routes are all `GET`). If the instance
   refuses the connection (a crashed process) the retry is immediate; if it is frozen and answers
   nothing, the request waits for the gateway's read timeout (10 seconds) before the retry, so a hung
   instance can be seen by clients and is measured separately from a crash.

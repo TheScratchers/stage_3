@@ -174,7 +174,7 @@ session, with the fault tests and the evidence collected for every run, is in
 | Tool | Setting | Where |
 |---|---|---|
 | Consul | 3 servers (`n1`–`n3`); every role registers with an HTTP check on `GET /ready` every 2 s (timeout 1 s) and registers again every 10 s if lost | `cluster.env`, `common/ConsulRegistration` |
-| Gateway (Nginx + consul-template) | upstream rendered from the passing search instances of the design; `random two least_conn`; 10 s read timeout; a failed request is retried on another instance; only `/api/search`, `/api/search/filters` and `/api/books/{id}` are public | `devops/builds/gateway/` |
+| Gateway (Nginx + consul-template) | upstream rendered from the passing search instances of the design; `random two least_conn`; 10 s read timeout; a request that fails, or gets `500`/`502`/`503`, is retried on another instance (at most 3 tries); only `/api/search`, `/api/search/filters` and `/api/books/{id}` are public | `devops/builds/gateway/` |
 | ActiveMQ | brokers on `n1` (primary) and `n2` (failover), `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true`; publishers time out after 3 s; 5 redeliveries, then `ActiveMQ.DLQ` | `cluster.env`, `common/BrokerUrls` |
 | Datalake | `DATALAKE_REPLICAS=2`: every book on two nodes before it is announced | Compose files |
 | Design A index | `INDEX_PEERS` built by `node-up` from `cluster.env`; `INDEX_MAX_LAG_SECONDS=10` | `design-a/compose.yaml` |
