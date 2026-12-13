@@ -1,0 +1,2 @@
+clients,requests,errors,throughput_rps,mean_ms,p50_ms,p95_ms,p99_ms,max_ms
+8,15281,0,509.37,15.700,5.721,60.349,107.465,402.766

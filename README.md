@@ -281,7 +281,7 @@ events, integrity checks) are in `benchmarks/results/<run id>/`.
 | `20261213_design-{a,b}_1node-3workers_freeze_r1` | One computer: a search worker frozen for 30 s | `faults.md` scenario 2 and 5.4.1; `deployment.md` propagation table |
 | `20261213_design-{a,b}_1node-3workers_worker-during-load_r1`, `_r2` | One computer: a worker killed while the crawl queue holds the corpus | `faults.md` scenarios 3 and 4, 5.4.1 |
 | `20261213_design-{a,b}_1node-3workers_gateway_r1` | One computer: the gateway killed for 30 s | `faults.md` scenario 8, 5.4.1 |
-| `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r1` | One computer: paired benchmark of the two designs with one, two and three workers | `benchmark.md`, results |
+| `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r{1,2,3}` | One computer: paired benchmark of the two designs with one, two and three workers, three rounds | `benchmark.md`, results |
 | `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 5.4.1 |
 
 The growing-index runs will be added to this table when they are recorded.

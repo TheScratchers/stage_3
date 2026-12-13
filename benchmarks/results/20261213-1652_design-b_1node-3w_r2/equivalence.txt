@@ -1,0 +1,12 @@
+DIFFERS corpus word 'time': exact book_ids in result order (20 books)
+DIFFERS corpus word 'love': exact book_ids in result order (20 books)
+DIFFERS corpus word 'heart': exact book_ids in result order (19 books)
+DIFFERS corpus word 'nothing': exact book_ids in result order (20 books)
+DIFFERS corpus word 'death': exact book_ids in result order (20 books)
+DIFFERS corpus word 'truth': exact book_ids in result order (19 books)
+DIFFERS corpus word 'monster': exact book_ids in result order (14 books)
+DIFFERS openapi example: keyword (GET /search?q=monster&limit=3)
+DIFFERS openapi example: pagination (GET /search?q=adventure&offset=2&limit=2)
+DIFFERS corpus AND query 'love death' (20 books)
+DIFFERS filter values of the corpus
+NOT EQUIVALENT (11)
