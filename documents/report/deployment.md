@@ -1,6 +1,6 @@
-## Deployment and discovery
+## 2. Deployment and discovery
 
-### Topology
+### 2.1 Topology
 
 The cluster has three nodes, one lab computer each. Every node runs one **worker**, a Docker
 container started from a single image that holds the three service jars and starts one JVM per role.
@@ -28,7 +28,7 @@ the same hardware and software (`benchmarks/results/hosts/`):
 The services run inside the images, built with Maven 3.9.16 and JDK 21 (bytecode level 17), so the
 Java installed on the lab computers (Java 26) is not used by the cluster.
 
-### Diagrams of the two designs
+### 2.2 Diagrams of the two designs
 
 Both designs share the nodes, the workers, the datalake, the brokers, Consul and the gateway. They
 differ only in where the index lives and how a search reaches it (`INDEX_BACKEND`).
@@ -45,7 +45,7 @@ search instances are clients of it.*
 
 The figures are drawn by `documents/report/figures/diagrams.py`.
 
-### Data and index placement
+### 2.3 Data and index placement
 
 | Data | Design A | Design B |
 |---|---|---|
@@ -54,9 +54,9 @@ The figures are drawn by `documents/report/figures/diagrams.py`.
 | Index written by the indexers | `datamart.db` of each indexer: only the books it indexed, as numbered changes | Hazelcast maps `books`, `postings`, `book_terms`, partitioned over the three indexers with 1 synchronous backup on another host |
 | Index read by the searches | `search-copy.db` of each search instance: a complete copy, on disk | None: the search instances are clients and read from the members |
 | Survives the loss of one node | Yes: every other node holds a complete copy | Yes: the backup of every lost partition is on another node |
-| Survives the loss of two nodes | Yes, from the copy of the surviving node | No: partitions held only by the two lost nodes are lost until `POST /index/rebuild` (section 5.4, scenario 9) |
+| Survives the loss of two nodes | Yes, from the copy of the surviving node | No: partitions held only by the two lost nodes are lost until `POST /index/rebuild` (section 4.4, scenario 9) |
 
-### Task ownership and the node-by-task matrix
+### 2.4 Task ownership and the node-by-task matrix
 
 No node owns a fixed set of books. Crawl requests and `BookDownloaded` messages are taken by any idle
 crawler or indexer of any node (competing consumers), and searches are spread by the gateway.
@@ -85,7 +85,7 @@ Run ids: `20261211_design-a_3nodes_r1` and `20261211_design-b_3nodes_r1`. Readin
   while those of design B were collected right after the load; they show the spread over the nodes,
   not a load comparison.
 
-### Starting a node
+### 2.5 Starting a node
 
 One command per node starts the worker and the infrastructure of that node, from the addresses
 written once in `devops/deployment/cluster.env`:
@@ -103,7 +103,7 @@ consumers on the same broker, because the two brokers are independent and share 
 Before a run the clocks of the nodes are checked, since rebuilding an index compares timestamps
 between nodes.
 
-### Discovery and routing
+### 2.6 Discovery and routing
 
 - **Registration.** When a role starts, it registers in the Consul agent of its node as
   `<role>-<WORKER_ID>` with the tag of its design and an HTTP check on `GET /ready` every 2 seconds.
@@ -132,7 +132,7 @@ between nodes.
   its id, the worker and the node, which is what the node-by-task matrix of the results is built from. The clocks of the nodes are
   synchronised before every run, because the propagation times compare timestamps of different nodes.
 
-### Measurements of this section
+### 2.7 Measurements of this section
 
 The times below are measured with `devops/evidence/` (`RouteProbe.java` through the gateway every
 50 ms) on the lab cluster, while one search instance is started, crashed, restarted or stopped (run
@@ -142,8 +142,8 @@ ids in the table). The target of the contract is under 5 seconds.
 |---|---|---|---|
 | An instance joins | A: 7.3 s, B: 5.8 s from the start command to its first answer, including container start-up and readiness | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
 | An instance leaves (clean stop) | It stopped answering before `docker stop` returned; one request in flight was retried on another instance | 0 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` |
-| An instance leaves (crash) | B: no request was routed to it after the crash was recorded | 1 (B, see section 5.4) | `20261211_design-b_3nodes_search_r1` |
-| An instance leaves (frozen) | Not run in the lab. On one computer, Consul marked it critical after 1.2 s (A) and 2.2 s (B); in A the one request already on it waited the 10 s read timeout and was retried, in B every search hung (section 5.4.1) | A: 0. B: 12 of 144 | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` (one computer) |
+| An instance leaves (crash) | B: no request was routed to it after the crash was recorded | 1 (B, see section 4.4) | `20261211_design-b_3nodes_search_r1` |
+| An instance leaves (frozen) | Not run in the lab. On one computer, Consul marked it critical after 1.2 s (A) and 2.2 s (B); in A the one request already on it waited the 10 s read timeout and was retried, in B every search hung (section 4.4.1) | A: 0. B: 12 of 144 | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` (one computer) |
 | A crashed instance returns | A: 4.1 s, B: 4.3 s from the restart to its first answer | 0 | `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` |
 
 The join time is above the 5 s target because it includes the start of the container and the JVM;
@@ -154,7 +154,7 @@ instance by its node's address, so it counts the other search worker of `n3`, wh
 the one that left. The values above come from `route-search.csv`, where every answer carries the
 address and port of its instance. The frozen instance (`chaos.sh freeze`) was only measured on one computer, after the lab session ended.
 
-### Known limits
+### 2.8 Known limits
 
 - The gateway, and Consul once two of its three servers are lost, are single points of failure; the
   fault tests report what clients see in each case.

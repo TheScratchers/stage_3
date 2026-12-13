@@ -1,6 +1,6 @@
-## 4. Distributed ingestion and datalake
+## 3. Distributed ingestion and datalake
 
-### 4.1 Crawl work queue
+### 3.1 Crawl work queue
 
 Books to crawl wait in the persistent ActiveMQ queue `crawl.requests`. `POST /crawl/{book_id}` on
 any crawler queues one and answers `202` with a `task_id` at once. The download happens later on
@@ -19,7 +19,7 @@ whichever crawler takes the request.
 - **Workers do not die.** A broker error inside a worker (a failed commit, a broken session) makes
   it open a new session and go on. While any worker has no session, the crawler is not ready.
 
-### 4.2 Datalake replication
+### 3.2 Datalake replication
 
 A document is announced only after `DATALAKE_REPLICAS = 2` nodes hold it complete.
 
@@ -39,7 +39,7 @@ An indexer reads the book from its own disk when the files are on its node, and 
 first location that answers `GET /documents/{book_id}/header` and `/body`. So any indexer can take
 any `BookDownloaded`, and a worker that takes the indexer role needs no copy of the datalake.
 
-### 4.3 Shared ingestion log
+### 3.3 Shared ingestion log
 
 Each crawler keeps its own `ingestion.db` with the books its node holds and their locations. The
 cluster view is the union of them, built on demand:
@@ -53,7 +53,7 @@ cluster view is the union of them, built on demand:
 A crawler that does not answer is skipped, since the other node that holds each of its books still
 reports it. Nothing is copied in the background and there is no second database to keep in step.
 
-### 4.4 Brokers
+### 3.4 Brokers
 
 The two brokers (`n1` primary, `n2` failover) are independent: no network of brokers and no shared
 store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true`:
@@ -70,14 +70,14 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
   A queue counts as drained when it has been empty for one second, so a message still waiting for
   its redelivery delay can be left behind; running `drain.sh` a second time moves it.
 
-### 4.5 Measurements of this section
+### 3.5 Measurements of this section
 
 | Measurement | Value | Run id |
 |---|---|---|
 | Books ingested per minute, 1 crawler / 3 crawlers (queue, same corpus) | One computer, 300 books, `DATALAKE_REPLICAS=1`, one to three workers: A 409 / 803 books/min, B 645 / 961 books/min (2 workers: A 617, B 1005). Not measured on three computers | `20261213-1558_design-a_1node_r1`, `-1620_design-a_1node-3w_r1`, `-1603_design-b_1node_r1`, `-1625_design-b_1node-3w_r1`, `-1610`/`-1615` (2 workers); `benchmark.md` |
 | Extra time per book for the second replica | Not measured: the benchmark ran on one computer with `DATALAKE_REPLICAS=1`, and the lab sessions planned for it could not be held | — |
 | Datalake size per node with 2 replicas (books, MB) | 20 books, 11.3 MB of text, 40 copies. `n1` 20 books (11.3 MB), `n2` 7 (4.4 MB), `n3` 13 (6.9 MB) in B; `n1` 20, `n2` 8 (4.8 MB), `n3` 12 (6.5 MB) in A | `20261211_design-b_3nodes_node-during-load_r1`, `20261211_design-a_3nodes_two-nodes_r1` (`integrity-after.csv`) |
-| Broker failover: `n1` crash → clients on `n2` | Not run: the broker scenario (5 in `faults.md`) was not executed on its own (5.4.2) | — |
+| Broker failover: `n1` crash → clients on `n2` | Not run: the broker scenario (5 in `faults.md`) was not executed on its own (4.4.2) | — |
 | Broker failback: `n1` back → clients on `n1` | Not run (as above) | — |
 | Messages drained from `n2` after failback | Not run (as above) | — |
 
@@ -87,7 +87,7 @@ the first row come from the comparative benchmark on one computer: they show how
 the number of crawlers on the same CPUs, not with the number of computers, and they differ between the
 designs for reasons that `benchmark.md` leaves open (A always ran first).
 
-### 4.6 Known limits
+### 3.6 Known limits
 
 - A replica lost with a node's disk is not recreated: the book stays readable from the other node,
   but keeps a single copy, because ingesting it again finds it there and does not copy it.

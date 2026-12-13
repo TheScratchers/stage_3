@@ -1,6 +1,6 @@
-## Growing index: the same batch on larger indexes
+## 6. Growing index: the same batch on larger indexes
 
-### Question
+### 6.1 Question
 
 The comparative benchmark changes the number of computers and of clients on a fixed corpus. This
 experiment fixes both and changes the size of the index: how does the cost of adding the same batch
@@ -13,7 +13,7 @@ book is added, Design A updates larger tables on disk, and Design B rewrites the
 each of its terms, which grows with the number of books that contain the term (section 9.2 of the
 cluster contract). The experiment measures how much each effect weighs at this scale.
 
-### Method
+### 6.2 Method
 
 Images, corpus, mirror, worker settings and gateway are those of the comparative benchmark. The
 configuration is `3nodes`: three computers with one worker each.
@@ -63,7 +63,7 @@ computers; the lab session allowed one. With a single repetition the tables repo
 difference between sizes or designs smaller than the run-to-run variation of the comparative
 benchmark is not treated as significant.
 
-### Results
+### 6.3 Results
 
 Run ids: TO FILL. Query equivalence at every size: TO FILL.
 
@@ -87,7 +87,7 @@ Cost of the same queries with 8 clients (the results with 1 client are in `growi
 
 Figure: visibility time of the batch and p95 latency against the size of the base, A and B. TO FILL.
 
-### Limits of the method
+### 6.4 Limits of the method
 
 - Indexing and visibility are polled every 200 ms, so differences of that order between two sizes or
   two designs are not significant.
