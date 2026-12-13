@@ -1,0 +1,422 @@
+### container ts-a-n3-w1-worker-1
+2026-12-11T15:30:45.283835493Z [worker] n3-w1 on n3 started roles: crawler indexer search
+2026-12-11T15:30:46.441646223Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:30:46.836450567Z [indexer] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:30:46.840287511Z [indexer] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:30:46.842520295Z [crawler] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:30:46.844422666Z [crawler] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:30:46.882538099Z [search] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:30:46.884617977Z [search] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:30:46.898345494Z [crawler] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:30:46.900460473Z [indexer] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:30:46.923641845Z [indexer] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@146dfe6{/,null,AVAILABLE}
+2026-12-11T15:30:46.927153377Z [crawler] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@481ba2cf{/,null,AVAILABLE}
+2026-12-11T15:30:46.937308658Z [indexer] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@2c78324b{HTTP/1.1, (http/1.1)}{0.0.0.0:7002}
+2026-12-11T15:30:46.938156990Z [crawler] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@41488b16{HTTP/1.1, (http/1.1)}{0.0.0.0:7001}
+2026-12-11T15:30:46.959370388Z [search] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:30:46.965559921Z [crawler] [main] INFO org.eclipse.jetty.server.Server - Started Server@dc9876b{STARTING}[11.0.20,sto=0] @1664ms
+2026-12-11T15:30:46.965795330Z [crawler] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:30:46.965804530Z [crawler]        __                  ___           _____
+2026-12-11T15:30:46.965806430Z [crawler]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:30:46.965807830Z [crawler]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:30:46.965809230Z [crawler] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:30:46.965810530Z [crawler] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:30:46.965812030Z [crawler] 
+2026-12-11T15:30:46.965813330Z [crawler]        https://javalin.io/documentation
+2026-12-11T15:30:46.965814630Z [crawler] 
+2026-12-11T15:30:46.965839031Z [crawler] [main] INFO io.javalin.Javalin - Javalin started in 247ms \o/
+2026-12-11T15:30:46.966929572Z [indexer] [main] INFO org.eclipse.jetty.server.Server - Started Server@30b6ffe0{STARTING}[11.0.20,sto=0] @1664ms
+2026-12-11T15:30:46.966946973Z [indexer] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:30:46.966948873Z [indexer]        __                  ___           _____
+2026-12-11T15:30:46.966950173Z [indexer]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:30:46.966951573Z [indexer]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:30:46.966952973Z [indexer] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:30:46.966954273Z [indexer] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:30:46.966955773Z [indexer] 
+2026-12-11T15:30:46.966956973Z [indexer]        https://javalin.io/documentation
+2026-12-11T15:30:46.966958273Z [indexer] 
+2026-12-11T15:30:46.966959573Z [indexer] [main] INFO io.javalin.Javalin - Javalin started in 255ms \o/
+2026-12-11T15:30:46.969243059Z [crawler] [main] INFO io.javalin.Javalin - Listening on http://localhost:7001/
+2026-12-11T15:30:46.971542346Z [indexer] [main] INFO io.javalin.Javalin - Listening on http://localhost:7002/
+2026-12-11T15:30:46.973543221Z [search] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@5a2d131d{/,null,AVAILABLE}
+2026-12-11T15:30:46.981952337Z [search] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@638ef7ed{HTTP/1.1, (http/1.1)}{0.0.0.0:7003}
+2026-12-11T15:30:46.987987064Z [indexer] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:30:46.988110068Z [crawler] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:30:46.988114869Z [indexer] [main] INFO com.thescratchers.searchengine.indexer.IndexerApp - indexer-service listening on port 7002
+2026-12-11T15:30:46.988116669Z [crawler] [main] INFO com.thescratchers.searchengine.crawler.CrawlerApp - crawler-service listening on port 7001
+2026-12-11T15:30:46.991960913Z [search] [main] INFO org.eclipse.jetty.server.Server - Started Server@189cbd7c{STARTING}[11.0.20,sto=0] @1690ms
+2026-12-11T15:30:46.992234024Z [search] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:30:46.992272325Z [search]        __                  ___           _____
+2026-12-11T15:30:46.992275125Z [search]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:30:46.992276725Z [search]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:30:46.992278225Z [search] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:30:46.992282825Z [search] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:30:46.992284525Z [search] 
+2026-12-11T15:30:46.992285825Z [search]        https://javalin.io/documentation
+2026-12-11T15:30:46.992301926Z [search] 
+2026-12-11T15:30:46.992341928Z [search] [main] INFO io.javalin.Javalin - Javalin started in 235ms \o/
+2026-12-11T15:30:46.999619301Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:30:47.005553924Z [search] [main] INFO io.javalin.Javalin - Listening on http://localhost:7003/
+2026-12-11T15:30:47.010075194Z [crawler] [crawl-consumer-connector] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer - Consuming queue crawl.requests with 1 worker(s)
+2026-12-11T15:30:47.016693543Z [search] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:30:47.016884850Z [search] [main] INFO com.thescratchers.searchengine.search.SearchApp - search-engine-service listening on port 7003
+2026-12-11T15:30:47.016993654Z [search] [main] INFO com.thescratchers.searchengine.search.architecture.operations.IndexReplicator - Pulling index changes from [10.22.146.112:7002, 10.22.146.112:7003, 10.22.146.113:7002, 10.22.146.113:7003, 10.22.146.114:7002] every 1000 ms
+2026-12-11T15:30:47.200214043Z [indexer] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:30:47.235880784Z [indexer] [indexing-consumer-connector] INFO com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer - Consuming queue books.downloaded with 2 worker(s)
+2026-12-11T15:30:47.250482033Z [search] [ActiveMQ Task-1] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Connection to the broker restored; filter values are cached again
+2026-12-11T15:30:47.250590837Z [search] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:30:47.325816265Z [search] [book-indexed-subscriber] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Subscribed to topic books.indexed; filter values are cached until the next BookIndexed event
+2026-12-11T15:30:49.024614253Z [crawler] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register crawler-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:30:49.026159009Z [indexer] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register indexer-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:30:49.051613231Z [search] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register search-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:30:59.049268881Z [crawler] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered crawler-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7001)
+2026-12-11T15:30:59.065498661Z [search] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered search-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7003)
+2026-12-11T15:30:59.065928176Z [indexer] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered indexer-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7002)
+2026-12-11T15:31:06.254500249Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=cb5c7f99a5112744cb9d682322ce93ed book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:31:09.110205091Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=123dd1056749b4c79a639943349e457f book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:09.694404668Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=7510d9e85bf5d2ba70d2b48dc2f27e46 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:31:16.376427512Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=ed14bcf93184f02adf63340e281741af book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:16.960145246Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=19dcb1298eeead0b7eb188d293a8c94c book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:17.537361935Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=0c3fcd5023d17f5b7e85f1cb80304710 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:20.828638148Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=3269459ef771e76cdb8764e70c89f9e3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:21.368038929Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=36c492e30026677bda4f948c59a20f60 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:21.902766138Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=98dd691925413a1c3f1969cd63afc580 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:23.537238892Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=fe22d89a7a3e9b94835c0ac2453fc73d book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:31:26.915019132Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=8e265a1460378f240d4a910d6386e959 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:27.455933168Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=b1bc7353dd4db56398c3a945c9cdef94 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:31:28.018108147Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=bebd782a3e6750b0f81e508240b868a3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:29.126732337Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=1343b919d6a1a484062a10d899e2c5fe book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:31:30.275930622Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=e5fec2e739195ea0584eb452d2578f1a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:31:32.580568224Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=b5ad1872e514648388473964254ecc86 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:33.855217136Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=1bcbd155d93cda7a9844dcbe7363ea10 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T15:31:35.060506891Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=e8f7709af6b281b34a82704b60c01b08 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:35.466042348Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1661 (7818 distinct terms, 105848 tokens)
+2026-12-11T15:31:35.490895565Z [indexer] [indexing-worker-2] INFO task - task=index task_id=775db92b-f94e-4388-89d8-6faca3bcaec5 book_id=1661 worker=n3-w1 node=n3 outcome=ok ms=182
+2026-12-11T15:31:35.689097932Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=22eab6750e726b6b29fa5608b1d49303 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:36.258631732Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 98 (9695 distinct terms, 138434 tokens)
+2026-12-11T15:31:36.266811039Z [indexer] [indexing-worker-1] INFO task - task=index task_id=5d18869f-2ad1-41d3-b9f2-551e54288563 book_id=98 worker=n3-w1 node=n3 outcome=ok ms=170
+2026-12-11T15:31:37.840438167Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 174 (6813 distinct terms, 80458 tokens)
+2026-12-11T15:31:37.847177521Z [indexer] [indexing-worker-2] INFO task - task=index task_id=105d0b00-605b-4b77-8fc0-288e5c6ad15f book_id=174 worker=n3-w1 node=n3 outcome=ok ms=79
+2026-12-11T15:31:38.853238123Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 46 (4262 distinct terms, 29252 tokens)
+2026-12-11T15:31:38.885064619Z [indexer] [indexing-worker-1] INFO task - task=index task_id=4458c0c2-3430-4793-aad5-5c2bd532048e book_id=46 worker=n3-w1 node=n3 outcome=ok ms=75
+2026-12-11T15:31:40.539894998Z [search] [JettyServerThreadPool-32] INFO task - task=search task_id=fae90451a0220ab18f835a2578827f4a book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:41.820091101Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=d114cd5a79a2d5668a19617aa208e4d9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:44.367291150Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1400 (10757 distinct terms, 189049 tokens)
+2026-12-11T15:31:44.377631543Z [indexer] [indexing-worker-2] INFO task - task=index task_id=d2707809-cc4d-49c2-86df-42389e3fb65b book_id=1400 worker=n3-w1 node=n3 outcome=ok ms=109
+2026-12-11T15:31:44.657035168Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2591 (4745 distinct terms, 102113 tokens)
+2026-12-11T15:31:44.664335846Z [indexer] [indexing-worker-1] INFO task - task=index task_id=f448a286-bb75-493c-b3e7-9f0d7c1e3da4 book_id=2591 worker=n3-w1 node=n3 outcome=ok ms=69
+2026-12-11T15:31:46.366239065Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=e7fc24f2f363cd9a948ff4376a9288d2 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:48.717634883Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=7243bbd37422d0137727186b37f3aaf9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:49.227128958Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=cd196f83e7fc4824a14641c6dc266078 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:49.763695763Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=72e198737a432a53e5cd48408b00c4d5 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:50.295939303Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=f90f358923ba75d917062c66bb965fb6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:51.927727310Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=42513c8de19291aade7c2d5f8f039c2c book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:53.036739338Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=36c678d7381b1e26d0a66c04194e9348 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:54.655819385Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=52840ed91838874bf4cd3884d7e62800 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:56.340014604Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=9c2e6addd76f693beb857913c2b82404 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:56.930668575Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=bfd444155aa12c3c8a616af2798472ec book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:58.545596193Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=cd458efc9b9b064bd517af58fcfb0277 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:31:59.094398493Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=fbce76822c52cef7b37aa0beb935e5a3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:00.004476155Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1342 (6730 distinct terms, 128559 tokens)
+2026-12-11T15:32:00.013018694Z [indexer] [indexing-worker-2] INFO task - task=index task_id=0e74596a-93b0-4cf2-97be-aea8ea192c60 book_id=1342 worker=n3-w1 node=n3 outcome=ok ms=133
+2026-12-11T15:32:00.316902374Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2701 (16959 distinct terms, 219032 tokens)
+2026-12-11T15:32:00.325112500Z [indexer] [indexing-worker-1] INFO task - task=index task_id=b7b1adba-eaac-43d4-bd18-3b42d3e681d7 book_id=2701 worker=n3-w1 node=n3 outcome=ok ms=237
+2026-12-11T15:32:01.155113293Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 74 (7295 distinct terms, 74381 tokens)
+2026-12-11T15:32:01.164284158Z [indexer] [indexing-worker-2] INFO task - task=index task_id=86be2938-e34c-4bb9-87f5-34465fc13c41 book_id=74 worker=n3-w1 node=n3 outcome=ok ms=137
+2026-12-11T15:32:01.326037688Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 43 (3924 distinct terms, 25967 tokens)
+2026-12-11T15:32:01.333914501Z [indexer] [indexing-worker-1] INFO task - task=index task_id=afe08a60-2498-4c76-b449-623d8b43f622 book_id=43 worker=n3-w1 node=n3 outcome=ok ms=123
+2026-12-11T15:32:01.750912877Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=0d29c5223876ce23897d26cf85e8d713 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:02.164551419Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2554 (9393 distinct terms, 208890 tokens)
+2026-12-11T15:32:02.171582998Z [indexer] [indexing-worker-2] INFO task - task=index task_id=45a8b8be-6311-4cc1-ade7-d53c1c71c225 book_id=2554 worker=n3-w1 node=n3 outcome=ok ms=101
+2026-12-11T15:32:02.281971886Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 844 (2602 distinct terms, 21041 tokens)
+2026-12-11T15:32:02.290323118Z [indexer] [indexing-worker-1] INFO task - task=index task_id=e5a87c8d-e4a8-42c1-b31e-bc4b1c519e11 book_id=844 worker=n3-w1 node=n3 outcome=ok ms=53
+2026-12-11T15:32:02.759802680Z [search] [index-replicator] WARN com.thescratchers.searchengine.search.architecture.operations.IndexReplicator - Cannot pull index changes from 10.22.146.113:7002: java.io.IOException: HTTP/1.1 header parser received no bytes
+2026-12-11T15:32:02.764858581Z [search] [index-replicator] WARN com.thescratchers.searchengine.search.architecture.operations.IndexReplicator - Cannot pull index changes from 10.22.146.113:7003: java.io.IOException: HTTP/1.1 header parser received no bytes
+2026-12-11T15:32:02.818429111Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 5200 (2572 distinct terms, 22376 tokens)
+2026-12-11T15:32:02.825092976Z [indexer] [indexing-worker-2] INFO task - task=index task_id=488062dd-7d44-47ba-9eec-5884fee074c9 book_id=5200 worker=n3-w1 node=n3 outcome=ok ms=47
+2026-12-11T15:32:03.009404302Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 55 (2933 distinct terms, 40000 tokens)
+2026-12-11T15:32:03.017152310Z [indexer] [indexing-worker-1] INFO task - task=index task_id=47553e93-02bf-4521-9ddc-850a55204505 book_id=55 worker=n3-w1 node=n3 outcome=ok ms=53
+2026-12-11T15:32:03.086997786Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=7b62d37da80d95470f8d974d833caf7a book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:05.150007492Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=747e5f9edb91876d678b37ef3eae0c42 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:06.775354200Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=7aea2323396850467a6731d7894de6b8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:09.529671581Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=7fce41de7ccedae1a9881e9508eb7dfd book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:13.769083105Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=b4b64969bb5a070249ed12d9bfbe8d81 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:16.972816972Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1342 (6730 distinct terms, 128559 tokens)
+2026-12-11T15:32:16.980043146Z [indexer] [indexing-worker-2] INFO task - task=index task_id=8551d647-653b-4866-b59d-543bb03abb7c book_id=1342 worker=n3-w1 node=n3 outcome=ok ms=138
+2026-12-11T15:32:17.012906194Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=8a7a9ad63cf53f9d4e58ffbd2e373fde book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:17.280371650Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2701 (16959 distinct terms, 219032 tokens)
+2026-12-11T15:32:17.288588562Z [indexer] [indexing-worker-1] INFO task - task=index task_id=36528e6c-88dc-47e5-a022-54ae7144e181 book_id=2701 worker=n3-w1 node=n3 outcome=ok ms=215
+2026-12-11T15:32:17.688753556Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 345 (9269 distinct terms, 163368 tokens)
+2026-12-11T15:32:17.749274254Z [indexer] [indexing-worker-2] INFO task - task=index task_id=8eb883ae-0325-48d0-8913-7a0b8727ece9 book_id=345 worker=n3-w1 node=n3 outcome=ok ms=151
+2026-12-11T15:32:17.818935099Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 76 (6095 distinct terms, 117777 tokens)
+2026-12-11T15:32:17.840066001Z [indexer] [indexing-worker-1] INFO task - task=index task_id=97c5f8ed-cf01-40b4-8430-c347bba800a1 book_id=76 worker=n3-w1 node=n3 outcome=ok ms=85
+2026-12-11T15:32:18.363309269Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 174 (6813 distinct terms, 80458 tokens)
+2026-12-11T15:32:18.439843375Z [indexer] [indexing-worker-2] INFO task - task=index task_id=dfbedfca-77c1-427f-89ea-a3f2508e1eac book_id=174 worker=n3-w1 node=n3 outcome=ok ms=157
+2026-12-11T15:32:18.578367335Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 46 (4262 distinct terms, 29252 tokens)
+2026-12-11T15:32:18.585792417Z [indexer] [indexing-worker-1] INFO task - task=index task_id=97a10b28-a951-4e00-bd66-22d139033e8c book_id=46 worker=n3-w1 node=n3 outcome=ok ms=75
+2026-12-11T15:32:19.302973648Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2554 (9393 distinct terms, 208890 tokens)
+2026-12-11T15:32:19.466103342Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=2df8f90f113c2dd6100fda517e8cd7ee book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:19.501008467Z [indexer] [indexing-worker-2] INFO task - task=index task_id=03bafa49-2b80-46c6-9802-cf0e7a417e2c book_id=2554 worker=n3-w1 node=n3 outcome=ok ms=312
+2026-12-11T15:32:19.603058442Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 844 (2602 distinct terms, 21041 tokens)
+2026-12-11T15:32:19.611232553Z [indexer] [indexing-worker-1] INFO task - task=index task_id=c28eeee3-3eb4-48f7-8556-eef2b138aafe book_id=844 worker=n3-w1 node=n3 outcome=ok ms=53
+2026-12-11T15:32:20.089735621Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=47de3810d4bbf1e675fe8ce53172cd55 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:20.181015887Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 5200 (2572 distinct terms, 22376 tokens)
+2026-12-11T15:32:20.557209471Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 55 (2933 distinct terms, 40000 tokens)
+2026-12-11T15:32:20.558402017Z [indexer] [indexing-worker-2] INFO task - task=index task_id=1f40f954-b62a-4439-b39b-2ec3454ecf0f book_id=5200 worker=n3-w1 node=n3 outcome=ok ms=422
+2026-12-11T15:32:20.570549578Z [indexer] [indexing-worker-1] INFO task - task=index task_id=5b493e5f-d170-4b25-98d5-ed5ccc7ae3e0 book_id=55 worker=n3-w1 node=n3 outcome=ok ms=59
+2026-12-11T15:32:21.787047068Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=625fce36d2c54c63b716f701472e1886 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:22.858686758Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=a33d65af3d2e4438ef532c9060374390 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:23.941815984Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=74d663faa532b6d2bbb06fa1ec6362c9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:24.502335985Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=fc4ad52d5ce510f8226969c1a9e6178b book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:25.074709769Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=1ba6b61e48fca19eaec043e4a5ad3aba book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:26.741496793Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=84f25f2f7ba63472e0203728dc8de95d book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:27.302205400Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=7f5fcbc652554e2c6fe6ccba83446f84 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:27.843996996Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=0e6cbb7b7fa011bea9845e197d782169 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T15:32:28.924765697Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=19b7114de2fd7df70433d04471d2d2f3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:29.496653365Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=7a9c80c2392f23617fc9ca5f6961e38a book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:31.269088901Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1342 (6730 distinct terms, 128559 tokens)
+2026-12-11T15:32:31.386307487Z [indexer] [indexing-worker-2] INFO task - task=index task_id=a6e1be24-83d1-4670-9a3c-61cdf57461b3 book_id=1342 worker=n3-w1 node=n3 outcome=ok ms=236
+2026-12-11T15:32:31.596298668Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2701 (16959 distinct terms, 219032 tokens)
+2026-12-11T15:32:31.604618136Z [indexer] [indexing-worker-1] INFO task - task=index task_id=dc554e05-d70b-45d3-869e-c95a3812f46e book_id=2701 worker=n3-w1 node=n3 outcome=ok ms=220
+2026-12-11T15:32:31.767992787Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=8aac176cfb4af6add5295f78f3795726 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:32.093815043Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 345 (9269 distinct terms, 163368 tokens)
+2026-12-11T15:32:32.101171698Z [indexer] [indexing-worker-2] INFO task - task=index task_id=6fbd1a02-274d-4b7f-9b66-288a7fa54d89 book_id=345 worker=n3-w1 node=n3 outcome=ok ms=143
+2026-12-11T15:32:32.243677113Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 76 (6095 distinct terms, 117777 tokens)
+2026-12-11T15:32:32.251610204Z [indexer] [indexing-worker-1] INFO task - task=index task_id=9a62f43c-9069-4bc3-beb8-3ab5baf94846 book_id=76 worker=n3-w1 node=n3 outcome=ok ms=80
+2026-12-11T15:32:32.794391181Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 174 (6813 distinct terms, 80458 tokens)
+2026-12-11T15:32:32.801944648Z [indexer] [indexing-worker-2] INFO task - task=index task_id=fd6e6402-cfef-4ff8-a575-f3bd97987576 book_id=174 worker=n3-w1 node=n3 outcome=ok ms=79
+2026-12-11T15:32:32.995736736Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 46 (4262 distinct terms, 29252 tokens)
+2026-12-11T15:32:33.001930319Z [indexer] [indexing-worker-1] INFO task - task=index task_id=463ddcf9-6373-43e4-86a9-637088ca49a0 book_id=46 worker=n3-w1 node=n3 outcome=ok ms=75
+2026-12-11T15:32:33.575891524Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=11d1731ea4595496f5c87766aaa88674 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:33.627921043Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2554 (9393 distinct terms, 208890 tokens)
+2026-12-11T15:32:33.634740465Z [indexer] [indexing-worker-2] INFO task - task=index task_id=64442d55-7e35-42ad-b448-26da18123d9d book_id=2554 worker=n3-w1 node=n3 outcome=ok ms=111
+2026-12-11T15:32:33.812001530Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 844 (2602 distinct terms, 21041 tokens)
+2026-12-11T15:32:33.819232678Z [indexer] [indexing-worker-1] INFO task - task=index task_id=b304a0e6-c696-4eea-9e96-2f427d57226f book_id=844 worker=n3-w1 node=n3 outcome=ok ms=55
+2026-12-11T15:32:34.545547708Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 5200 (2572 distinct terms, 22376 tokens)
+2026-12-11T15:32:34.553520301Z [indexer] [indexing-worker-2] INFO task - task=index task_id=889fb9a1-8537-4560-80cd-9aec5f50b5df book_id=5200 worker=n3-w1 node=n3 outcome=ok ms=72
+2026-12-11T15:32:34.769835282Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 55 (2933 distinct terms, 40000 tokens)
+2026-12-11T15:32:34.807240796Z [indexer] [indexing-worker-1] INFO task - task=index task_id=ffe4fc81-074d-4d1f-9605-1854862f1291 book_id=55 worker=n3-w1 node=n3 outcome=ok ms=91
+2026-12-11T15:32:35.401285644Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=14643758b3258a625fa83ffed09a327a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:35.987628716Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=9bdd5a0102f0b14b42309fb9a38c614c book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:38.742821397Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=d7d2c55739974eb67394db7564eac452 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:39.306685459Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=a7ca329d677f851ecfe839d237902d99 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:39.858733632Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=adf0cd4ab63c408993a42f2b347aba7a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:40.427650697Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=d1b6830c37953a97849f2c0f8a079ff6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:42.617422275Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=ef95b2ab6038c285ffd8f2f739aee13a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:43.696807590Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=62d8cfc3d4f5b1c67512321fbf852adb book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:44.220594905Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=65e430ea814ff49f3357f3f7e1139136 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:46.435524437Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=aae066e4facfae96ac1d62619a06fe6a book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:47.558830142Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=ad988d39bf958501ed90871d07713350 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:32:49.256692741Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=c9afd971bc6ab6af0f3c355e02ea16f7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:53.138132421Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=8bd1a108b693b8b85e3e9b135b2d2c16 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:56.494346187Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=9e8c5f667727d7c50bc2e078ab62ca3e book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:59.277395902Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=b94a214a8ea22f8ee1e1cb6c5b9b66aa book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:32:59.834588807Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=1dc71694dd7b94cea23d67a8d74adfda book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:00.386002290Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=b554f7430b6e963a448f137e1266039f book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:00.964008195Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=77e895a13fb5f7b4930c2b9cfc83d043 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:01.517685365Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=bfdfc58dda2a4a5f13ea77b2eb801a14 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:02.651369117Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=f3882ad78ebdc3cc281034f7557d2177 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:04.335372785Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=f438af324a9baa90213898cbca6f382b book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:04.892037237Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=73ea77938b4f84bb432e55ec1801d9d2 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:05.999886602Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=95525972cf1f1e1467dc628d1aba430c book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:06.554149749Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=b69381e22dfaf4f42818cd132c7f7e4c book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:07.087942097Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=65192213e40def40abafeafd51bd37c6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:07.693181784Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=a1299e221ae32458ef5f70c9bf7a2acb book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:08.240592330Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=a306afda3476ca5f428471489df9074a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:09.361248057Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=cfa0dc1ac225ed38f1287e8df74b14d9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:10.465383859Z [search] [JettyServerThreadPool-31] INFO task - task=search task_id=d83404a8e7376cf3c63573823ac4855d book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:12.723487244Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=2396ef6e88a7f5d7f7cb9c5f15b623f7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:13.286518741Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=a16b75dfff749adb047f3a34c86e647a book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:13.900571795Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=4e8e6ff328a1e900c3a6cc4969035b72 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:14.836148810Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=aee2d7033a36ddce52204ddb2538ea16 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.847311960Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=da23d289c336d5adcce41068147801ed book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.874431953Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=41f5ed78359904b1c31a5e9e487c4c1e book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:14.880553200Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=980f858e71cb465f267a2469ca03b447 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:14.884977478Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=da22bba0a6b568c827be0036dc9639e1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.888780031Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=cc709d5785ab5b8395d85512677da4d9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.895760113Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=8814d239c69664a8b95e3c5ec43dd8cf book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:14.900482303Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=3382b57f31474a92ad6dce5e74ad4bbb book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.905131890Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=2935a23cb068e5f164064c9169eae6d4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.909206355Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=22f6ace674315a700673f62d973e0b38 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.962870818Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=899b729186fa55af0ad9a180b5d14136 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:14.987741320Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=19457e8ef5b68b7256056f5fc9545c68 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:14.993750363Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=1d04a18b1d33b0ebc0a3a5623b7a9cfd book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:15.004510396Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=5a28cdad479cacc8da8e24c17f78ff1e book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:15.010540540Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=5de3a6a1820570f368c8308e3ba0f5d1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:15.015720148Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=10dd88514630ca5caa2e060cc1452c4c book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:15.027174610Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=d237882789a5f455410b08b796f95a26 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:15.041016868Z [search] [JettyServerThreadPool-37] INFO task - task=search task_id=0e1428ace6064036b3bbeb0c5507a3db book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:15.047725739Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=4733ae44f57686073cafb6d440aab908 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:15.145298972Z [search] [JettyServerThreadPool-30] INFO task - task=search task_id=533aea666a566112cc53d404f845d788 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:15.315949551Z [search] [index-replicator] INFO com.thescratchers.searchengine.search.architecture.operations.IndexReplicator - Pulling index changes from 10.22.146.113:7002 again
+2026-12-11T15:33:15.323818168Z [search] [index-replicator] INFO com.thescratchers.searchengine.search.architecture.operations.IndexReplicator - Pulling index changes from 10.22.146.113:7003 again
+2026-12-11T15:33:16.967466427Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=5a7966c5ee6737401396adb6802466b0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:17.516064742Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=5f993615f5e6fcf856d1097c089d7cc9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:18.079813767Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=a040f29cb3859f1f6ccfb4fdb3b60582 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:18.642430947Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=e946e12d8017be9c5d3a33dd3d5cfe99 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:19.189974320Z [search] [JettyServerThreadPool-65] INFO task - task=search task_id=47c5a5a49f5eec879f5a616fac157c76 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:20.297371910Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=2d2a300a5598e033a906c722c1b49e03 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:22.007290022Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=8d9022568e95e69eaf147be00a026ffe book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:22.555612151Z [search] [JettyServerThreadPool-65] INFO task - task=search task_id=95e61257b857fb007a59ec177a4cafb7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:24.748437912Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=a94563421b1e8e34b132fb5f897a78a1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:28.652632093Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=dfad761ddeec5c6963c8c7675038a17e book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:29.748435739Z [search] [JettyServerThreadPool-65] INFO task - task=search task_id=681d892ec21b84a0f0549385fcd6ec9f book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:33.091622045Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=d6b6f5e2bcc4eed36b4f672dd70b10dc book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:33.639613272Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=a5cde80b49cd197259ac0c87f9076f62 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:36.428225176Z [search] [JettyServerThreadPool-65] INFO task - task=search task_id=593c08e4719fb483e1c80f3da3b4e16e book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:36.979260362Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=cc1850fc804f2e874aa233d9e145b5ae book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:37.533136560Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=33b10f66d04568d91e56ef6d6bffd734 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:39.746037651Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=db43c79f363b286ce033ce720225b839 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:41.410350852Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=add9a1121e878ec0f1e5a113d3230494 book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:33:43.077927781Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=be182fff3ab26365aa98303a6a8363af book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:44.172563506Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=1c54d3e3be6d5ac7b0f7fe2e4aeb9585 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:49.167449343Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=f05f70a2e099a26656a2ec6ceb849c43 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:50.803226677Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=55564f4c02753a60d17a333fe348e7e6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T15:33:51.911243071Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=7ba74dc7deefaea97a9ad6399caf35db book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:52.462589611Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=1ad7546b9bafdaf8413f26d268fea1b7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:59.155857950Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=396c3d6ec134c49b721f8a86041625b3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:33:59.702858121Z [search] [JettyServerThreadPool-65] INFO task - task=search task_id=a29a846888e01ac388e9f46cdce207fc book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:00.833777555Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=3d4eeef7b57137142b8ddbbae81db8db book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:03.079569674Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=ba7bf0646b6dc56acaa1ff1b16d5d40d book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:03.672005788Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=ad8270e47b2695506e3e8ecfff54b02c book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:04.772392350Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=a58075a025a46881be95e5c47213252c book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:05.305997720Z [search] [JettyServerThreadPool-36] INFO task - task=search task_id=a633b50f7ba5fb82e605948dda2e2efd book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:34:07.529234540Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=f9d57971ebcfaa8b89578a29c70d40c7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:08.100642444Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=e23abc0d5a9b5ea1747c9690440d4a7c book_id=- worker=n3-w1 node=n3 outcome=ok ms=1
+2026-12-11T15:34:08.654160353Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=7dcf680a1f0b1e9e54a0a28d5fefc3ae book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:10.896727118Z [search] [JettyServerThreadPool-33] INFO task - task=search task_id=f8824f1e618d795858d20c7a4c13116b book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+2026-12-11T15:34:11.993143416Z [search] [JettyServerThreadPool-35] INFO task - task=search task_id=a39ca7ccbe7eb011967dd984c3f8f994 book_id=- worker=n3-w1 node=n3 outcome=ok ms=0
+### container ts-a-n3-w1-consul-1
+2026-12-11T15:30:45.342253489Z ==> Found address '172.18.0.3' for interface 'eth0', setting bind option...
+2026-12-11T15:30:45.526227306Z ==> Starting Consul agent...
+2026-12-11T15:30:45.526260107Z                Version: '1.20.6'
+2026-12-11T15:30:45.526262907Z             Build Date: '2025-04-24 19:49:42 +0000 UTC'
+2026-12-11T15:30:45.526264807Z                Node ID: '90a3a1cd-5cd5-677a-27cf-5b7f3096a3f6'
+2026-12-11T15:30:45.526266407Z              Node name: 'n3'
+2026-12-11T15:30:45.526268008Z             Datacenter: 'dc1' (Segment: '<all>')
+2026-12-11T15:30:45.526269908Z                 Server: true (Bootstrap: false)
+2026-12-11T15:30:45.526271508Z            Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: 8503, DNS: 8600)
+2026-12-11T15:30:45.526273308Z           Cluster Addr: 10.22.146.114 (LAN: 8301, WAN: 8302)
+2026-12-11T15:30:45.526274908Z      Gossip Encryption: false
+2026-12-11T15:30:45.526276408Z       Auto-Encrypt-TLS: false
+2026-12-11T15:30:45.526278008Z            ACL Enabled: false
+2026-12-11T15:30:45.526279508Z      Reporting Enabled: false
+2026-12-11T15:30:45.526281008Z     ACL Default Policy: allow
+2026-12-11T15:30:45.526282708Z              HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+2026-12-11T15:30:45.526284408Z               gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+2026-12-11T15:30:45.526286108Z       Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+2026-12-11T15:30:45.526287808Z 
+2026-12-11T15:30:45.526289308Z ==> Log data will now stream in as it occurs:
+2026-12-11T15:30:45.526291008Z 
+2026-12-11T15:30:45.526292508Z 2026-12-11T15:30:45.524Z [WARN]  agent: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:30:45.539148092Z 2026-12-11T15:30:45.538Z [WARN]  agent.auto_config: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:30:45.580927763Z 2026-12-11T15:30:45.580Z [INFO]  agent.server.raft: initial configuration: index=0 servers=[]
+2026-12-11T15:30:45.581248775Z 2026-12-11T15:30:45.581Z [INFO]  agent.server.raft: entering follower state: follower="Node at 10.22.146.114:8300 [Follower]" leader-address= leader-id=
+2026-12-11T15:30:45.582757531Z 2026-12-11T15:30:45.582Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n3.dc1 10.22.146.114
+2026-12-11T15:30:45.583825772Z 2026-12-11T15:30:45.583Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n3 10.22.146.114
+2026-12-11T15:30:45.583846772Z 2026-12-11T15:30:45.583Z [INFO]  agent.router: Initializing LAN area manager
+2026-12-11T15:30:45.584290889Z 2026-12-11T15:30:45.584Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n3.dc1 area=wan
+2026-12-11T15:30:45.584305890Z 2026-12-11T15:30:45.584Z [INFO]  agent.server: Adding LAN server: server="n3 (Addr: tcp/10.22.146.114:8300) (DC: dc1)"
+2026-12-11T15:30:45.584308890Z 2026-12-11T15:30:45.584Z [INFO]  agent.server.autopilot: reconciliation now disabled
+2026-12-11T15:30:45.591471759Z 2026-12-11T15:30:45.591Z [INFO]  agent.server.cert-manager: initialized server certificate management
+2026-12-11T15:30:45.593230525Z 2026-12-11T15:30:45.592Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=udp
+2026-12-11T15:30:45.593328629Z 2026-12-11T15:30:45.592Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=tcp
+2026-12-11T15:30:45.596146235Z 2026-12-11T15:30:45.595Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/computedexportedservices
+2026-12-11T15:30:45.596176236Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/executive
+2026-12-11T15:30:45.596178836Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/artist
+2026-12-11T15:30:45.596180336Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/artist
+2026-12-11T15:30:45.596181836Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/concept
+2026-12-11T15:30:45.596183236Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/namespaceexportedservices
+2026-12-11T15:30:45.596813860Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/partitionexportedservices
+2026-12-11T15:30:45.596834061Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/festival
+2026-12-11T15:30:45.596842861Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/recordlabel
+2026-12-11T15:30:45.596845061Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/album
+2026-12-11T15:30:45.596846561Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/album
+2026-12-11T15:30:45.596848161Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/telemetrystate
+2026-12-11T15:30:45.596849661Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/internal/v1/tombstone
+2026-12-11T15:30:45.596851061Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/exportedservices
+2026-12-11T15:30:45.596852561Z 2026-12-11T15:30:45.596Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/link
+2026-12-11T15:30:45.596853961Z 2026-12-11T15:30:45.596Z [INFO]  agent: Starting server: address=[::]:8500 network=tcp protocol=http
+2026-12-11T15:30:45.597160373Z 2026-12-11T15:30:45.596Z [INFO]  agent: Started gRPC listeners: port_name=grpc_tls address=[::]:8503 network=tcp
+2026-12-11T15:30:45.598448521Z 2026-12-11T15:30:45.596Z [INFO]  agent: Retry join is supported for the following discovery methods: cluster=LAN discovery_methods="aliyun aws azure digitalocean gce hcp k8s linode mdns os packet scaleway softlayer tencentcloud triton vsphere"
+2026-12-11T15:30:45.598517424Z 2026-12-11T15:30:45.596Z [INFO]  agent: Joining cluster...: cluster=LAN
+2026-12-11T15:30:45.598538425Z 2026-12-11T15:30:45.596Z [INFO]  agent: (LAN) joining: lan_addresses=["10.22.146.112", "10.22.146.113"]
+2026-12-11T15:30:45.598540625Z 2026-12-11T15:30:45.597Z [INFO]  agent: started state syncer
+2026-12-11T15:30:45.598541725Z 2026-12-11T15:30:45.597Z [INFO]  agent: Consul agent running!
+2026-12-11T15:30:45.609190725Z 2026-12-11T15:30:45.608Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n1 10.22.146.112
+2026-12-11T15:30:45.609231027Z 2026-12-11T15:30:45.608Z [INFO]  agent.server: Adding LAN server: server="n1 (Addr: tcp/10.22.146.112:8300) (DC: dc1)"
+2026-12-11T15:30:45.618281667Z 2026-12-11T15:30:45.618Z [INFO]  agent: (LAN) joined: number_of_nodes=1
+2026-12-11T15:30:45.618336469Z 2026-12-11T15:30:45.618Z [INFO]  agent: Join cluster completed. Synced with initial agents: cluster=LAN num_agents=1
+2026-12-11T15:30:45.618867589Z 2026-12-11T15:30:45.618Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n1.dc1 10.22.146.112
+2026-12-11T15:30:45.618882190Z 2026-12-11T15:30:45.618Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n1.dc1 area=wan
+2026-12-11T15:30:45.755944143Z 2026-12-11T15:30:45.755Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T15:30:45.756432361Z 2026-12-11T15:30:45.755Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:30:45.778812102Z 2026-12-11T15:30:45.778Z [INFO]  agent.server: Found expected number of peers, attempting bootstrap: peers="10.22.146.113:8300,10.22.146.114:8300,10.22.146.112:8300"
+2026-12-11T15:30:45.819576235Z 2026-12-11T15:30:45.819Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T15:30:45.819764342Z 2026-12-11T15:30:45.819Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T15:30:51.486697684Z 2026-12-11T15:30:51.486Z [INFO]  agent.server: New leader elected: payload=n2
+2026-12-11T15:30:52.736769139Z 2026-12-11T15:30:52.736Z [INFO]  agent: Synced node info
+2026-12-11T15:30:52.745341049Z 2026-12-11T15:30:52.745Z [INFO]  agent: Synced service: service=crawler-n3-w1
+2026-12-11T15:30:52.764568845Z 2026-12-11T15:30:52.764Z [INFO]  agent: Synced service: service=search-n3-w1
+2026-12-11T15:30:52.773066453Z 2026-12-11T15:30:52.772Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:30:52.790038767Z 2026-12-11T15:30:52.789Z [INFO]  agent: Synced service: service=indexer-n3-w1
+2026-12-11T15:30:55.166622283Z 2026-12-11T15:30:55.166Z [INFO]  agent: Newer Consul version available: new_version=2.1.1 current_version=1.20.6
+2026-12-11T15:30:56.936391492Z 2026-12-11T15:30:56.936Z [INFO]  agent: Synced check: check=service:search-n3-w1
+2026-12-11T15:30:56.945996436Z 2026-12-11T15:30:56.945Z [INFO]  agent: Synced check: check=service:indexer-n3-w1
+2026-12-11T15:31:51.415053260Z 2026-12-11T15:31:51.414Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="557.222µs" leaderChecksum=ff364ff8339ea681 rangeEnd=53 rangeStart=1 readChecksum=ff364ff8339ea681
+2026-12-11T15:32:04.589529513Z 2026-12-11T15:32:04.589Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:05.580844918Z 2026-12-11T15:32:05.580Z [INFO]  agent.server.memberlist.lan: memberlist: Suspect n2 has failed, no acks received
+2026-12-11T15:32:05.621979953Z 2026-12-11T15:32:05.621Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:32:05.622006154Z 2026-12-11T15:32:05.621Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:05.622206762Z 2026-12-11T15:32:05.622Z [WARN]  agent.cache: handling error in Cache.Notify: cache-type=connect-ca-root error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection" index=9
+2026-12-11T15:32:06.588786684Z 2026-12-11T15:32:06.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:07.582125570Z 2026-12-11T15:32:07.581Z [INFO]  agent.server.memberlist.lan: memberlist: Suspect n2 has failed, no acks received
+2026-12-11T15:32:07.607179966Z 2026-12-11T15:32:07.606Z [WARN]  agent.server.raft: heartbeat timeout reached, starting election: last-leader-addr=10.22.146.113:8300 last-leader-id=37f817be-9fee-e4bd-edb0-1c8c1fd75351
+2026-12-11T15:32:07.607198266Z 2026-12-11T15:32:07.606Z [INFO]  agent.server.raft: entering candidate state: node="Node at 10.22.146.114:8300 [Candidate]" term=3
+2026-12-11T15:32:07.665361701Z 2026-12-11T15:32:07.665Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:07.665460105Z 2026-12-11T15:32:07.665Z [WARN]  agent.cache: handling error in Cache.Notify: cache-type=connect-ca-root error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused" index=9
+2026-12-11T15:32:08.000507620Z 2026-12-11T15:32:08.000Z [INFO]  agent.server.memberlist.lan: memberlist: Marking n2 as failed, suspect timeout reached (0 peer confirmations)
+2026-12-11T15:32:08.000526420Z 2026-12-11T15:32:08.000Z [INFO]  agent.server.serf.lan: serf: EventMemberFailed: n2 10.22.146.113
+2026-12-11T15:32:08.000528220Z 2026-12-11T15:32:08.000Z [INFO]  agent.server: Removing LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:32:08.588864129Z 2026-12-11T15:32:08.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:09.646235856Z 2026-12-11T15:32:09.646Z [ERROR] agent.server.raft: failed to make requestVote RPC: target="{Voter 37f817be-9fee-e4bd-edb0-1c8c1fd75351 10.22.146.113:8300}" error="dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused" term=3
+2026-12-11T15:32:09.646257357Z 2026-12-11T15:32:09.646Z [INFO]  agent.server.raft: pre-vote campaign failed, waiting for election timeout: term=3 tally=1 refused=2 votesNeeded=2
+2026-12-11T15:32:10.588653875Z 2026-12-11T15:32:10.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:11.627370222Z 2026-12-11T15:32:11.627Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:32:11.627394223Z 2026-12-11T15:32:11.627Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:12.588957343Z 2026-12-11T15:32:12.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:14.588501679Z 2026-12-11T15:32:14.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:14.890131796Z 2026-12-11T15:32:14.889Z [WARN]  agent.server.raft: Election timeout reached, restarting election
+2026-12-11T15:32:14.890154397Z 2026-12-11T15:32:14.889Z [INFO]  agent.server.raft: entering candidate state: node="Node at 10.22.146.114:8300 [Candidate]" term=3
+2026-12-11T15:32:14.890306503Z 2026-12-11T15:32:14.890Z [WARN]  agent.server.raft: unable to get address for server, using fallback address: id=37f817be-9fee-e4bd-edb0-1c8c1fd75351 fallback=10.22.146.113:8300 error="Could not find address for server id 37f817be-9fee-e4bd-edb0-1c8c1fd75351"
+2026-12-11T15:32:15.018621570Z 2026-12-11T15:32:15.018Z [INFO]  agent.server.raft: entering follower state: follower="Node at 10.22.146.114:8300 [Follower]" leader-address= leader-id=
+2026-12-11T15:32:15.198810107Z 2026-12-11T15:32:15.198Z [INFO]  agent.server: New leader elected: payload=n1
+2026-12-11T15:32:15.579048911Z 2026-12-11T15:32:15.578Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:32:15.640241771Z 2026-12-11T15:32:15.639Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:32:15.640262272Z 2026-12-11T15:32:15.640Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:16.588664786Z 2026-12-11T15:32:16.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:16.927302644Z 2026-12-11T15:32:16.927Z [ERROR] agent.server.raft: failed to make requestVote RPC: target="{Voter 37f817be-9fee-e4bd-edb0-1c8c1fd75351 10.22.146.113:8300}" error="dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused" term=3
+2026-12-11T15:32:18.588791231Z 2026-12-11T15:32:18.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:19.622072564Z 2026-12-11T15:32:19.621Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:32:19.622091565Z 2026-12-11T15:32:19.621Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:20.587928038Z 2026-12-11T15:32:20.587Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:22.588816411Z 2026-12-11T15:32:22.588Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:23.627393641Z 2026-12-11T15:32:23.627Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.3:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:32:23.627416042Z 2026-12-11T15:32:23.627Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:32:24.586829714Z 2026-12-11T15:32:24.586Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:32:25.197901947Z 2026-12-11T15:32:25.197Z [INFO]  agent.server.serf.lan: serf: EventMemberLeave (forced): n2 10.22.146.113
+2026-12-11T15:32:25.197916947Z 2026-12-11T15:32:25.197Z [INFO]  agent.server: Removing LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:32:25.577695811Z 2026-12-11T15:32:25.577Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:32:40.577631075Z 2026-12-11T15:32:40.577Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:32:44.996738702Z 2026-12-11T15:32:44.996Z [INFO]  agent.server.serf.wan: serf: EventMemberLeave: n2.dc1 10.22.146.113
+2026-12-11T15:32:44.996755303Z 2026-12-11T15:32:44.996Z [INFO]  agent.server: Handled event for server in area: event=member-leave server=n2.dc1 area=wan
+2026-12-11T15:32:50.578392227Z 2026-12-11T15:32:50.578Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:33:13.115761758Z 2026-12-11T15:33:13.115Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T15:33:13.115782559Z 2026-12-11T15:33:13.115Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:33:13.495479565Z 2026-12-11T15:33:13.495Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T15:33:13.495496165Z 2026-12-11T15:33:13.495Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T15:33:15.051484990Z 2026-12-11T15:33:15.051Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="248.51µs" leaderChecksum=6808f24ee9399104 rangeEnd=77 rangeStart=53 readChecksum=6808f24ee9399104
+2026-12-11T15:33:35.665520414Z 2026-12-11T15:33:35.665Z [WARN]  agent: Check is now critical: check=service:crawler-n3-w1
+2026-12-11T15:33:35.676953459Z 2026-12-11T15:33:35.676Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:33:37.681667806Z 2026-12-11T15:33:37.681Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:34:15.050323025Z 2026-12-11T15:34:15.050Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="135.005µs" leaderChecksum=2f5c04d95b142989 rangeEnd=90 rangeStart=77 readChecksum=2f5c04d95b142989

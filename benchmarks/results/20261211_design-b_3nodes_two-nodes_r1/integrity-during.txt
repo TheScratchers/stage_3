@@ -1,0 +1,27 @@
+books 20
+ok 12
+under_replicated 8
+inaccessible 0
+corrupt 0
+lost 0
+searchable 10
+searches_ok 5/20 (same answer as the baseline)
+searches_as_corpus 5/20
+unreachable_crawlers 10.22.146.113:7001;10.22.146.114:7001
+FAIL corpus word 'time': exact book_ids in result order (20 books): status 200, answer differs from the baseline
+FAIL corpus word 'love': exact book_ids in result order (20 books): status 200, answer differs from the baseline
+FAIL corpus word 'heart': exact book_ids in result order (19 books): status 200, answer differs from the baseline
+FAIL corpus word 'nothing': exact book_ids in result order (20 books): status 200, answer differs from the baseline
+FAIL corpus word 'death': exact book_ids in result order (20 books): status 200, answer differs from the baseline
+FAIL corpus word 'truth': exact book_ids in result order (19 books): status 200, answer differs from the baseline
+FAIL corpus word 'fortune': exact book_ids in result order (18 books): status 200, answer differs from the baseline
+FAIL corpus word 'monster': exact book_ids in result order (14 books): status 200, answer differs from the baseline
+FAIL corpus word 'wonderland': exact book_ids in result order (1 books): status 200, answer differs from the baseline
+FAIL openapi example: keyword (GET /search?q=monster&limit=3): status 200, answer differs from the baseline
+FAIL openapi example: one filter (GET /search?q=adventure&author=twain): status 200, answer differs from the baseline
+FAIL openapi example: pagination (GET /search?q=adventure&offset=2&limit=2): status 200, answer differs from the baseline
+FAIL corpus AND query 'love death' (20 books): status 200, answer differs from the baseline
+FAIL corpus filter: author=dickens returns his three books: status 200, answer differs from the baseline
+FAIL corpus filter: year=2004 (3 books): status 200, answer differs from the baseline
+NOT INTACT
+dead_letters 0

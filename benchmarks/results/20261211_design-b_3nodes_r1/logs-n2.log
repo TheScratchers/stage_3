@@ -1,0 +1,331 @@
+### container ts-b-n2-w1-worker-1
+2026-12-11T15:41:11.953468969Z [worker] n2-w1 on n2 started roles: crawler indexer search
+2026-12-11T15:41:12.518134515Z [indexer] Dec 11, 2026 3:41:12 PM com.hazelcast.instance.impl.HazelcastInstanceFactory
+2026-12-11T15:41:12.519768257Z [indexer] WARNING: Hazelcast is starting in a Java modular environment (Java 9 and newer) but without proper access to required Java packages. Use additional Java arguments to provide Hazelcast access to Java internal API. The internal API access is used to get the best performance results. Arguments to be used:
+2026-12-11T15:41:12.519786357Z [indexer]  --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+2026-12-11T15:41:12.649027987Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Interfaces is disabled, trying to pick one address from TCP-IP config addresses: [10.22.146.114, 10.22.146.113, 10.22.146.112]
+2026-12-11T15:41:12.649872008Z [indexer] [main] WARN com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Could not find a matching address to start with! Picking one of non-loopback addresses.
+2026-12-11T15:41:12.672476991Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Using public address: [10.22.146.113]:5701
+2026-12-11T15:41:12.716098514Z [indexer] [main] INFO com.hazelcast.system.logo - [10.22.146.113]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:41:12.716141716Z [indexer]     o    o     o     o---o   o--o o      o---o     o     o----o o--o--o
+2026-12-11T15:41:12.716144316Z [indexer]     |    |    / \       /         |     /         / \    |         |
+2026-12-11T15:41:12.716146216Z [indexer]     o----o       o     o   o----o |    o             o   o----o    |
+2026-12-11T15:41:12.716147716Z [indexer]     |    |  *     \   /           |     \       *     \       |    |
+2026-12-11T15:41:12.716149516Z [indexer]     o    o *       o o---o   o--o o----o o---o *       o o----o    o
+2026-12-11T15:41:12.716150916Z [indexer] 
+2026-12-11T15:41:12.716152416Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.113]:5701 [thescratchers] [5.7.0] Copyright (c) 2008-2026, Hazelcast, Inc. All Rights Reserved.
+2026-12-11T15:41:12.730484585Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.113]:5701 [thescratchers] [5.7.0] Hazelcast Platform 5.7.0 (20260512 - b9df48a) starting at [10.22.146.113]:5701
+2026-12-11T15:41:12.734278183Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.113]:5701 [thescratchers] [5.7.0] Cluster name: thescratchers
+2026-12-11T15:41:12.734544090Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.113]:5701 [thescratchers] [5.7.0] Integrity Checker is disabled. Fail-fast on corrupted executables will not be performed. For more information, see the documentation for Integrity Checker.
+2026-12-11T15:41:12.738059580Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.113]:5701 [thescratchers] [5.7.0] The Jet engine is disabled.
+2026-12-11T15:41:12.738089681Z [indexer] To enable the Jet engine on the members, do one of the following:
+2026-12-11T15:41:12.738092481Z [indexer]   - Change member config using Java API: config.getJetConfig().setEnabled(true)
+2026-12-11T15:41:12.738107481Z [indexer]   - Change XML/YAML configuration property: Set hazelcast.jet.enabled to true
+2026-12-11T15:41:12.738109481Z [indexer]   - Add system property: -Dhz.jet.enabled=true (for Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T15:41:12.738158183Z [indexer]   - Add environment variable: HZ_JET_ENABLED=true (recommended when running container image. For Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T15:41:12.849663755Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:41:13.213493909Z [crawler] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:41:13.215962164Z [crawler] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:41:13.300808460Z [crawler] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:41:13.331920355Z [crawler] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@36060e{/,null,AVAILABLE}
+2026-12-11T15:41:13.350927880Z [crawler] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@68878f6d{HTTP/1.1, (http/1.1)}{0.0.0.0:7001}
+2026-12-11T15:41:13.373794291Z [crawler] [main] INFO org.eclipse.jetty.server.Server - Started Server@471a9022{STARTING}[11.0.20,sto=0] @1435ms
+2026-12-11T15:41:13.373831491Z [crawler] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:41:13.373834191Z [crawler]        __                  ___           _____
+2026-12-11T15:41:13.373835792Z [crawler]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:41:13.373837292Z [crawler]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:41:13.373838792Z [crawler] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:41:13.373840292Z [crawler] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:41:13.373841992Z [crawler] 
+2026-12-11T15:41:13.373843392Z [crawler]        https://javalin.io/documentation
+2026-12-11T15:41:13.373844892Z [crawler] 
+2026-12-11T15:41:13.373846492Z [crawler] [main] INFO io.javalin.Javalin - Javalin started in 249ms \o/
+2026-12-11T15:41:13.383958418Z [crawler] [main] INFO io.javalin.Javalin - Listening on http://localhost:7001/
+2026-12-11T15:41:13.402378129Z [search] [main] INFO com.hazelcast.client.impl.spi.ClientInvocationService - hz.client_1 [thescratchers] [5.7.0] Running with 2 response threads, dynamic=true
+2026-12-11T15:41:13.420021723Z [crawler] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:41:13.420060024Z [crawler] [main] INFO com.thescratchers.searchengine.crawler.CrawlerApp - crawler-service listening on port 7001
+2026-12-11T15:41:13.440362478Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:41:13.450255899Z [crawler] [crawl-consumer-connector] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer - Consuming queue crawl.requests with 1 worker(s)
+2026-12-11T15:41:13.782274317Z [crawler] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered crawler-n2-w1 in Consul at http://host.docker.internal:8500 (10.22.146.113:7001)
+2026-12-11T15:41:13.783689549Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTING
+2026-12-11T15:41:13.786119103Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTED
+2026-12-11T15:41:13.890374632Z [search] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - hz.client_1 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T15:41:13.890412433Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to cluster: thescratchers
+2026-12-11T15:41:13.900469258Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to [10.22.146.112]:5701
+2026-12-11T15:41:14.007999961Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [1] {
+2026-12-11T15:41:14.008086963Z [search] 	Member [10.22.146.112]:5701 - 8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f
+2026-12-11T15:41:14.008092263Z [search] }
+2026-12-11T15:41:14.008093963Z [search] 
+2026-12-11T15:41:14.014508906Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.112]:5701:8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f, server version: 5.7.0, local address: /172.18.0.4:47661
+2026-12-11T15:41:14.020045430Z [search] [hz.client_1.internal-3] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is CLIENT_CONNECTED
+2026-12-11T15:41:14.095008405Z [indexer] [main] INFO com.hazelcast.system.security - [10.22.146.113]:5701 [thescratchers] [5.7.0] Enable DEBUG/FINE log level for log category com.hazelcast.system.security  or use -Dhazelcast.security.recommendations system property to see 🔒 security recommendations and the status of current config.
+2026-12-11T15:41:14.179131384Z [indexer] [main] INFO com.hazelcast.instance.impl.Node - [10.22.146.113]:5701 [thescratchers] [5.7.0] Using TCP/IP discovery
+2026-12-11T15:41:14.183064172Z [search] [main] INFO com.hazelcast.client.impl.statistics.ClientStatisticsService - Client statistics is enabled with period 5 seconds.
+2026-12-11T15:41:14.285967671Z [search] [hz.client_1.event-5] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [2] {
+2026-12-11T15:41:14.286038473Z [search] 	Member [10.22.146.112]:5701 - 8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f
+2026-12-11T15:41:14.286058273Z [search] 	Member [10.22.146.114]:5701 - b543df8c-1f28-4213-8fc8-2fffa944b79e
+2026-12-11T15:41:14.286060673Z [search] }
+2026-12-11T15:41:14.286061973Z [search] 
+2026-12-11T15:41:14.436674138Z [indexer] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - [10.22.146.113]:5701 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T15:41:14.439381699Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.113]:5701 [thescratchers] [5.7.0] [10.22.146.113]:5701 is STARTING
+2026-12-11T15:41:14.452367889Z [search] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:41:14.454286632Z [search] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:41:14.485442428Z [indexer] [hz.tender_greider.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.113]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.4:5701 and /172.18.0.1:60332
+2026-12-11T15:41:14.492366783Z [indexer] [hz.tender_greider.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.113]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.4:37239 and /10.22.146.112:5701
+2026-12-11T15:41:14.506792705Z [search] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:41:14.514067168Z [indexer] [hz.tender_greider.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.113]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.4:44191 and /10.22.146.114:5701
+2026-12-11T15:41:14.519603491Z [search] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@4ad3d266{/,null,AVAILABLE}
+2026-12-11T15:41:14.524928610Z [search] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@14e2e1c3{HTTP/1.1, (http/1.1)}{0.0.0.0:7003}
+2026-12-11T15:41:14.525878731Z [search] [main] INFO org.eclipse.jetty.server.Server - Started Server@57b75756{STARTING}[11.0.20,sto=0] @2562ms
+2026-12-11T15:41:14.526067936Z [search] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:41:14.526181038Z [search]        __                  ___           _____
+2026-12-11T15:41:14.526183738Z [search]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:41:14.526189138Z [search]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:41:14.526190738Z [search] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:41:14.526192238Z [search] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:41:14.526193739Z [search] 
+2026-12-11T15:41:14.526195039Z [search]        https://javalin.io/documentation
+2026-12-11T15:41:14.526196339Z [search] 
+2026-12-11T15:41:14.526329942Z [search] [main] INFO io.javalin.Javalin - Javalin started in 191ms \o/
+2026-12-11T15:41:14.531042247Z [search] [main] INFO io.javalin.Javalin - Listening on http://localhost:7003/
+2026-12-11T15:41:14.543087016Z [search] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:41:14.543145117Z [search] [main] INFO com.thescratchers.searchengine.search.SearchApp - search-engine-service listening on port 7003
+2026-12-11T15:41:14.601716826Z [search] [hz.client_1.event-3] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [3] {
+2026-12-11T15:41:14.601754327Z [search] 	Member [10.22.146.112]:5701 - 8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f
+2026-12-11T15:41:14.601757327Z [search] 	Member [10.22.146.114]:5701 - b543df8c-1f28-4213-8fc8-2fffa944b79e
+2026-12-11T15:41:14.601759327Z [search] 	Member [10.22.146.113]:5701 - e78f3950-c9f0-4567-8075-9686a122db03
+2026-12-11T15:41:14.601760927Z [search] }
+2026-12-11T15:41:14.601762327Z [search] 
+2026-12-11T15:41:14.607558056Z [indexer] [hz.tender_greider.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.113]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:41:14.607611858Z [indexer] 
+2026-12-11T15:41:14.607614358Z [indexer] Members {size:3, ver:3} [
+2026-12-11T15:41:14.607616058Z [indexer] 	Member [10.22.146.112]:5701 - 8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f
+2026-12-11T15:41:14.607617858Z [indexer] 	Member [10.22.146.114]:5701 - b543df8c-1f28-4213-8fc8-2fffa944b79e
+2026-12-11T15:41:14.607619558Z [indexer] 	Member [10.22.146.113]:5701 - e78f3950-c9f0-4567-8075-9686a122db03 this
+2026-12-11T15:41:14.607621858Z [indexer] ]
+2026-12-11T15:41:14.607623358Z [indexer] 
+2026-12-11T15:41:14.610193615Z [indexer] [hz.tender_greider.generic-operation.thread-1] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.113]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:41:14.610824029Z [indexer] [hz.tender_greider.generic-operation.thread-1] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.113]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:41:14.612207460Z [indexer] [hz.tender_greider.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.113]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:41:14.612400065Z [indexer] [hz.tender_greider.generic-operation.thread-1] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.113]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:41:14.633842144Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.113]:5701 [thescratchers] [5.7.0] [10.22.146.113]:5701 is STARTED
+2026-12-11T15:41:14.754523640Z [search] [ActiveMQ Task-1] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Connection to the broker restored; filter values are cached again
+2026-12-11T15:41:14.754762645Z [search] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:41:14.822817966Z [search] [book-indexed-subscriber] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Subscribed to topic books.indexed; filter values are cached until the next BookIndexed event
+2026-12-11T15:41:14.919713531Z [indexer] [hz.tender_greider.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.113]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=4, /172.18.0.4:5701->/172.18.0.1:60336, qualifier=null, endpoint=[172.18.0.1]:60336, remoteUuid=968cd3c1-3b97-4738-9fcc-04c65911296b, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: 968cd3c1-3b97-4738-9fcc-04c65911296b, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:41:14.927604807Z [search] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered search-n2-w1 in Consul at http://host.docker.internal:8500 (10.22.146.113:7003)
+2026-12-11T15:41:14.931021084Z [indexer] [hz.tender_greider.generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.113]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=5, /172.18.0.4:5701->/172.18.0.1:60340, qualifier=null, endpoint=[172.18.0.1]:60340, remoteUuid=95401e7e-4127-46df-bf00-b86eb2729fd1, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: 95401e7e-4127-46df-bf00-b86eb2729fd1, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:41:14.934204655Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.114]:5701:b543df8c-1f28-4213-8fc8-2fffa944b79e, server version: 5.7.0, local address: /172.18.0.4:59129
+2026-12-11T15:41:14.942625943Z [search] [hz.client_1.internal-3] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.113]:5701:e78f3950-c9f0-4567-8075-9686a122db03, server version: 5.7.0, local address: /172.18.0.4:58599
+2026-12-11T15:41:15.126455550Z [indexer] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:41:15.127998785Z [indexer] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:41:15.154869685Z [indexer] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:41:15.163262672Z [indexer] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@6413d7e7{/,null,AVAILABLE}
+2026-12-11T15:41:15.173255596Z [indexer] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@2676dc05{HTTP/1.1, (http/1.1)}{0.0.0.0:7002}
+2026-12-11T15:41:15.174887832Z [indexer] [main] INFO org.eclipse.jetty.server.Server - Started Server@4aa11206{STARTING}[11.0.20,sto=0] @3225ms
+2026-12-11T15:41:15.174913633Z [indexer] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:41:15.174930733Z [indexer]        __                  ___           _____
+2026-12-11T15:41:15.174932333Z [indexer]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:41:15.174933433Z [indexer]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:41:15.174934633Z [indexer] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:41:15.174935833Z [indexer] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:41:15.174937033Z [indexer] 
+2026-12-11T15:41:15.174938133Z [indexer]        https://javalin.io/documentation
+2026-12-11T15:41:15.174939333Z [indexer] 
+2026-12-11T15:41:15.175040836Z [indexer] [main] INFO io.javalin.Javalin - Javalin started in 116ms \o/
+2026-12-11T15:41:15.178075403Z [indexer] [main] INFO io.javalin.Javalin - Listening on http://localhost:7002/
+2026-12-11T15:41:15.188508637Z [indexer] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:41:15.188534937Z [indexer] [main] INFO com.thescratchers.searchengine.indexer.IndexerApp - indexer-service listening on port 7002
+2026-12-11T15:41:15.279842177Z [indexer] [hz.tender_greider.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.113]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=6, /172.18.0.4:5701->/172.18.0.1:60342, qualifier=null, endpoint=[172.18.0.1]:60342, remoteUuid=18118953-01c8-4785-b7ef-f763219673b3, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: 18118953-01c8-4785-b7ef-f763219673b3, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:41:15.355224361Z [indexer] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:41:15.372030637Z [indexer] [indexing-consumer-connector] INFO com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer - Consuming queue books.downloaded with 2 worker(s)
+2026-12-11T15:41:15.411933028Z [indexer] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered indexer-n2-w1 in Consul at http://host.docker.internal:8500 (10.22.146.113:7002)
+2026-12-11T15:41:24.601004498Z [search] [hz.client_1.internal-2] INFO com.hazelcast.client.util.ClientConnectivityLogger - hz.client_1 [thescratchers] [5.7.0] 
+2026-12-11T15:41:24.601028898Z [search] 
+2026-12-11T15:41:24.601031198Z [search] Client Connectivity [3] {
+2026-12-11T15:41:24.601032398Z [search] 	Member [10.22.146.112]:5701 - 8c80bd79-cf3e-4bf2-9a29-5c41a69d7a5f - connected
+2026-12-11T15:41:24.601033798Z [search] 	Member [10.22.146.114]:5701 - b543df8c-1f28-4213-8fc8-2fffa944b79e - connected
+2026-12-11T15:41:24.601034898Z [search] 	Member [10.22.146.113]:5701 - e78f3950-c9f0-4567-8075-9686a122db03 - connected
+2026-12-11T15:41:24.601036298Z [search] }
+2026-12-11T15:41:24.601037298Z [search] 
+2026-12-11T15:41:44.792654410Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1661 (7818 distinct terms, 105848 tokens)
+2026-12-11T15:41:44.811895938Z [indexer] [indexing-worker-1] INFO task - task=index task_id=50977ee9-e12d-4d2d-8f7f-fb16713c72a8 book_id=1661 worker=n2-w1 node=n2 outcome=ok ms=2603
+2026-12-11T15:41:46.469066894Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 98 (9695 distinct terms, 138434 tokens)
+2026-12-11T15:41:46.475252531Z [indexer] [indexing-worker-2] INFO task - task=index task_id=5b26ef62-0102-46e3-9ec6-7a475738de2f book_id=98 worker=n2-w1 node=n2 outcome=ok ms=3351
+2026-12-11T15:41:47.459547347Z [crawler] [JettyServerThreadPool-61] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 76 stored in /data/datalake/20261211/15 (503 ms)
+2026-12-11T15:41:47.549344038Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616?connectionTimeout=3000
+2026-12-11T15:41:47.602889424Z [crawler] [JettyServerThreadPool-61] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 76 to queue books.downloaded
+2026-12-11T15:41:47.616573728Z [crawler] [JettyServerThreadPool-61] INFO task - task=ingest task_id=4b4fd226-c031-40e8-86d5-c7aba4e79861 book_id=76 worker=n2-w1 node=n2 outcome=ok ms=677
+2026-12-11T15:41:48.007127084Z [crawler] [JettyServerThreadPool-42] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 74 stored in /data/datalake/20261211/15 (105 ms)
+2026-12-11T15:41:48.098973120Z [crawler] [JettyServerThreadPool-42] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 74 to queue books.downloaded
+2026-12-11T15:41:48.099001821Z [crawler] [JettyServerThreadPool-42] INFO task - task=ingest task_id=28c1911d-0096-4aa2-b539-d05e92ecadf0 book_id=74 worker=n2-w1 node=n2 outcome=ok ms=241
+2026-12-11T15:41:48.296773104Z [crawler] [JettyServerThreadPool-61] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 43 stored in /data/datalake/20261211/15 (51 ms)
+2026-12-11T15:41:48.441227006Z [crawler] [JettyServerThreadPool-61] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 43 to queue books.downloaded
+2026-12-11T15:41:48.441768418Z [crawler] [JettyServerThreadPool-61] INFO task - task=ingest task_id=68176988-856a-46b1-b54f-faa5bce25063 book_id=43 worker=n2-w1 node=n2 outcome=ok ms=220
+2026-12-11T15:41:48.877949986Z [crawler] [JettyServerThreadPool-43] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 174 stored in /data/datalake/20261211/15 (183 ms)
+2026-12-11T15:41:48.949197865Z [crawler] [JettyServerThreadPool-43] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 174 to queue books.downloaded
+2026-12-11T15:41:48.949771278Z [crawler] [JettyServerThreadPool-43] INFO task - task=ingest task_id=7bcea17e-822f-4c62-8caa-aabfeade2b6f book_id=174 worker=n2-w1 node=n2 outcome=ok ms=286
+2026-12-11T15:41:49.252243782Z [crawler] [JettyServerThreadPool-38] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 46 stored in /data/datalake/20261211/15 (73 ms)
+2026-12-11T15:41:49.319526173Z [crawler] [JettyServerThreadPool-38] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 46 to queue books.downloaded
+2026-12-11T15:41:49.320228189Z [crawler] [JettyServerThreadPool-38] INFO task - task=ingest task_id=f488af87-8db1-4798-be38-9bf8c7d7dfe4 book_id=46 worker=n2-w1 node=n2 outcome=ok ms=201
+2026-12-11T15:41:49.656314738Z [crawler] [JettyServerThreadPool-45] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 120 stored in /data/datalake/20261211/15 (112 ms)
+2026-12-11T15:41:49.761173262Z [crawler] [JettyServerThreadPool-45] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 120 to queue books.downloaded
+2026-12-11T15:41:49.762188685Z [crawler] [JettyServerThreadPool-45] INFO task - task=ingest task_id=082ccda9-60cb-4bd9-a181-f9b6ffbde013 book_id=120 worker=n2-w1 node=n2 outcome=ok ms=285
+2026-12-11T15:41:50.111065818Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 174 (6813 distinct terms, 80458 tokens)
+2026-12-11T15:41:50.163825287Z [indexer] [indexing-worker-1] INFO task - task=index task_id=7bcea17e-822f-4c62-8caa-aabfeade2b6f book_id=174 worker=n2-w1 node=n2 outcome=ok ms=1216
+2026-12-11T15:41:50.363090704Z [crawler] [JettyServerThreadPool-42] INFO com.thescratchers.searchengine.crawler.architecture.operations.BookDownloader - Book 1260 stored in /data/datalake/20261211/15 (444 ms)
+2026-12-11T15:41:50.490057818Z [crawler] [JettyServerThreadPool-42] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.ActiveMqBookDownloadedPublisher - Published BookDownloaded event for book 1260 to queue books.downloaded
+2026-12-11T15:41:50.490512228Z [crawler] [JettyServerThreadPool-42] INFO task - task=ingest task_id=c71a4e97-9910-46a6-a9d6-8b8dccb1451a book_id=1260 worker=n2-w1 node=n2 outcome=ok ms=591
+2026-12-11T15:41:50.842413828Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 46 (4262 distinct terms, 29252 tokens)
+2026-12-11T15:41:50.853777580Z [indexer] [indexing-worker-2] INFO task - task=index task_id=f488af87-8db1-4798-be38-9bf8c7d7dfe4 book_id=46 worker=n2-w1 node=n2 outcome=ok ms=1535
+2026-12-11T15:41:58.141190208Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1400 (10757 distinct terms, 189049 tokens)
+2026-12-11T15:41:58.147140745Z [indexer] [indexing-worker-1] INFO task - task=index task_id=213e777b-0882-4ca5-abd0-b3d2ef32dcc0 book_id=1400 worker=n2-w1 node=n2 outcome=ok ms=1122
+2026-12-11T15:41:58.855296550Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2591 (4745 distinct terms, 102113 tokens)
+2026-12-11T15:41:58.861201385Z [indexer] [indexing-worker-2] INFO task - task=index task_id=cdbd4a16-472b-407a-8ac3-ae8a8932301b book_id=2591 worker=n2-w1 node=n2 outcome=ok ms=465
+2026-12-11T15:42:20.257730250Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=a5385488b52ea4e0f0a2285aa66b534f book_id=- worker=n2-w1 node=n2 outcome=ok ms=28
+2026-12-11T15:42:20.344804398Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=73dbc630fced7fb985b1ef4a815df04d book_id=- worker=n2-w1 node=n2 outcome=ok ms=8
+2026-12-11T15:42:20.370459319Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=1ab7a14ce7b78476b9c34f6b5aa65f37 book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.394408492Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=e12a5a1cb64a37b85985fe9d2fbfacdc book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.448897724Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=2e70926ab27d6f39acb305476966085a book_id=- worker=n2-w1 node=n2 outcome=ok ms=5
+2026-12-11T15:42:20.459348918Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=89a5398bd61f5e0cdb354558912c4059 book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.478233049Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=736ff4de6ef77e79c2d5430ffdfcae6b book_id=- worker=n2-w1 node=n2 outcome=ok ms=7
+2026-12-11T15:42:20.504315282Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=36a07d74f094ceb2c40577bbcea657c0 book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.544402909Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=d16cce294e968baedebc2183956b8e4f book_id=- worker=n2-w1 node=n2 outcome=ok ms=7
+2026-12-11T15:42:20.582532081Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=468c7775dac0996c172111d602472db7 book_id=- worker=n2-w1 node=n2 outcome=ok ms=7
+2026-12-11T15:42:20.606239647Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=299e6a55d0f94e670451e3ad181c23e1 book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.625492488Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=aac364fcda68c9a1adecab694093e17c book_id=- worker=n2-w1 node=n2 outcome=ok ms=4
+2026-12-11T15:42:20.634218734Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=a7aaa9dca0aef8bf6e14009a6f4f3009 book_id=- worker=n2-w1 node=n2 outcome=ok ms=4
+2026-12-11T15:42:20.674105955Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=20b3f071588428286070f1afc038a233 book_id=- worker=n2-w1 node=n2 outcome=ok ms=5
+2026-12-11T15:42:20.701972938Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=8df8728fd7f5932be551d066913f3dbe book_id=- worker=n2-w1 node=n2 outcome=ok ms=6
+2026-12-11T15:42:20.712108623Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=7d18b740722f92a66ee296664c7bf8da book_id=- worker=n2-w1 node=n2 outcome=ok ms=5
+### container ts-b-n2-w1-consul-1
+2026-12-11T15:41:11.850290511Z ==> Found address '172.18.0.3' for interface 'eth0', setting bind option...
+2026-12-11T15:41:11.939901620Z ==> Starting Consul agent...
+2026-12-11T15:41:11.939989922Z                Version: '1.20.6'
+2026-12-11T15:41:11.939996122Z             Build Date: '2025-04-24 19:49:42 +0000 UTC'
+2026-12-11T15:41:11.939998222Z                Node ID: 'dc2d8b70-537b-5fac-802e-05556f3df16e'
+2026-12-11T15:41:11.940000022Z              Node name: 'n2'
+2026-12-11T15:41:11.940001522Z             Datacenter: 'dc1' (Segment: '<all>')
+2026-12-11T15:41:11.940003322Z                 Server: true (Bootstrap: false)
+2026-12-11T15:41:11.940004822Z            Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: 8503, DNS: 8600)
+2026-12-11T15:41:11.940006422Z           Cluster Addr: 10.22.146.113 (LAN: 8301, WAN: 8302)
+2026-12-11T15:41:11.940007922Z      Gossip Encryption: false
+2026-12-11T15:41:11.940009422Z       Auto-Encrypt-TLS: false
+2026-12-11T15:41:11.940010822Z            ACL Enabled: false
+2026-12-11T15:41:11.940012223Z      Reporting Enabled: false
+2026-12-11T15:41:11.940013623Z     ACL Default Policy: allow
+2026-12-11T15:41:11.940015023Z              HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+2026-12-11T15:41:11.940016623Z               gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+2026-12-11T15:41:11.940018323Z       Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+2026-12-11T15:41:11.940019923Z 
+2026-12-11T15:41:11.940021323Z ==> Log data will now stream in as it occurs:
+2026-12-11T15:41:11.940022923Z 
+2026-12-11T15:41:11.940024323Z 2026-12-11T15:41:11.937Z [WARN]  agent: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:41:11.945691969Z 2026-12-11T15:41:11.945Z [WARN]  agent.auto_config: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:41:11.976213455Z 2026-12-11T15:41:11.975Z [INFO]  agent.server.raft: initial configuration: index=0 servers=[]
+2026-12-11T15:41:11.979371636Z 2026-12-11T15:41:11.976Z [INFO]  agent.server.raft: entering follower state: follower="Node at 10.22.146.113:8300 [Follower]" leader-address= leader-id=
+2026-12-11T15:41:11.979438238Z 2026-12-11T15:41:11.978Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T15:41:11.990136514Z 2026-12-11T15:41:11.980Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T15:41:11.990185315Z 2026-12-11T15:41:11.980Z [INFO]  agent.router: Initializing LAN area manager
+2026-12-11T15:41:11.990187915Z 2026-12-11T15:41:11.981Z [INFO]  agent.server.autopilot: reconciliation now disabled
+2026-12-11T15:41:11.990189815Z 2026-12-11T15:41:11.981Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:41:11.990191815Z 2026-12-11T15:41:11.982Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T15:41:11.998254923Z 2026-12-11T15:41:11.997Z [INFO]  agent.server.cert-manager: initialized server certificate management
+2026-12-11T15:41:11.998292924Z 2026-12-11T15:41:11.998Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=udp
+2026-12-11T15:41:11.998295524Z 2026-12-11T15:41:11.998Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=tcp
+2026-12-11T15:41:11.999506655Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/artist
+2026-12-11T15:41:11.999520555Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/internal/v1/tombstone
+2026-12-11T15:41:11.999522656Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/executive
+2026-12-11T15:41:11.999524456Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/recordlabel
+2026-12-11T15:41:11.999526056Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/artist
+2026-12-11T15:41:11.999527556Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/concept
+2026-12-11T15:41:11.999529156Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/album
+2026-12-11T15:41:11.999889765Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/exportedservices
+2026-12-11T15:41:11.999900965Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/telemetrystate
+2026-12-11T15:41:11.999903265Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/festival
+2026-12-11T15:41:11.999904965Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/namespaceexportedservices
+2026-12-11T15:41:11.999906765Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/partitionexportedservices
+2026-12-11T15:41:11.999908365Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/computedexportedservices
+2026-12-11T15:41:11.999909965Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/link
+2026-12-11T15:41:11.999911566Z 2026-12-11T15:41:11.999Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/album
+2026-12-11T15:41:11.999913066Z 2026-12-11T15:41:11.999Z [INFO]  agent: Starting server: address=[::]:8500 network=tcp protocol=http
+2026-12-11T15:41:11.999999068Z 2026-12-11T15:41:11.999Z [INFO]  agent: Started gRPC listeners: port_name=grpc_tls address=[::]:8503 network=tcp
+2026-12-11T15:41:12.000004868Z 2026-12-11T15:41:11.999Z [INFO]  agent: Retry join is supported for the following discovery methods: cluster=LAN discovery_methods="aliyun aws azure digitalocean gce hcp k8s linode mdns os packet scaleway softlayer tencentcloud triton vsphere"
+2026-12-11T15:41:12.000012768Z 2026-12-11T15:41:11.999Z [INFO]  agent: Joining cluster...: cluster=LAN
+2026-12-11T15:41:12.000030169Z 2026-12-11T15:41:12.000Z [INFO]  agent: (LAN) joining: lan_addresses=["10.22.146.112", "10.22.146.114"]
+2026-12-11T15:41:12.000676885Z 2026-12-11T15:41:12.000Z [INFO]  agent: started state syncer
+2026-12-11T15:41:12.000692586Z 2026-12-11T15:41:12.000Z [INFO]  agent: Consul agent running!
+2026-12-11T15:41:12.019035758Z 2026-12-11T15:41:12.017Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n3 10.22.146.114
+2026-12-11T15:41:12.019068659Z 2026-12-11T15:41:12.017Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n1 10.22.146.112
+2026-12-11T15:41:12.019071459Z 2026-12-11T15:41:12.017Z [INFO]  agent.server: Adding LAN server: server="n3 (Addr: tcp/10.22.146.114:8300) (DC: dc1)"
+2026-12-11T15:41:12.029516628Z 2026-12-11T15:41:12.029Z [INFO]  agent: (LAN) joined: number_of_nodes=2
+2026-12-11T15:41:12.029526528Z 2026-12-11T15:41:12.029Z [INFO]  agent: Join cluster completed. Synced with initial agents: cluster=LAN num_agents=2
+2026-12-11T15:41:12.041443435Z 2026-12-11T15:41:12.040Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n3.dc1 10.22.146.114
+2026-12-11T15:41:12.041491137Z 2026-12-11T15:41:12.040Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n1.dc1 10.22.146.112
+2026-12-11T15:41:12.041493837Z 2026-12-11T15:41:12.041Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n3.dc1 area=wan
+2026-12-11T15:41:12.041495637Z 2026-12-11T15:41:12.041Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n1.dc1 area=wan
+2026-12-11T15:41:12.044686719Z 2026-12-11T15:41:12.044Z [INFO]  agent.server: Existing Raft peers reported by server, disabling bootstrap mode: server=n1
+2026-12-11T15:41:12.044830123Z 2026-12-11T15:41:12.044Z [INFO]  agent.server: Adding LAN server: server="n1 (Addr: tcp/10.22.146.112:8300) (DC: dc1)"
+2026-12-11T15:41:13.396364895Z 2026-12-11T15:41:13.395Z [WARN]  agent.server.raft: failed to get previous log: previous-index=1 last-index=0 error="log not found"
+2026-12-11T15:41:13.547438370Z 2026-12-11T15:41:13.546Z [INFO]  agent.server: New leader elected: payload=n1
+2026-12-11T15:41:13.721698964Z 2026-12-11T15:41:13.721Z [INFO]  agent: Synced node info
+2026-12-11T15:41:13.734689354Z 2026-12-11T15:41:13.734Z [INFO]  agent: Synced service: service=crawler-n2-w1
+2026-12-11T15:41:14.219603688Z 2026-12-11T15:41:14.219Z [INFO]  agent: Synced check: check=service:crawler-n2-w1
+2026-12-11T15:41:14.898768463Z 2026-12-11T15:41:14.898Z [INFO]  agent: Synced service: service=search-n2-w1
+2026-12-11T15:41:15.398437027Z 2026-12-11T15:41:15.398Z [INFO]  agent: Synced service: service=indexer-n2-w1
+2026-12-11T15:41:15.981475254Z 2026-12-11T15:41:15.981Z [INFO]  agent: Synced check: check=service:search-n2-w1
+2026-12-11T15:41:15.990556657Z 2026-12-11T15:41:15.990Z [INFO]  agent: Synced check: check=service:indexer-n2-w1
+2026-12-11T15:41:29.470040814Z 2026-12-11T15:41:29.469Z [INFO]  agent: Newer Consul version available: new_version=2.1.1 current_version=1.20.6
+2026-12-11T15:41:29.641898178Z 2026-12-11T15:41:29.641Z [WARN]  agent.server.raft: failed to get previous log: previous-index=175 last-index=45 error="log not found"
+2026-12-11T15:41:35.130982186Z 2026-12-11T15:41:35.130Z [WARN]  agent.server.raft: heartbeat timeout reached, starting election: last-leader-addr=10.22.146.112:8300 last-leader-id=0d8feda1-10cd-3426-0f53-303281195fc0
+2026-12-11T15:41:35.131010187Z 2026-12-11T15:41:35.130Z [INFO]  agent.server.raft: entering candidate state: node="Node at 10.22.146.113:8300 [Candidate]" term=5
+2026-12-11T15:41:35.134709874Z 2026-12-11T15:41:35.134Z [INFO]  agent.server.raft: pre-vote successful, starting election: term=5 tally=2 refused=0 votesNeeded=2
+2026-12-11T15:41:35.147104967Z 2026-12-11T15:41:35.146Z [INFO]  agent.server.raft: election won: term=5 tally=2
+2026-12-11T15:41:35.147122968Z 2026-12-11T15:41:35.146Z [INFO]  agent.server.raft: entering leader state: leader="Node at 10.22.146.113:8300 [Leader]"
+2026-12-11T15:41:35.147125168Z 2026-12-11T15:41:35.146Z [INFO]  agent.server.raft: added peer, starting replication: peer=4fe42568-a414-6588-2df9-ce5ff37d760d
+2026-12-11T15:41:35.147126568Z 2026-12-11T15:41:35.147Z [INFO]  agent.server.raft: added peer, starting replication: peer=a04eb635-8bad-bf6a-64ea-5220beb85dd0
+2026-12-11T15:41:35.147127868Z 2026-12-11T15:41:35.147Z [INFO]  agent.server: cluster leadership acquired
+2026-12-11T15:41:35.147236570Z 2026-12-11T15:41:35.147Z [INFO]  agent.server: New leader elected: payload=n2
+2026-12-11T15:41:35.149189517Z 2026-12-11T15:41:35.148Z [INFO]  agent.server.raft: pipelining replication: peer="{Voter a04eb635-8bad-bf6a-64ea-5220beb85dd0 10.22.146.112:8300}"
+2026-12-11T15:41:35.151488071Z 2026-12-11T15:41:35.151Z [INFO]  agent.server.raft: pipelining replication: peer="{Voter 4fe42568-a414-6588-2df9-ce5ff37d760d 10.22.146.114:8300}"
+2026-12-11T15:41:35.154957753Z 2026-12-11T15:41:35.154Z [INFO]  agent.server.autopilot: reconciliation now enabled
+2026-12-11T15:41:35.154968353Z 2026-12-11T15:41:35.154Z [INFO]  agent.leader: started routine: routine="federation state anti-entropy"
+2026-12-11T15:41:35.154970453Z 2026-12-11T15:41:35.154Z [INFO]  agent.leader: started routine: routine="federation state pruning"
+2026-12-11T15:41:35.154971853Z 2026-12-11T15:41:35.154Z [INFO]  agent.leader: started routine: routine="streaming peering resources"
+2026-12-11T15:41:35.154973253Z 2026-12-11T15:41:35.154Z [INFO]  agent.leader: started routine: routine="metrics for streaming peering resources"
+2026-12-11T15:41:35.154974553Z 2026-12-11T15:41:35.154Z [INFO]  agent.leader: started routine: routine="peering deferred deletion"
+2026-12-11T15:41:35.155191758Z 2026-12-11T15:41:35.155Z [INFO]  connect.ca: initialized primary datacenter CA from existing CARoot with provider: provider=consul
+2026-12-11T15:41:35.155199359Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="intermediate cert renew watch"
+2026-12-11T15:41:35.155201159Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="CA root pruning"
+2026-12-11T15:41:35.155202559Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="CA root expiration metric"
+2026-12-11T15:41:35.155203859Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="CA signing expiration metric"
+2026-12-11T15:41:35.155215359Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="virtual IP version check"
+2026-12-11T15:41:35.155216959Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="config entry controllers"
+2026-12-11T15:41:35.155218159Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: started routine: routine="raft log verifier"
+2026-12-11T15:41:35.155297061Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: stopping routine: routine="virtual IP version check"
+2026-12-11T15:41:35.155303961Z 2026-12-11T15:41:35.155Z [INFO]  agent.leader: stopped routine: routine="virtual IP version check"
+2026-12-11T15:42:35.156155821Z 2026-12-11T15:42:35.155Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="534.012µs" leaderChecksum=510b976c9e1542af rangeEnd=58 rangeStart=1 readChecksum=510b976c9e1542af
+2026-12-11T15:43:11.976771804Z 2026-12-11T15:43:11.976Z [WARN]  agent: [core][Channel #1 SubChannel #12] grpc: addrConn.createTransport failed to connect to {Addr: "dc1-10.22.146.112:8300", ServerName: "n1", }. Err: connection error: desc = "transport: Error while dialing: dial tcp 172.18.0.3:0->10.22.146.112:8300: operation was canceled"
+2026-12-11T15:43:35.152729149Z 2026-12-11T15:43:35.152Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="129.203µs" leaderChecksum=744cfe2da9ad53fa rangeEnd=66 rangeStart=58 readChecksum=744cfe2da9ad53fa
+2026-12-11T15:44:35.150814380Z 2026-12-11T15:44:35.150Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="70.402µs" leaderChecksum=3ab32f1b437c0dc0 rangeEnd=74 rangeStart=66 readChecksum=3ab32f1b437c0dc0
+2026-12-11T15:45:35.147571340Z 2026-12-11T15:45:35.147Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="72.602µs" leaderChecksum=47db673b1c7a6bd5 rangeEnd=83 rangeStart=74 readChecksum=47db673b1c7a6bd5
+2026-12-11T15:46:35.145544806Z 2026-12-11T15:46:35.145Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="114.403µs" leaderChecksum=acb3f9205ecec722 rangeEnd=95 rangeStart=83 readChecksum=acb3f9205ecec722
+### container ts-b-n2-w1-broker-1
+2026-12-11T15:41:11.783575693Z [main] INFO com.thescratchers.searchengine.broker.BrokerApp - Starting ActiveMQ broker search-engine-broker on tcp://0.0.0.0:61616 with storage in /data/broker
+2026-12-11T15:41:11.941878071Z [main] WARN org.apache.activemq.broker.BrokerService - Memory Usage for the Broker (1024mb) is more than the maximum available for the JVM: 512 mb - resetting to 70% of maximum available: 358
+2026-12-11T15:41:11.949965679Z [main] INFO org.apache.activemq.broker.BrokerService - Using Persistence Adapter: KahaDBPersistenceAdapter[/data/broker/kahadb]
+2026-12-11T15:41:11.950323188Z [main] INFO org.apache.activemq.broker.BrokerService - Starting Persistence Adapter: KahaDBPersistenceAdapter[/data/broker/kahadb]
+2026-12-11T15:41:12.029464627Z [main] INFO org.apache.activemq.store.kahadb.KahaDBStore - Starting KahaDBStore
+2026-12-11T15:41:12.029495728Z [main] INFO org.apache.activemq.store.kahadb.MessageDatabase - Opening MessageDatabase
+2026-12-11T15:41:12.222097489Z [main] INFO org.apache.activemq.broker.BrokerService - Starting Temp Data Store
+2026-12-11T15:41:12.222497099Z [main] INFO org.apache.activemq.store.kahadb.plist.PListStoreImpl - PListStore:[/data/broker/search-engine-broker/tmp_storage] started
+2026-12-11T15:41:12.226691107Z [main] INFO org.apache.activemq.broker.BrokerService - Starting Job Scheduler Store
+2026-12-11T15:41:12.295011167Z [main] INFO org.apache.activemq.store.kahadb.scheduler.JobSchedulerStoreImpl - JobSchedulerStore: /data/broker/search-engine-broker/scheduler started.
+2026-12-11T15:41:12.313322139Z [main] INFO org.apache.activemq.broker.BrokerService - Persistence Adapter successfully started
+2026-12-11T15:41:12.483748029Z [main] INFO org.apache.activemq.broker.BrokerService - Apache ActiveMQ 6.3.2 (search-engine-broker, ID:83f03f4b30f7-38351-1797003672329-0:1) is starting
+2026-12-11T15:41:12.508069456Z [main] INFO org.apache.activemq.broker.BrokerPluginSupport - Broker Plugin org.apache.activemq.broker.util.RedeliveryPlugin started
+2026-12-11T15:41:12.512061758Z [main] INFO org.apache.activemq.transport.TransportServerThreadSupport - Listening for connections at: tcp://83f03f4b30f7:61616
+2026-12-11T15:41:12.512141661Z [main] INFO org.apache.activemq.broker.TransportConnector - Connector tcp://83f03f4b30f7:61616 started
+2026-12-11T15:41:12.512144261Z [main] INFO org.apache.activemq.broker.BrokerService - Apache ActiveMQ 6.3.2 (search-engine-broker, ID:83f03f4b30f7-38351-1797003672329-0:1) started
+2026-12-11T15:41:12.512146261Z [main] INFO org.apache.activemq.broker.BrokerService - For help or more information please see: http://activemq.apache.org
+2026-12-11T15:41:12.540133482Z [main] INFO com.thescratchers.searchengine.broker.BrokerApp - ActiveMQ broker search-engine-broker started successfully

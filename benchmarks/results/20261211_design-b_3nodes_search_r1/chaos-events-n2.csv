@@ -1,0 +1,5 @@
+time_utc,epoch_ms,action,design,node,worker,component,container
+2026-12-11T15:49:24Z,1797004164972,crash,b,n2,1,worker,ts-b-n2-w1-worker-1
+2026-12-11T15:49:48Z,1797004188958,recover,b,n2,1,worker,ts-b-n2-w1-worker-1
+2026-12-11T15:54:32Z,1797004472866,crash,b,n2,1,worker,ts-b-n2-w1-worker-1
+2026-12-11T15:54:55Z,1797004495271,recover,b,n2,1,worker,ts-b-n2-w1-worker-1

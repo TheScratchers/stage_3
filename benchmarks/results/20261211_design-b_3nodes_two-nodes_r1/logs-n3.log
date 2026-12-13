@@ -1,0 +1,998 @@
+### container ts-b-n3-w1-worker-1
+2026-12-11T15:56:41.671693603Z [worker] n3-w1 on n3 started roles: crawler indexer search
+2026-12-11T15:56:42.065582979Z [indexer] Dec 11, 2026 3:56:42 PM com.hazelcast.instance.impl.HazelcastInstanceFactory
+2026-12-11T15:56:42.065611780Z [indexer] WARNING: Hazelcast is starting in a Java modular environment (Java 9 and newer) but without proper access to required Java packages. Use additional Java arguments to provide Hazelcast access to Java internal API. The internal API access is used to get the best performance results. Arguments to be used:
+2026-12-11T15:56:42.065686983Z [indexer]  --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+2026-12-11T15:56:42.140838370Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Interfaces is disabled, trying to pick one address from TCP-IP config addresses: [10.22.146.114, 10.22.146.113, 10.22.146.112]
+2026-12-11T15:56:42.143214361Z [indexer] [main] WARN com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Could not find a matching address to start with! Picking one of non-loopback addresses.
+2026-12-11T15:56:42.163939458Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Using public address: [10.22.146.114]:5701
+2026-12-11T15:56:42.190386274Z [indexer] [main] INFO com.hazelcast.system.logo - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:56:42.190427975Z [indexer]     o    o     o     o---o   o--o o      o---o     o     o----o o--o--o
+2026-12-11T15:56:42.190430975Z [indexer]     |    |    / \       /         |     /         / \    |         |
+2026-12-11T15:56:42.190432975Z [indexer]     o----o       o     o   o----o |    o             o   o----o    |
+2026-12-11T15:56:42.190434475Z [indexer]     |    |  *     \   /           |     \       *     \       |    |
+2026-12-11T15:56:42.190435976Z [indexer]     o    o *       o o---o   o--o o----o o---o *       o o----o    o
+2026-12-11T15:56:42.190437476Z [indexer] 
+2026-12-11T15:56:42.190438876Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Copyright (c) 2008-2026, Hazelcast, Inc. All Rights Reserved.
+2026-12-11T15:56:42.197399643Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Hazelcast Platform 5.7.0 (20260512 - b9df48a) starting at [10.22.146.114]:5701
+2026-12-11T15:56:42.198622490Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Cluster name: thescratchers
+2026-12-11T15:56:42.202016420Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Integrity Checker is disabled. Fail-fast on corrupted executables will not be performed. For more information, see the documentation for Integrity Checker.
+2026-12-11T15:56:42.202983358Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] The Jet engine is disabled.
+2026-12-11T15:56:42.203007559Z [indexer] To enable the Jet engine on the members, do one of the following:
+2026-12-11T15:56:42.210078030Z [indexer]   - Change member config using Java API: config.getJetConfig().setEnabled(true)
+2026-12-11T15:56:42.210126832Z [indexer]   - Change XML/YAML configuration property: Set hazelcast.jet.enabled to true
+2026-12-11T15:56:42.210129632Z [indexer]   - Add system property: -Dhz.jet.enabled=true (for Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T15:56:42.210131432Z [indexer]   - Add environment variable: HZ_JET_ENABLED=true (recommended when running container image. For Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T15:56:42.529325195Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:56:42.749851168Z [search] [main] INFO com.hazelcast.client.impl.spi.ClientInvocationService - hz.client_1 [thescratchers] [5.7.0] Running with 2 response threads, dynamic=true
+2026-12-11T15:56:42.881563028Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTING
+2026-12-11T15:56:42.883539504Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTED
+2026-12-11T15:56:43.017029632Z [crawler] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:56:43.024838132Z [crawler] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:56:43.030537851Z [search] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - hz.client_1 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T15:56:43.030583753Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to cluster: thescratchers
+2026-12-11T15:56:43.038396253Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to [10.22.146.113]:5701
+2026-12-11T15:56:43.121394442Z [crawler] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:56:43.141973732Z [crawler] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@3697186{/,null,AVAILABLE}
+2026-12-11T15:56:43.149734031Z [crawler] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@5f9edf14{HTTP/1.1, (http/1.1)}{0.0.0.0:7001}
+2026-12-11T15:56:43.161566685Z [crawler] [main] INFO org.eclipse.jetty.server.Server - Started Server@928763c{STARTING}[11.0.20,sto=0] @1495ms
+2026-12-11T15:56:43.161651088Z [crawler] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:56:43.161655989Z [crawler]        __                  ___           _____
+2026-12-11T15:56:43.161657589Z [crawler]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:56:43.161658989Z [crawler]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:56:43.161660689Z [crawler] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:56:43.161696190Z [crawler] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:56:43.161699090Z [crawler] 
+2026-12-11T15:56:43.161700490Z [crawler]        https://javalin.io/documentation
+2026-12-11T15:56:43.161701990Z [crawler] 
+2026-12-11T15:56:43.162101606Z [crawler] [main] INFO io.javalin.Javalin - Javalin started in 312ms \o/
+2026-12-11T15:56:43.166934191Z [crawler] [main] INFO io.javalin.Javalin - Listening on http://localhost:7001/
+2026-12-11T15:56:43.180241703Z [crawler] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:56:43.180300505Z [crawler] [main] INFO com.thescratchers.searchengine.crawler.CrawlerApp - crawler-service listening on port 7001
+2026-12-11T15:56:43.189171446Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:56:43.198315297Z [crawler] [crawl-consumer-connector] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer - Consuming queue crawl.requests with 1 worker(s)
+2026-12-11T15:56:43.301019043Z [search] [main] INFO com.hazelcast.client.impl.statistics.ClientStatisticsService - Client statistics is enabled with period 5 seconds.
+2026-12-11T15:56:43.331106499Z [indexer] [main] INFO com.hazelcast.system.security - [10.22.146.114]:5701 [thescratchers] [5.7.0] Enable DEBUG/FINE log level for log category com.hazelcast.system.security  or use -Dhazelcast.security.recommendations system property to see 🔒 security recommendations and the status of current config.
+2026-12-11T15:56:43.398806200Z [indexer] [main] INFO com.hazelcast.instance.impl.Node - [10.22.146.114]:5701 [thescratchers] [5.7.0] Using TCP/IP discovery
+2026-12-11T15:56:43.645717286Z [search] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:56:43.647614459Z [search] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:56:43.710244665Z [search] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:56:43.723973092Z [search] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@4038cd3a{/,null,AVAILABLE}
+2026-12-11T15:56:43.731255172Z [search] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@60e21209{HTTP/1.1, (http/1.1)}{0.0.0.0:7003}
+2026-12-11T15:56:43.732989839Z [search] [main] INFO org.eclipse.jetty.server.Server - Started Server@287f7811{STARTING}[11.0.20,sto=0] @2057ms
+2026-12-11T15:56:43.733214947Z [search] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:56:43.733226448Z [search]        __                  ___           _____
+2026-12-11T15:56:43.733228548Z [search]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:56:43.733230048Z [search]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:56:43.733231448Z [search] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:56:43.733252549Z [search] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:56:43.733254549Z [search] 
+2026-12-11T15:56:43.733255849Z [search]        https://javalin.io/documentation
+2026-12-11T15:56:43.733271449Z [search] 
+2026-12-11T15:56:43.733685965Z [search] [main] INFO io.javalin.Javalin - Javalin started in 231ms \o/
+2026-12-11T15:56:43.738570953Z [indexer] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - [10.22.146.114]:5701 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T15:56:43.741428963Z [search] [main] INFO io.javalin.Javalin - Listening on http://localhost:7003/
+2026-12-11T15:56:43.747555198Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.114]:5701 [thescratchers] [5.7.0] [10.22.146.114]:5701 is STARTING
+2026-12-11T15:56:43.764344443Z [search] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:56:43.764483549Z [search] [main] INFO com.thescratchers.searchengine.search.SearchApp - search-engine-service listening on port 7003
+2026-12-11T15:56:43.821565242Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:36337 and /10.22.146.112:5701
+2026-12-11T15:56:43.823103501Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:5701 and /172.18.0.1:58938
+2026-12-11T15:56:43.834036121Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:46409 and /10.22.146.113:5701
+2026-12-11T15:56:43.882211572Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [2] {
+2026-12-11T15:56:43.882248273Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:56:43.882250873Z [search] 	Member [10.22.146.113]:5701 - c3f889e8-ba9d-4479-bb6f-63a5f64215ab
+2026-12-11T15:56:43.882252273Z [search] }
+2026-12-11T15:56:43.882253573Z [search] 
+2026-12-11T15:56:43.884385055Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.113]:5701:c3f889e8-ba9d-4479-bb6f-63a5f64215ab, server version: 5.7.0, local address: /172.18.0.3:42145
+2026-12-11T15:56:43.886550638Z [search] [hz.client_1.internal-2] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is CLIENT_CONNECTED
+2026-12-11T15:56:43.938722843Z [indexer] [hz.kind_faraday.generic-operation.thread-1] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:56:43.938773345Z [indexer] 
+2026-12-11T15:56:43.938780345Z [indexer] Members {size:3, ver:3} [
+2026-12-11T15:56:43.938782045Z [indexer] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:56:43.938783745Z [indexer] 	Member [10.22.146.113]:5701 - c3f889e8-ba9d-4479-bb6f-63a5f64215ab
+2026-12-11T15:56:43.938785245Z [indexer] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 this
+2026-12-11T15:56:43.938786845Z [indexer] ]
+2026-12-11T15:56:43.938788145Z [indexer] 
+2026-12-11T15:56:43.943241816Z [indexer] [hz.kind_faraday.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.943567529Z [search] [hz.client_1.event-5] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [3] {
+2026-12-11T15:56:43.943667133Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:56:43.943775637Z [search] 	Member [10.22.146.113]:5701 - c3f889e8-ba9d-4479-bb6f-63a5f64215ab
+2026-12-11T15:56:43.943854040Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584
+2026-12-11T15:56:43.943879141Z [search] }
+2026-12-11T15:56:43.944024446Z [search] 
+2026-12-11T15:56:43.948472917Z [indexer] [hz.kind_faraday.generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.951167221Z [indexer] [hz.kind_faraday.generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.951197622Z [indexer] [hz.kind_faraday.generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.951200522Z [indexer] [hz.kind_faraday.generic-operation.thread-2] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.951202522Z [indexer] [hz.kind_faraday.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T15:56:43.954258439Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.114]:5701 [thescratchers] [5.7.0] [10.22.146.114]:5701 is STARTED
+2026-12-11T15:56:43.964466232Z [search] [ActiveMQ Task-1] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Connection to the broker restored; filter values are cached again
+2026-12-11T15:56:43.964752343Z [search] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:56:43.975194744Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=1, /172.18.0.3:5701->/172.18.0.1:40972, qualifier=null, endpoint=[172.18.0.1]:40972, remoteUuid=aa20f892-5ae4-4a2d-8d59-1228805785e7, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: aa20f892-5ae4-4a2d-8d59-1228805785e7, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:56:44.002792504Z [search] [book-indexed-subscriber] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Subscribed to topic books.indexed; filter values are cached until the next BookIndexed event
+2026-12-11T15:56:44.088270688Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=5, /172.18.0.3:5701->/172.18.0.1:58948, qualifier=null, endpoint=[172.18.0.1]:58948, remoteUuid=8b499cc3-1d1d-46c0-9a19-85a8ddf68ca1, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: 8b499cc3-1d1d-46c0-9a19-85a8ddf68ca1, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:56:44.090294966Z [search] [hz.client_1.internal-4] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.114]:5701:b04e358b-0c27-4bd2-98ec-1554f8657584, server version: 5.7.0, local address: /172.18.0.3:34785
+2026-12-11T15:56:44.091139698Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.112]:5701:05fc8bff-6314-4f94-8ee6-4004eef0d285, server version: 5.7.0, local address: /172.18.0.3:48771
+2026-12-11T15:56:44.343330087Z [indexer] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T15:56:44.345027752Z [indexer] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T15:56:44.374650590Z [indexer] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T15:56:44.382859806Z [indexer] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@17b37e9a{/,null,AVAILABLE}
+2026-12-11T15:56:44.387130670Z [indexer] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@4833eff3{HTTP/1.1, (http/1.1)}{0.0.0.0:7002}
+2026-12-11T15:56:44.388151709Z [indexer] [main] INFO org.eclipse.jetty.server.Server - Started Server@3382cf68{STARTING}[11.0.20,sto=0] @2716ms
+2026-12-11T15:56:44.388216212Z [indexer] [main] INFO io.javalin.Javalin - 
+2026-12-11T15:56:44.388220612Z [indexer]        __                  ___           _____
+2026-12-11T15:56:44.388222012Z [indexer]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T15:56:44.388299415Z [indexer]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T15:56:44.388314815Z [indexer] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T15:56:44.388317115Z [indexer] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T15:56:44.388318516Z [indexer] 
+2026-12-11T15:56:44.388319616Z [indexer]        https://javalin.io/documentation
+2026-12-11T15:56:44.388320716Z [indexer] 
+2026-12-11T15:56:44.388388618Z [indexer] [main] INFO io.javalin.Javalin - Javalin started in 129ms \o/
+2026-12-11T15:56:44.391233528Z [indexer] [main] INFO io.javalin.Javalin - Listening on http://localhost:7002/
+2026-12-11T15:56:44.406345008Z [indexer] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T15:56:44.406378109Z [indexer] [main] INFO com.thescratchers.searchengine.indexer.IndexerApp - indexer-service listening on port 7002
+2026-12-11T15:56:44.458633117Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=6, /172.18.0.3:5701->/172.18.0.1:58964, qualifier=null, endpoint=[172.18.0.1]:58964, remoteUuid=af034b18-725a-4349-bb1c-ed83d2c5da7b, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: af034b18-725a-4349-bb1c-ed83d2c5da7b, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:56:44.554478099Z [indexer] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T15:56:44.569738485Z [indexer] [indexing-consumer-connector] INFO com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer - Consuming queue books.downloaded with 2 worker(s)
+2026-12-11T15:56:45.227513256Z [crawler] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register crawler-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:56:46.010396034Z [search] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register search-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:56:46.426459918Z [indexer] [consul-registration] WARN com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Cannot register indexer-n3-w1 in Consul at http://host.docker.internal:8500: request timed out; retrying every 10 s
+2026-12-11T15:56:53.942863718Z [search] [hz.client_1.internal-2] INFO com.hazelcast.client.util.ClientConnectivityLogger - hz.client_1 [thescratchers] [5.7.0] 
+2026-12-11T15:56:53.942887619Z [search] 
+2026-12-11T15:56:53.942889419Z [search] Client Connectivity [3] {
+2026-12-11T15:56:53.942890619Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285 - connected
+2026-12-11T15:56:53.942892319Z [search] 	Member [10.22.146.113]:5701 - c3f889e8-ba9d-4479-bb6f-63a5f64215ab - connected
+2026-12-11T15:56:53.942893519Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 - connected
+2026-12-11T15:56:53.942904919Z [search] }
+2026-12-11T15:56:53.942906319Z [search] 
+2026-12-11T15:56:55.252814977Z [crawler] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered crawler-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7001)
+2026-12-11T15:56:56.036097529Z [search] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered search-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7003)
+2026-12-11T15:56:56.446279767Z [indexer] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered indexer-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7002)
+2026-12-11T15:57:09.639040384Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=772f594f13cb4acd3b85a65448919bdf book_id=- worker=n3-w1 node=n3 outcome=ok ms=26
+2026-12-11T15:57:11.419584999Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=04c1f6a1dd39c5d3fe86dd39a79add3d book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T15:57:12.528298311Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=88e021094848cf20b8fae1ca0b7a8105 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T15:57:14.852115628Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=267df530a2d47c98a6348e6e702cefa5 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T15:57:16.786301632Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=345489b91c0f6d76769f7a3b9c8eb0dc book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T15:57:17.761527749Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=e2606bdb2b57a01982a2c5cf20e8b0b3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=184
+2026-12-11T15:57:18.410190036Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=07da3403bbcd03b221241a604eeb514c book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T15:57:19.206565936Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=53d642056fa7cb140ab5ccb18ba02451 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:57:19.795609517Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=abaab9242f2b2fc6bd881ea5f9cf1c2e book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:20.651137605Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=4e0eb409ec70fd53efb5ca9e900edcf8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=99
+2026-12-11T15:57:21.383853642Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=ec48e8a666787d6113507c787eafb103 book_id=- worker=n3-w1 node=n3 outcome=ok ms=8
+2026-12-11T15:57:22.811024291Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=df68dbcdb3e76f6d97c35d53216728e3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:22.897795099Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 1661 (7818 distinct terms, 105848 tokens)
+2026-12-11T15:57:22.916969930Z [indexer] [indexing-worker-2] INFO task - task=index task_id=a0212668-f6e2-4669-a467-1e0bfaf63c1e book_id=1661 worker=n3-w1 node=n3 outcome=ok ms=1432
+2026-12-11T15:57:23.923093559Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 98 (9695 distinct terms, 138434 tokens)
+2026-12-11T15:57:23.929580007Z [indexer] [indexing-worker-1] INFO task - task=index task_id=6d9efeaf-8446-4b90-a381-42269ce1454e book_id=98 worker=n3-w1 node=n3 outcome=ok ms=1045
+2026-12-11T15:57:25.845377543Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=c7624bc655428a6d98369348553879e6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:26.539256297Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=8c6075a7e7b174e4b68ce25d62bee36e book_id=- worker=n3-w1 node=n3 outcome=ok ms=14
+2026-12-11T15:57:28.433977930Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=1, /172.18.0.3:5701->/172.18.0.1:40972, qualifier=null, endpoint=[172.18.0.1]:40972, remoteUuid=aa20f892-5ae4-4a2d-8d59-1228805785e7, alive=false, connectionType=JVM, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.443550995Z [indexer] [hz.kind_faraday.event-4] INFO com.hazelcast.client.impl.ClientEndpointManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] Destroying ClientEndpoint{connection=Connection[id=1, /172.18.0.3:5701->/172.18.0.1:40972, qualifier=null, endpoint=[172.18.0.1]:40972, remoteUuid=aa20f892-5ae4-4a2d-8d59-1228805785e7, alive=false, connectionType=JVM, planeIndex=-1], clientUuid=aa20f892-5ae4-4a2d-8d59-1228805785e7, clientName=hz.client_1, authenticated=true, clientVersion=5.7.0, creationTime=1797004603958, latest clientAttributes=lastStatisticsCollectionTime=1797004643014,enterprise=false,clientType=JVM,clientVersion=5.7.0,clusterConnectionTimestamp=1797004602778,clientAddress=172.18.0.3,clientName=hz.client_1,credentials.principal=null,os.committedVirtualMemorySize=0,os.freePhysicalMemorySize=5679992832,os.freeSwapSpaceSize=0,os.maxFileDescriptorCount=0,os.openFileDescriptorCount=0,os.processCpuTime=0,os.systemLoadAverage=1.705078125,os.totalPhysicalMemorySize=8260907008,os.totalSwapSpaceSize=0,runtime.availableProcessors=8,runtime.freeMemory=22495128,runtime.maxMemory=1073741824,runtime.totalMemory=40894464,runtime.uptime=41755,runtime.usedMemory=18399336, labels=[]}
+2026-12-11T15:57:28.455209139Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=2, /172.18.0.3:46409->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=c3f889e8-ba9d-4479-bb6f-63a5f64215ab, alive=false, connectionType=MEMBER, planeIndex=0] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.455520651Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=4, /172.18.0.3:5701->/172.18.0.1:58938, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=c3f889e8-ba9d-4479-bb6f-63a5f64215ab, alive=false, connectionType=MEMBER, planeIndex=0] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.456773799Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.462002798Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=7, /172.18.0.3:52095->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.462315010Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.465245522Z [search] [hz.hz.client_1.IO.thread-in-0] INFO com.hazelcast.client.impl.connection.tcp.TcpClientConnection - hz.client_1 [thescratchers] [5.7.0] ClientConnection{alive=false, connectionId=1, channel=NioChannel{/172.18.0.3:42145->/10.22.146.113:5701}, remoteAddress=[10.22.146.113]:5701, remoteUuid=c3f889e8-ba9d-4479-bb6f-63a5f64215ab, clusterUuid=948cf618-38a5-4f0c-bb99-c41f8c8fb769, lastReadTime=2026-12-11 15:57:26.533, lastWriteTime=2026-12-11 15:57:26.529, closedTime=2026-12-11 15:57:28.455} closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.465636837Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=8, /172.18.0.3:46835->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.466421467Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.469418781Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=9, /172.18.0.3:43703->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.473732446Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.473759647Z [search] [hz.hz.client_1.IO.thread-in-0] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Removed connection to endpoint: [10.22.146.113]:5701:c3f889e8-ba9d-4479-bb6f-63a5f64215ab, connection: ClientConnection{alive=false, connectionId=1, channel=NioChannel{/172.18.0.3:42145->/10.22.146.113:5701}, remoteAddress=[10.22.146.113]:5701, remoteUuid=c3f889e8-ba9d-4479-bb6f-63a5f64215ab, clusterUuid=948cf618-38a5-4f0c-bb99-c41f8c8fb769, lastReadTime=2026-12-11 15:57:26.533, lastWriteTime=2026-12-11 15:57:26.529, closedTime=2026-12-11 15:57:28.455}
+2026-12-11T15:57:28.477594093Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=10, /172.18.0.3:32883->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.477622394Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.483607822Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=11, /172.18.0.3:42853->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.484933473Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.488004790Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=12, /172.18.0.3:42917->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.488248199Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.491062106Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=13, /172.18.0.3:38233->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.492037443Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.499554330Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=14, /172.18.0.3:49951->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.500407562Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.503787391Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=15, /172.18.0.3:48417->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.504738328Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.507838246Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=16, /172.18.0.3:37351->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.508765781Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.510952564Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=17, /172.18.0.3:54997->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.512305916Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.514985918Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=18, /172.18.0.3:33043->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.515171025Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.526579260Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=19, /172.18.0.3:49239->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.526681164Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.536486838Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=20, /172.18.0.3:38323->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.536805550Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.539668459Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=21, /172.18.0.3:38107->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.540295483Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.544179831Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=22, /172.18.0.3:58831->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.544334037Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.547099343Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=23, /172.18.0.3:36015->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.548750305Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.550111457Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=24, /172.18.0.3:52051->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.551391006Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.554149111Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=25, /172.18.0.3:54293->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.554947942Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.557317232Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=26, /172.18.0.3:49843->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.557698047Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.560549255Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=27, /172.18.0.3:47537->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.561421089Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.564766616Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=28, /172.18.0.3:41049->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.564997425Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.570841848Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=29, /172.18.0.3:42021->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.571485672Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.574792298Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=30, /172.18.0.3:60033->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.575574028Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.577426299Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=31, /172.18.0.3:37779->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.577752711Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.579703485Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=32, /172.18.0.3:40147->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.580400012Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.582400988Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=33, /172.18.0.3:50085->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.582776403Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.584636174Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=34, /172.18.0.3:46305->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.585252097Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.587233073Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=35, /172.18.0.3:50089->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.587747692Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.589595763Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=36, /172.18.0.3:38235->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.589956676Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.591867349Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=37, /172.18.0.3:47087->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.592241864Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.594490049Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=38, /172.18.0.3:39669->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.595093172Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.598157689Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=39, /172.18.0.3:38451->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.598660608Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.600847892Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=40, /172.18.0.3:53187->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.601217106Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.603257183Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=41, /172.18.0.3:40677->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.603631698Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.605640874Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=42, /172.18.0.3:40887->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.606032189Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.607661851Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=43, /172.18.0.3:51573->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.608178971Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.610016641Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=44, /172.18.0.3:39761->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.610493359Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.612531437Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=45, /172.18.0.3:43551->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.612915252Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.614769822Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=46, /172.18.0.3:55425->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.615153537Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.616922704Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=47, /172.18.0.3:57737->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.620122426Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.622102702Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=48, /172.18.0.3:52151->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.622855631Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.624939210Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=49, /172.18.0.3:48921->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.625300524Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.627180895Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=50, /172.18.0.3:43975->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.627756617Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.629875698Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=51, /172.18.0.3:41987->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.630562324Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.632553100Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=52, /172.18.0.3:36481->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.633042719Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.635130199Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=53, /172.18.0.3:50649->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.635526914Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.639650471Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=54, /172.18.0.3:59475->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.640404400Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.642702087Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=55, /172.18.0.3:39165->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.643107703Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.645312087Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=56, /172.18.0.3:54773->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.645754004Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.647794481Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=57, /172.18.0.3:57351->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.648333702Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.650905800Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=58, /172.18.0.3:52043->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.651405219Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.653671805Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=59, /172.18.0.3:33939->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.654198125Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.656429611Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=60, /172.18.0.3:57805->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.656945430Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.659182216Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=61, /172.18.0.3:53753->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.659730736Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.661705612Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=62, /172.18.0.3:37539->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.662307335Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.664904534Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=63, /172.18.0.3:53081->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.665392152Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.667296225Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=64, /172.18.0.3:50833->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.667618937Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.669424706Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=65, /172.18.0.3:60949->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.669903224Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.671990404Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=66, /172.18.0.3:44163->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.672422220Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.674567902Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=67, /172.18.0.3:52001->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.675067521Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.676974794Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=68, /172.18.0.3:52081->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.677499814Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.679604794Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=69, /172.18.0.3:34165->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.680011310Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.682280496Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=70, /172.18.0.3:40903->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.682750014Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.685065002Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=71, /172.18.0.3:55247->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.685442417Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.687553397Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=72, /172.18.0.3:46003->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.688095018Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.690736318Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=73, /172.18.0.3:59967->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.691064531Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.693353918Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=74, /172.18.0.3:53009->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.693590027Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.696100923Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=75, /172.18.0.3:32869->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.696461037Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.698780625Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=76, /172.18.0.3:40177->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.699125438Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.701435926Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=77, /172.18.0.3:44187->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.701732938Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.703676312Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=78, /172.18.0.3:40865->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.704008824Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.705931598Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=79, /172.18.0.3:52241->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.706303912Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.708271487Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=80, /172.18.0.3:44381->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.708582699Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.710384668Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=81, /172.18.0.3:55811->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.710724880Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.712925264Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=82, /172.18.0.3:44457->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.713192075Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.715102747Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=83, /172.18.0.3:52247->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.715376058Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.717564241Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=84, /172.18.0.3:36111->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.717918755Z [indexer] [hz.kind_faraday.cached.thread-5] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.719914531Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=85, /172.18.0.3:47049->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.720340347Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.722183117Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=86, /172.18.0.3:33351->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.722531231Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.724395002Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=87, /172.18.0.3:50285->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.724711814Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.726560284Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=88, /172.18.0.3:38959->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.727038902Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.728746668Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=89, /172.18.0.3:36813->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.729058279Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.730746644Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=90, /172.18.0.3:47385->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.731096257Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.732772921Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=91, /172.18.0.3:44091->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.733260540Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.734990406Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=92, /172.18.0.3:39231->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.735273216Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.737077785Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=93, /172.18.0.3:56995->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.737350996Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.739432375Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=94, /172.18.0.3:50251->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.739810689Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.742302784Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=95, /172.18.0.3:33645->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.742640797Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.744819280Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=96, /172.18.0.3:50305->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.745157293Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.746933861Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=97, /172.18.0.3:57669->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.747403779Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.749388454Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=98, /172.18.0.3:42997->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.749641264Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.751465434Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=99, /172.18.0.3:57551->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.751727544Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.753616216Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=100, /172.18.0.3:49817->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.754053632Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.755634493Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=101, /172.18.0.3:48575->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.756035508Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.757767674Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=102, /172.18.0.3:45535->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.758072186Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.760245368Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=103, /172.18.0.3:49795->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.760616683Z [indexer] [hz.kind_faraday.IO.thread-in-0] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 5
+2026-12-11T15:57:28.761635221Z [indexer] [hz.kind_faraday.cached.thread-1] WARN com.hazelcast.internal.cluster.impl.MembershipManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] Member [10.22.146.113]:5701 - c3f889e8-ba9d-4479-bb6f-63a5f64215ab is suspected to be dead for reason: No connection
+2026-12-11T15:57:28.761646622Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.763627497Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=104, /172.18.0.3:39891->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.764001612Z [indexer] [hz.kind_faraday.cached.thread-3] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.765848082Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=105, /172.18.0.3:57025->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.766376502Z [indexer] [hz.kind_faraday.cached.thread-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.768242073Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=106, /172.18.0.3:40493->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.768800095Z [indexer] [hz.kind_faraday.cached.thread-4] INFO com.hazelcast.internal.server.tcp.TcpServerConnector - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connecting to /10.22.146.113:5701, timeout: 10000, bind-any: true
+2026-12-11T15:57:28.770203348Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.internal.partition.impl.PartitionStateManagerImpl - [10.22.146.114]:5701 [thescratchers] [5.7.0] Storing snapshot of partition assignments while removing UUID c3f889e8-ba9d-4479-bb6f-63a5f64215ab
+2026-12-11T15:57:28.771046280Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=107, /172.18.0.3:52635->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.772543737Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 174 (6813 distinct terms, 80458 tokens)
+2026-12-11T15:57:28.772568238Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:57:28.772569938Z [indexer] 
+2026-12-11T15:57:28.772571238Z [indexer] Members {size:2, ver:4} [
+2026-12-11T15:57:28.772572338Z [indexer] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:57:28.772574038Z [indexer] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 this
+2026-12-11T15:57:28.772575238Z [indexer] ]
+2026-12-11T15:57:28.772576338Z [indexer] 
+2026-12-11T15:57:28.773031656Z [search] [hz.client_1.event-3] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [2] {
+2026-12-11T15:57:28.773044156Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:57:28.773046656Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584
+2026-12-11T15:57:28.773048556Z [search] }
+2026-12-11T15:57:28.773050157Z [search] 
+2026-12-11T15:57:28.774869126Z [indexer] [hz.kind_faraday.cached.thread-1] INFO com.hazelcast.transaction.TransactionManagerService - [10.22.146.114]:5701 [thescratchers] [5.7.0] Committing/rolling-back live transactions of [10.22.146.113]:5701, UUID: c3f889e8-ba9d-4479-bb6f-63a5f64215ab
+2026-12-11T15:57:28.788260036Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=108, /172.18.0.3:42495->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.822483441Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=109, /172.18.0.3:47619->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.825351350Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=110, /172.18.0.3:34201->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.847834808Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=111, /172.18.0.3:55519->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.875132348Z [indexer] [indexing-worker-2] INFO task - task=index task_id=e93d7785-dacc-40cc-8cf6-351c2215ead9 book_id=174 worker=n3-w1 node=n3 outcome=ok ms=864
+2026-12-11T15:57:28.881332785Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=112, /172.18.0.3:34503->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:28.881359586Z [indexer] [hz.kind_faraday.IO.thread-in-0] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 6
+2026-12-11T15:57:29.030874286Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=113, /172.18.0.3:33047->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.031264401Z [indexer] [hz.kind_faraday.IO.thread-in-1] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 7
+2026-12-11T15:57:29.044284897Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=114, /172.18.0.3:40165->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.098117649Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=115, /172.18.0.3:33539->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.182054449Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=116, /172.18.0.3:40169->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.182272858Z [indexer] [hz.kind_faraday.IO.thread-in-1] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 8
+2026-12-11T15:57:29.324055363Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=117, /172.18.0.3:46303->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.324087864Z [indexer] [hz.kind_faraday.IO.thread-in-2] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 9
+2026-12-11T15:57:29.329106155Z [indexer] [hz.kind_faraday.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=118, /172.18.0.3:60101->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.356370495Z [indexer] [hz.kind_faraday.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=119, /172.18.0.3:59051->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.588696552Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Connection[id=120, /172.18.0.3:38697->/10.22.146.113:5701, qualifier=null, endpoint=[10.22.146.113]:5701, remoteUuid=null, alive=false, connectionType=NONE, planeIndex=-1] closed. Reason: Connection closed by the other side
+2026-12-11T15:57:29.588882459Z [indexer] [hz.kind_faraday.IO.thread-in-2] WARN com.hazelcast.internal.server.tcp.TcpServerConnectionErrorHandler - [10.22.146.114]:5701 [thescratchers] [5.7.0] Removing connection to endpoint [10.22.146.113]:5701 Cause => java.io.EOFException {Remote socket closed!}, Error-Count: 10
+2026-12-11T15:57:29.657878189Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 46 (4262 distinct terms, 29252 tokens)
+2026-12-11T15:57:29.670977589Z [indexer] [indexing-worker-1] INFO task - task=index task_id=87c29f30-0b27-4ff5-9e88-e1a6671d6ebf book_id=46 worker=n3-w1 node=n3 outcome=ok ms=718
+2026-12-11T15:57:32.419805830Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=80c3bf02d4db3a735df2b08c104bc857 book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T15:57:32.992414736Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=4a572201dfce3a48f3b6b65f714f5277 book_id=- worker=n3-w1 node=n3 outcome=ok ms=8
+2026-12-11T15:57:35.065733766Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=fb1f3f46e6734b8a916753f64f746286 book_id=- worker=n3-w1 node=n3 outcome=ok ms=12
+2026-12-11T15:57:37.689594446Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=aa82b1f38d33432c1d2b574c0c5465ee book_id=- worker=n3-w1 node=n3 outcome=ok ms=18
+2026-12-11T15:57:38.367849027Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=13a9367f6898d91f11c395dfd1b7c190 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:38.773382374Z [search] [hz.client_1.internal-2] INFO com.hazelcast.client.util.ClientConnectivityLogger - hz.client_1 [thescratchers] [5.7.0] 
+2026-12-11T15:57:38.773412376Z [search] 
+2026-12-11T15:57:38.773415276Z [search] Client Connectivity [2] {
+2026-12-11T15:57:38.773416976Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285 - connected
+2026-12-11T15:57:38.773418977Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 - connected
+2026-12-11T15:57:38.773420577Z [search] }
+2026-12-11T15:57:38.773422077Z [search] 
+2026-12-11T15:57:39.870861400Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 844 (2602 distinct terms, 21041 tokens)
+2026-12-11T15:57:39.878994872Z [indexer] [indexing-worker-1] INFO task - task=index task_id=23157e7d-d5ca-4fe3-a8b8-a5bd68059bac book_id=844 worker=n3-w1 node=n3 outcome=ok ms=4957
+2026-12-11T15:57:40.253510618Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 2554 (9393 distinct terms, 208890 tokens)
+2026-12-11T15:57:40.259786683Z [indexer] [indexing-worker-2] INFO task - task=index task_id=4cb9b661-9c2a-4a73-b2ab-dc83e71cac31 book_id=2554 worker=n3-w1 node=n3 outcome=ok ms=5707
+2026-12-11T15:57:41.047106299Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=9323adc468fa6c70db61299602248b52 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:41.490397738Z [indexer] [indexing-worker-2] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 5200 (2572 distinct terms, 22376 tokens)
+2026-12-11T15:57:41.492731874Z [indexer] [indexing-worker-1] INFO com.thescratchers.searchengine.indexer.architecture.operations.BookIndexer - Indexed book 55 (2933 distinct terms, 40000 tokens)
+2026-12-11T15:57:41.498323199Z [indexer] [indexing-worker-2] INFO task - task=index task_id=b2a2fd96-8a41-41be-9291-0e7010bb5489 book_id=5200 worker=n3-w1 node=n3 outcome=ok ms=1238
+2026-12-11T15:57:41.504815576Z [indexer] [indexing-worker-1] INFO task - task=index task_id=a2c96918-c6b6-47d0-a66e-d34cc9c14e7b book_id=55 worker=n3-w1 node=n3 outcome=ok ms=1625
+2026-12-11T15:57:41.622129087Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=05866a8c3f90f330a3295a2e4319ba8f book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:46.067826682Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=3f17ec195d555bc01fcfc0416776196d book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:47.160445339Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=85d0c1dc85922a0a0657f5fc0664f45c book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:47.696596683Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=54b7f22aca6e73602dc2e9971495c642 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:48.247210817Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=192f1461c9e52b1b6d035854ad3326eb book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:49.356816183Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=5f345c5c120dd158209a9191dfcdca3f book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:49.894296291Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=659849dbc7296315e8f8447647ae7fa3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:51.047104816Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=42fe338f77a43db8de8811753c034877 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:52.125312287Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=7e47f27265460d30d2c48d7119530c79 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:52.675893319Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=547b0906f779d0d200772051f68b1e36 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:57:55.981172085Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=34537ae1933f2f2d4e9b35f78b43b966 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:57:59.887891129Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=6429fee2882f15d457efcab8a0a5c854 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:00.440331356Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=cfe7e57fa931ccc9e189eb9118d99002 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:03.190329965Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=5e97f3712c0aa48796ef849e9f501de9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:04.329920618Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=6ecba4d0f9ba6c66c66a9092abc6972e book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:04.899060367Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=742cacaa76f8cab061badf15563f6ca1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:05.476063649Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=4d4ed8b9d8be95b41737f2e364203d65 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:07.839664131Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=a0f0e3f4d0b3264106b683b31dccb620 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:09.557725849Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=c13f31c8e45d5b8f573cb30e3430a67e book_id=- worker=n3-w1 node=n3 outcome=ok ms=8
+2026-12-11T15:58:12.355355517Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=6ced51ea3a1b57e468c792a118f974af book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:12.931867284Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=46839b78444e2e776f3f76f8fa01e8d1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:13.505394534Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=c2a2be51b750af12731e4602a116afc8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:14.064960532Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=780eeb9e83dec3233374478b3318067b book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:15.749182843Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=72404256625e83acbd875a70f48c8bd4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:16.904629273Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=83518ff7a9abc286308d1691433c9146 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:17.456636973Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=6801da891552fa9ebe223a81db3fa620 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:18.067491396Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=0284faf8847038d3c7ea4060979f3556 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:18.638753032Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=592488736cf752e6a7bec4577de817d9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:19.839312742Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=2c087f8d7ef8de695c1ce695180b1c6e book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:20.431476843Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=c60257f9e6c251dea8a1208279f1e236 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:23.025515618Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=2ca7d81d76c395c33eebadcb1374cfe8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:23.563181552Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=48448cc213b47b3f6a602b0a7fae2396 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:25.806625009Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=5c4712d7ec4d6b48e13627356ab6b53c book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:26.379609928Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=2ec3e3eb41627370892bd87d89afc8d2 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:26.965220459Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=5f9493abec563f2b1b87b6224b7c6800 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:28.075945555Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=f48fd6f65ee8514c6fd8b1843ae77f68 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:29.802537514Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=86758aaeaec15b85c26ea4da44ca3931 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:30.377293349Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=d5599772912b59eba0e7bf406da1e8a6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:30.954315641Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=f3ea776c875cd2d8134e9d7b76376baf book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:32.114216421Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=92415948f257029052fce48df1470eaf book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:32.659041823Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=b876ae1f50e59aa6520fc0552084a5d1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:33.241876762Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=6271a27b3f58304517032b48b52cede4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:33.794039626Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=35b9c0426e47ad5346c2fbe412fca875 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:34.353223296Z [search] [JettyServerThreadPool-52] INFO task - task=search task_id=d80303e587016f627b4210946e583e73 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:34.912217346Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=9e85e6c5c061dc845c719c31d95beaa0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:36.034282506Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=ac58de697198a914a70eecf50448c440 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:37.175909659Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=cb414b9ead2285410ed61c01d65dfe02 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:37.767052989Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=ddffbf4cad307e7a159641ed157d5d2d book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:38.321264268Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=b89471f8fb787e88ec0fe03e337b1d01 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:38.955541542Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=724e051a217108417c575b310ed50da7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.704265226Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=121, /172.18.0.3:5701->/172.18.0.1:40562, qualifier=null, endpoint=[172.18.0.1]:40562, remoteUuid=e2279bfd-1113-4516-8542-8c3e29711e79, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: e2279bfd-1113-4516-8542-8c3e29711e79, client name: hz.client_1, client version: 5.7.0
+2026-12-11T15:58:39.747543673Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=2d3aeef2abd93289d5d08a603e10ab2e book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T15:58:39.760387665Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=8c0466fee5bb91933978271f489d82ab book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:39.783079804Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=cd813edd5421e138d301b8a7c1eb67cd book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:39.800738267Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=f974b2b3e8a6976c701ff24f5e474d4d book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.809427697Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=1d991fa5afa71385a3bc6432621386f8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:39.830935018Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=a91319cfd53f65841f89ab9fad5978eb book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.840153356Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=aed085d1227131fb481f86e1e2f79b7e book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.847543967Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=3cb02824c7a7106546a1c86cacda7190 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T15:58:39.858000223Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=7e639f43358b196ae6d4dece16cbb018 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:39.878713432Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=31e21a1f75e3df1e0c018e4dfca2ae56 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.948509775Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=26eb965c0a9c5fd58f22f4ee6c730223 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:39.958577825Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=316702ea179232553b37be5e06790dc8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:39.968851179Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=72a1acebb691dc0a6538a7d303c2c030 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:40.050984005Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=80b8209cba913446729046dbbf17dfec book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T15:58:40.058679620Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=4f1dee42e863c935d0ef7c863d4dd927 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T15:58:40.081433260Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=30425fb5f699ecea605536acc72188e5 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:40.212622720Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=5cd232dfe72bdca0c71fe384d56f6085 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:40.286979531Z [indexer] [hz.kind_faraday.IO.thread-in-2] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:5701 and /172.18.0.1:40574
+2026-12-11T15:58:40.367735937Z [search] [hz.client_1.event-1] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [3] {
+2026-12-11T15:58:40.367757637Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:58:40.367759737Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584
+2026-12-11T15:58:40.367760937Z [search] 	Member [10.22.146.113]:5701 - f5d33b38-152b-42c4-a707-54b26150b8d8
+2026-12-11T15:58:40.367762237Z [search] }
+2026-12-11T15:58:40.367763237Z [search] 
+2026-12-11T15:58:40.370520779Z [indexer] [hz.kind_faraday.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T15:58:40.370535979Z [indexer] 
+2026-12-11T15:58:40.370537779Z [indexer] Members {size:3, ver:5} [
+2026-12-11T15:58:40.370538879Z [indexer] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T15:58:40.370540579Z [indexer] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 this
+2026-12-11T15:58:40.370541779Z [indexer] 	Member [10.22.146.113]:5701 - f5d33b38-152b-42c4-a707-54b26150b8d8
+2026-12-11T15:58:40.370542979Z [indexer] ]
+2026-12-11T15:58:40.370544079Z [indexer] 
+2026-12-11T15:58:40.838052262Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=54e9f614bc865181f50e041fea25e7ca book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:41.120105175Z [search] [hz.client_1.internal-9] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.113]:5701:f5d33b38-152b-42c4-a707-54b26150b8d8, server version: 5.7.0, local address: /172.18.0.3:39949
+2026-12-11T15:58:41.592616833Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=f1ab850cdcb0958fa9d77c39210c039e book_id=- worker=n3-w1 node=n3 outcome=ok ms=9
+2026-12-11T15:58:42.140588252Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=c472592994a661cabcb96aafa8ee764c book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:58:45.714648739Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=099a19c8ed3db7d8152f5f4d0a0a6e36 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:50.368305474Z [search] [hz.client_1.internal-2] INFO com.hazelcast.client.util.ClientConnectivityLogger - hz.client_1 [thescratchers] [5.7.0] 
+2026-12-11T15:58:50.368330475Z [search] 
+2026-12-11T15:58:50.368333075Z [search] Client Connectivity [3] {
+2026-12-11T15:58:50.368334875Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285 - connected
+2026-12-11T15:58:50.368336875Z [search] 	Member [10.22.146.114]:5701 - b04e358b-0c27-4bd2-98ec-1554f8657584 - connected
+2026-12-11T15:58:50.368338675Z [search] 	Member [10.22.146.113]:5701 - f5d33b38-152b-42c4-a707-54b26150b8d8 - connected
+2026-12-11T15:58:50.368340475Z [search] }
+2026-12-11T15:58:50.368342175Z [search] 
+2026-12-11T15:58:50.826903340Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=7832d35d8950a45f0409b0197967f030 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:58:51.441154507Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=80c6436e15a4c4876240a2b9ebcd7864 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:58:57.696421342Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=d18174d0c96b45e657de13662216ddc8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:02.745927465Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=6c01d7fef1bb9de4036a4862d566b1a0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:03.280554034Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=1a504ff20b17b98cc4295fc7506b3078 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:03.810459896Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=3e5126e47f68c668105860efe6b646d3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:04.343887038Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=39e64df596f26c4a77de6de5865eec90 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:59:08.243768846Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=4c5dd07e0ee5274b6025f9cfff6a8e88 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:09.342957439Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=92ea5d1d2e7255e4bdf81c3ff4789c6b book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:10.409841558Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=2deaf4fabe50f3a5f54c2c552fe18a9d book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:10.979607212Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=7b0290d491cdf75945b745bf38628f71 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:13.213942480Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=e68f4de20c44700ab33eb9b3a29364d4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:14.295561439Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=5b019006009c7a74dbfed5f001e2967f book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:15.395103387Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=775aeaee40b57eefa4c6c5ef61ff3223 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:17.037426103Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=61df19ab513df578cb58a037827d6f8e book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:17.599860709Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=aee403fd648189376ef50be71c6fae53 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:18.120935694Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=2b77d4bc079ab7607039cf292265d90c book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:18.669006381Z [search] [JettyServerThreadPool-49] INFO task - task=search task_id=f1ea3e67b108d49d0c1faa10720d705b book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:19.796766856Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=fbaab071a06e5fbdbdf7348e1ab52eb8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:22.037858686Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=fcc125137ddb027d18d8e7ddd352ab32 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:24.801327699Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=d43325770ec3fb49c2dac8f0734ecaef book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:25.951932613Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=969ed9e1b8a5f47182e621bb0fe899c4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:27.636242575Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=634c624d47a518df87e84380d4ab2399 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:28.718162287Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=7d59161903351ae429a2fa024dbedaed book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:30.992443859Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=20b6f803f2837ef8f7352d145b78942e book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:31.540830677Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=acff8a0d3b335b3a88a59aa0f6f9b733 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:32.652812887Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=02b810dfbf13d72c863078871a5a6cbf book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:33.754904073Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=fc732eb1232fe5313ecb63c589ba9a2c book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:34.301999758Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=986758664244e51fa98b626d29e9a224 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:36.531175547Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=4391ea937fbcc6933e293f3cc2e3a6bb book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:37.652247061Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=38963e51fc25bbde3d0e766a952c4961 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:38.221055290Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=6bc752216a0d44b7af61d26029b20bef book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:39.342192857Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=de81ccc20beb138911a707f5fffc0e9d book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:40.971655522Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=6a8fc06fbc2e0217707649f738d6e09e book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T15:59:41.549550331Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=9ee0f5bf28cad000cae8a841bedfe438 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:42.707331698Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=1cfc1df547f3f26eb4e17850616bd7a0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.427513409Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=5314618e5d74cdac9d7ab41b9dcefd82 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:57.490126353Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=eda4da0a7ebf61b8bc3da4baecec5a1d book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.520363740Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=a3a9906df8bde70a59ba750a1e6e7f27 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.556235849Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=29677471c6f34413c4b25037f605b86a book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.566739005Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=91f3cdd0345a86a049807e729f17b5d0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.577716855Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=4a24e85c0a2f9daac119977cf38088b1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:57.647164006Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=bd26afe8a9d6fbf6c1cc0a62441b5552 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.668274417Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=532ed62675470b7f07004308603e9803 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.709671751Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=b340e7025fd92126057af99f36feae21 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T15:59:57.731612251Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=9cbba55ff28bc0619a8097280e60f89f book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T15:59:57.767921354Z [search] [JettyServerThreadPool-51] INFO task - task=search task_id=9777987242ce1e541c4bdf3ca22fc701 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:01:58.687424653Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=cfa669c9c92526152a8d4addb02c274c book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T16:01:58.736503275Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=32559bd658695712925d2ca48fe70379 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T16:01:58.799368400Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=41b71af48d8445cc97d637c56f5f102e book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:01:58.818393180Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=54da7aaf23ae1dab1780b1c82a15068b book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:01:58.880848300Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=cd90feb48ed38294e5130126b5a94ce6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:01:58.911078545Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=186b60b663e7a947212ae2a6cd68afd5 book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T16:01:58.999200842Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=b1d7b0fd89517a9ccf31166b4f42a158 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:01:59.015964088Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=9c4a1d1fa0d1c15c924e04f9154f50f2 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:02:03.735957136Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=19537a603785e470839eb05fa45e46b4 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:05.956367401Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=87b95b71ed146131bc78cb00cfdb58f0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:07.103995278Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=7562005210b4f733f42c662aaf0898c9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:02:08.279761266Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=6ceed9ea31273001b73a163b34212dd7 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:08.857225974Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=5d052d12ac7ff723bbabe5e927b6acdc book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:02:09.986107677Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=1292169225093bccd503b98c6af40978 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:10.537785383Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=1b7b3738c8cd8f13e3f64aff0b8b827f book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:11.089731197Z [search] [JettyServerThreadPool-85] INFO task - task=search task_id=b83bdae21bf698284b7a9b2c6c59dc03 book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:02:12.844383956Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=39ebf0223f8953e2aeb3e6d57a4e6c6e book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:03:27.560114292Z [worker] n3-w1 on n3 started roles: crawler indexer search
+2026-12-11T16:03:28.018310306Z [indexer] Dec 11, 2026 4:03:27 PM com.hazelcast.instance.impl.HazelcastInstanceFactory
+2026-12-11T16:03:28.019912954Z [indexer] WARNING: Hazelcast is starting in a Java modular environment (Java 9 and newer) but without proper access to required Java packages. Use additional Java arguments to provide Hazelcast access to Java internal API. The internal API access is used to get the best performance results. Arguments to be used:
+2026-12-11T16:03:28.020048658Z [indexer]  --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+2026-12-11T16:03:28.125453836Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Interfaces is disabled, trying to pick one address from TCP-IP config addresses: [10.22.146.114, 10.22.146.113, 10.22.146.112]
+2026-12-11T16:03:28.127022783Z [indexer] [main] WARN com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Could not find a matching address to start with! Picking one of non-loopback addresses.
+2026-12-11T16:03:28.142654055Z [indexer] [main] INFO com.hazelcast.instance.AddressPicker - [LOCAL] [thescratchers] [5.7.0] Using public address: [10.22.146.114]:5701
+2026-12-11T16:03:28.162009038Z [indexer] [main] INFO com.hazelcast.system.logo - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T16:03:28.162040839Z [indexer]     o    o     o     o---o   o--o o      o---o     o     o----o o--o--o
+2026-12-11T16:03:28.162043739Z [indexer]     |    |    / \       /         |     /         / \    |         |
+2026-12-11T16:03:28.162046039Z [indexer]     o----o       o     o   o----o |    o             o   o----o    |
+2026-12-11T16:03:28.162048139Z [indexer]     |    |  *     \   /           |     \       *     \       |    |
+2026-12-11T16:03:28.162050239Z [indexer]     o    o *       o o---o   o--o o----o o---o *       o o----o    o
+2026-12-11T16:03:28.162052140Z [indexer] 
+2026-12-11T16:03:28.162054040Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Copyright (c) 2008-2026, Hazelcast, Inc. All Rights Reserved.
+2026-12-11T16:03:28.167490603Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Hazelcast Platform 5.7.0 (20260512 - b9df48a) starting at [10.22.146.114]:5701
+2026-12-11T16:03:28.167538605Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Cluster name: thescratchers
+2026-12-11T16:03:28.167542305Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] Integrity Checker is disabled. Fail-fast on corrupted executables will not be performed. For more information, see the documentation for Integrity Checker.
+2026-12-11T16:03:28.171830434Z [indexer] [main] INFO com.hazelcast.system - [10.22.146.114]:5701 [thescratchers] [5.7.0] The Jet engine is disabled.
+2026-12-11T16:03:28.171858935Z [indexer] To enable the Jet engine on the members, do one of the following:
+2026-12-11T16:03:28.171861635Z [indexer]   - Change member config using Java API: config.getJetConfig().setEnabled(true)
+2026-12-11T16:03:28.171863335Z [indexer]   - Change XML/YAML configuration property: Set hazelcast.jet.enabled to true
+2026-12-11T16:03:28.171978439Z [indexer]   - Add system property: -Dhz.jet.enabled=true (for Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T16:03:28.171984939Z [indexer]   - Add environment variable: HZ_JET_ENABLED=true (recommended when running container image. For Hazelcast embedded, works only when loading config via Config.load)
+2026-12-11T16:03:28.396071195Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T16:03:28.539633023Z [search] [main] INFO com.hazelcast.client.impl.spi.ClientInvocationService - hz.client_1 [thescratchers] [5.7.0] Running with 2 response threads, dynamic=true
+2026-12-11T16:03:28.684097679Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTING
+2026-12-11T16:03:28.684842401Z [search] [main] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is STARTED
+2026-12-11T16:03:28.761263705Z [search] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - hz.client_1 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T16:03:28.762567245Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to cluster: thescratchers
+2026-12-11T16:03:28.765714339Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Trying to connect to [10.22.146.112]:5701
+2026-12-11T16:03:28.778663730Z [crawler] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T16:03:28.780163875Z [crawler] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T16:03:28.828525633Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [1] {
+2026-12-11T16:03:28.828584535Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T16:03:28.828587835Z [search] }
+2026-12-11T16:03:28.828589335Z [search] 
+2026-12-11T16:03:28.840160484Z [search] [hz.client_1.internal-1] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.112]:5701:05fc8bff-6314-4f94-8ee6-4004eef0d285, server version: 5.7.0, local address: /172.18.0.3:50267
+2026-12-11T16:03:28.846950289Z [search] [hz.client_1.internal-2] INFO com.hazelcast.core.LifecycleService - hz.client_1 [thescratchers] [5.7.0] HazelcastClient 5.7.0 (20260512 - b9df48a) is CLIENT_CONNECTED
+2026-12-11T16:03:28.876739987Z [crawler] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T16:03:28.889146361Z [crawler] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@5b367418{/,null,AVAILABLE}
+2026-12-11T16:03:28.903207085Z [crawler] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@2f01783a{HTTP/1.1, (http/1.1)}{0.0.0.0:7001}
+2026-12-11T16:03:28.922174057Z [crawler] [main] INFO org.eclipse.jetty.server.Server - Started Server@15f47664{STARTING}[11.0.20,sto=0] @1368ms
+2026-12-11T16:03:28.922277860Z [crawler] [main] INFO io.javalin.Javalin - 
+2026-12-11T16:03:28.922362462Z [crawler]        __                  ___           _____
+2026-12-11T16:03:28.922425864Z [crawler]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T16:03:28.922495466Z [crawler]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T16:03:28.922532567Z [crawler] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T16:03:28.922666171Z [crawler] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T16:03:28.922803276Z [crawler] 
+2026-12-11T16:03:28.923186387Z [crawler]        https://javalin.io/documentation
+2026-12-11T16:03:28.923251289Z [crawler] 
+2026-12-11T16:03:28.923321091Z [crawler] [main] INFO io.javalin.Javalin - Javalin started in 281ms \o/
+2026-12-11T16:03:28.931201529Z [crawler] [main] INFO io.javalin.Javalin - Listening on http://localhost:7001/
+2026-12-11T16:03:28.963765111Z [crawler] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T16:03:28.963909215Z [crawler] [main] INFO com.thescratchers.searchengine.crawler.CrawlerApp - crawler-service listening on port 7001
+2026-12-11T16:03:28.982777084Z [crawler] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T16:03:28.994106125Z [search] [main] INFO com.hazelcast.client.impl.statistics.ClientStatisticsService - Client statistics is enabled with period 5 seconds.
+2026-12-11T16:03:29.000262911Z [indexer] [main] INFO com.hazelcast.system.security - [10.22.146.114]:5701 [thescratchers] [5.7.0] Enable DEBUG/FINE log level for log category com.hazelcast.system.security  or use -Dhazelcast.security.recommendations system property to see 🔒 security recommendations and the status of current config.
+2026-12-11T16:03:29.000630022Z [crawler] [crawl-consumer-connector] INFO com.thescratchers.searchengine.crawler.infrastructure.adapters.broker.CrawlRequestConsumer - Consuming queue crawl.requests with 1 worker(s)
+2026-12-11T16:03:29.087085128Z [indexer] [main] INFO com.hazelcast.instance.impl.Node - [10.22.146.114]:5701 [thescratchers] [5.7.0] Using TCP/IP discovery
+2026-12-11T16:03:29.110801844Z [crawler] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered crawler-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7001)
+2026-12-11T16:03:29.308729111Z [search] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T16:03:29.311211986Z [search] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T16:03:29.382117023Z [indexer] [main] INFO com.hazelcast.internal.diagnostics.Diagnostics - [10.22.146.114]:5701 [thescratchers] [5.7.0] Diagnostics service is disabled. You can enable it over Management Center or Operator dynamically.
+2026-12-11T16:03:29.382145224Z [search] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T16:03:29.382329430Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.114]:5701 [thescratchers] [5.7.0] [10.22.146.114]:5701 is STARTING
+2026-12-11T16:03:29.399153537Z [search] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@4ad3d266{/,null,AVAILABLE}
+2026-12-11T16:03:29.406801568Z [search] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@14e2e1c3{HTTP/1.1, (http/1.1)}{0.0.0.0:7003}
+2026-12-11T16:03:29.407881200Z [search] [main] INFO org.eclipse.jetty.server.Server - Started Server@57b75756{STARTING}[11.0.20,sto=0] @1844ms
+2026-12-11T16:03:29.407897701Z [search] [main] INFO io.javalin.Javalin - 
+2026-12-11T16:03:29.407931502Z [search]        __                  ___           _____
+2026-12-11T16:03:29.407935002Z [search]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T16:03:29.407936602Z [search]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T16:03:29.407938102Z [search] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T16:03:29.407939602Z [search] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T16:03:29.407941202Z [search] 
+2026-12-11T16:03:29.407967303Z [search]        https://javalin.io/documentation
+2026-12-11T16:03:29.407970403Z [search] 
+2026-12-11T16:03:29.408049005Z [search] [main] INFO io.javalin.Javalin - Javalin started in 221ms \o/
+2026-12-11T16:03:29.415969744Z [search] [main] INFO io.javalin.Javalin - Listening on http://localhost:7003/
+2026-12-11T16:03:29.428330217Z [search] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T16:03:29.428400819Z [search] [main] INFO com.thescratchers.searchengine.search.SearchApp - search-engine-service listening on port 7003
+2026-12-11T16:03:29.456115854Z [indexer] [hz.sharp_cori.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:55021 and /10.22.146.112:5701
+2026-12-11T16:03:29.558664046Z [search] [hz.client_1.event-4] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [2] {
+2026-12-11T16:03:29.558706147Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T16:03:29.558716648Z [search] 	Member [10.22.146.114]:5701 - b2795be0-8deb-4198-9fb2-64a4ddf2afc3
+2026-12-11T16:03:29.558718448Z [search] }
+2026-12-11T16:03:29.558720048Z [search] 
+2026-12-11T16:03:29.602216259Z [indexer] [hz.sharp_cori.generic-operation.thread-2] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T16:03:29.602554069Z [indexer] 
+2026-12-11T16:03:29.602645672Z [indexer] Members {size:2, ver:8} [
+2026-12-11T16:03:29.602729475Z [indexer] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T16:03:29.602817577Z [indexer] 	Member [10.22.146.114]:5701 - b2795be0-8deb-4198-9fb2-64a4ddf2afc3 this
+2026-12-11T16:03:29.602842878Z [indexer] ]
+2026-12-11T16:03:29.602890280Z [indexer] 
+2026-12-11T16:03:29.603044884Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.603195389Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.603374594Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.604801937Z [indexer] [hz.sharp_cori.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.606455487Z [indexer] [hz.sharp_cori.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.607635723Z [indexer] [hz.sharp_cori.generic-operation.thread-3] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:29.634692138Z [indexer] [main] INFO com.hazelcast.core.LifecycleService - [10.22.146.114]:5701 [thescratchers] [5.7.0] [10.22.146.114]:5701 is STARTED
+2026-12-11T16:03:29.661663052Z [search] [ActiveMQ Task-1] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Connection to the broker restored; filter values are cached again
+2026-12-11T16:03:29.661986261Z [search] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T16:03:29.763296516Z [search] [book-indexed-subscriber] INFO com.thescratchers.searchengine.search.infrastructure.adapters.broker.BookIndexedSubscriber - Subscribed to topic books.indexed; filter values are cached until the next BookIndexed event
+2026-12-11T16:03:29.827068938Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=3, /172.18.0.3:5701->/172.18.0.1:47972, qualifier=null, endpoint=[172.18.0.1]:47972, remoteUuid=d8970eaf-a694-4d56-9291-f2e60182f87b, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: d8970eaf-a694-4d56-9291-f2e60182f87b, client name: hz.client_1, client version: 5.7.0
+2026-12-11T16:03:29.830454040Z [search] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered search-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7003)
+2026-12-11T16:03:29.850052531Z [search] [hz.client_1.internal-5] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.114]:5701:b2795be0-8deb-4198-9fb2-64a4ddf2afc3, server version: 5.7.0, local address: /172.18.0.3:49159
+2026-12-11T16:03:30.280044895Z [indexer] [main] INFO io.javalin.Javalin - Starting Javalin ...
+2026-12-11T16:03:30.283471299Z [indexer] [main] INFO org.eclipse.jetty.server.Server - jetty-11.0.20; built: 2024-01-29T21:04:22.394Z; git: 922f8dc188f7011e60d0361de585fd4ac4d63064; jvm 21.0.13.1+2-LTS
+2026-12-11T16:03:30.299444180Z [indexer] [hz.sharp_cori.IO.thread-in-1] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:37213 and /10.22.146.113:5701
+2026-12-11T16:03:30.319600888Z [indexer] [hz.sharp_cori.IO.thread-in-0] INFO com.hazelcast.internal.server.tcp.TcpServerConnection - [10.22.146.114]:5701 [thescratchers] [5.7.0] Initialized new cluster connection between /172.18.0.3:5701 and /172.18.0.1:47978
+2026-12-11T16:03:30.338658562Z [indexer] [main] INFO org.eclipse.jetty.server.session.DefaultSessionIdManager - Session workerName=node0
+2026-12-11T16:03:30.353780818Z [indexer] [main] INFO org.eclipse.jetty.server.handler.ContextHandler - Started o.e.j.s.ServletContextHandler@430b2699{/,null,AVAILABLE}
+2026-12-11T16:03:30.371011138Z [indexer] [main] INFO org.eclipse.jetty.server.AbstractConnector - Started ServerConnector@2676dc05{HTTP/1.1, (http/1.1)}{0.0.0.0:7002}
+2026-12-11T16:03:30.374018629Z [indexer] [main] INFO org.eclipse.jetty.server.Server - Started Server@25f723b0{STARTING}[11.0.20,sto=0] @2815ms
+2026-12-11T16:03:30.376502903Z [indexer] [main] INFO io.javalin.Javalin - 
+2026-12-11T16:03:30.376665808Z [indexer]        __                  ___           _____
+2026-12-11T16:03:30.376672009Z [indexer]       / /___ __   ______ _/ (_)___      / ___/
+2026-12-11T16:03:30.376674309Z [indexer]  __  / / __ `/ | / / __ `/ / / __ \    / __ \
+2026-12-11T16:03:30.376694609Z [indexer] / /_/ / /_/ /| |/ / /_/ / / / / / /   / /_/ /
+2026-12-11T16:03:30.376696409Z [indexer] \____/\__,_/ |___/\__,_/_/_/_/ /_/    \____/
+2026-12-11T16:03:30.376698009Z [indexer] 
+2026-12-11T16:03:30.376699409Z [indexer]        https://javalin.io/documentation
+2026-12-11T16:03:30.376700909Z [indexer] 
+2026-12-11T16:03:30.376702309Z [indexer] [main] INFO io.javalin.Javalin - Javalin started in 259ms \o/
+2026-12-11T16:03:30.382453583Z [indexer] [main] INFO io.javalin.Javalin - Listening on http://localhost:7002/
+2026-12-11T16:03:30.399973311Z [indexer] [main] INFO io.javalin.Javalin - You are running Javalin 6.1.3 (released March 2, 2024. Your Javalin version is 1013 days old. Consider checking for a newer version.).
+2026-12-11T16:03:30.400066514Z [indexer] [main] INFO com.thescratchers.searchengine.indexer.IndexerApp - indexer-service listening on port 7002
+2026-12-11T16:03:30.418948883Z [search] [hz.client_1.event-2] INFO com.hazelcast.client.impl.spi.ClientClusterService - hz.client_1 [thescratchers] [5.7.0] Members [3] {
+2026-12-11T16:03:30.419488199Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T16:03:30.419612103Z [search] 	Member [10.22.146.114]:5701 - b2795be0-8deb-4198-9fb2-64a4ddf2afc3
+2026-12-11T16:03:30.419718006Z [search] 	Member [10.22.146.113]:5701 - eb9a86a7-60bf-429a-a5b4-909c55009892
+2026-12-11T16:03:30.419779108Z [search] }
+2026-12-11T16:03:30.419803809Z [search] 
+2026-12-11T16:03:30.434460651Z [indexer] [hz.sharp_cori.generic-operation.thread-1] INFO com.hazelcast.internal.cluster.ClusterService - [10.22.146.114]:5701 [thescratchers] [5.7.0] 
+2026-12-11T16:03:30.434488252Z [indexer] 
+2026-12-11T16:03:30.434490852Z [indexer] Members {size:3, ver:9} [
+2026-12-11T16:03:30.434492452Z [indexer] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285
+2026-12-11T16:03:30.434494652Z [indexer] 	Member [10.22.146.114]:5701 - b2795be0-8deb-4198-9fb2-64a4ddf2afc3 this
+2026-12-11T16:03:30.434496152Z [indexer] 	Member [10.22.146.113]:5701 - eb9a86a7-60bf-429a-a5b4-909c55009892
+2026-12-11T16:03:30.434497652Z [indexer] ]
+2026-12-11T16:03:30.434499052Z [indexer] 
+2026-12-11T16:03:30.483744237Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.internal.cluster.impl.ClusterJoinManager - [10.22.146.114]:5701 [thescratchers] [5.7.0] The address ([10.22.146.112]:5701) will be added as a temporary member address to the TCP-IP joiner configuration.
+2026-12-11T16:03:30.534997482Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=5, /172.18.0.3:5701->/172.18.0.1:47984, qualifier=null, endpoint=[172.18.0.1]:47984, remoteUuid=af034b18-725a-4349-bb1c-ed83d2c5da7b, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: af034b18-725a-4349-bb1c-ed83d2c5da7b, client name: hz.client_1, client version: 5.7.0
+2026-12-11T16:03:30.535656002Z [indexer] [consul-registration] INFO com.thescratchers.searchengine.common.infrastructure.ConsulRegistration - Registered indexer-n3-w1 in Consul at http://host.docker.internal:8500 (10.22.146.114:7002)
+2026-12-11T16:03:30.601603635Z [indexer] [ActiveMQ Task-1] INFO org.apache.activemq.transport.failover.FailoverTransport - Successfully connected to tcp://n1:61616
+2026-12-11T16:03:30.614922703Z [indexer] [indexing-consumer-connector] INFO com.thescratchers.searchengine.indexer.infrastructure.adapters.broker.BookDownloadedConsumer - Consuming queue books.downloaded with 2 worker(s)
+2026-12-11T16:03:30.697971220Z [indexer] [hz.sharp_cori.priority-generic-operation.thread-0] INFO com.hazelcast.client.impl.protocol.task.AuthenticationMessageTask - [10.22.146.114]:5701 [thescratchers] [5.7.0] Received auth from Connection[id=6, /172.18.0.3:5701->/172.18.0.1:47992, qualifier=null, endpoint=[172.18.0.1]:47992, remoteUuid=edcb0038-8fec-4f8d-9ddd-879e1fc3d22e, alive=true, connectionType=JVM, planeIndex=-1], successfully authenticated, clientUuid: edcb0038-8fec-4f8d-9ddd-879e1fc3d22e, client name: hz.client_1, client version: 5.7.0
+2026-12-11T16:03:30.800792932Z [search] [hz.client_1.internal-7] INFO com.hazelcast.client.impl.connection.ClientConnectionManager - hz.client_1 [thescratchers] [5.7.0] Authenticated with server [10.22.146.113]:5701:eb9a86a7-60bf-429a-a5b4-909c55009892, server version: 5.7.0, local address: /172.18.0.3:33925
+2026-12-11T16:03:32.149259001Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=e27be3d02613a863e1dd5e4f2eaec3ef book_id=- worker=n3-w1 node=n3 outcome=ok ms=24
+2026-12-11T16:03:35.023456865Z [search] [JettyServerThreadPool-54] INFO task - task=search task_id=ca667f641abdd892ce86ea2be67fe700 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:03:36.218858457Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=d48cb176958175e0a250578ad4f93e49 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:03:36.810795850Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=4dcf1c2a4e1fc087582ccddcb04a433b book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:03:38.545551288Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=d313bc4ded34b36c19d6b931714c0f8e book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:03:39.098411956Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=c29fa5d0682a6b46110c8c63a2c82853 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:03:40.223203458Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=f20d8d46c13dddcde90ab9c319f1e2dd book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:03:40.419519354Z [search] [hz.client_1.internal-3] INFO com.hazelcast.client.util.ClientConnectivityLogger - hz.client_1 [thescratchers] [5.7.0] 
+2026-12-11T16:03:40.419557555Z [search] 
+2026-12-11T16:03:40.419559455Z [search] Client Connectivity [3] {
+2026-12-11T16:03:40.419560655Z [search] 	Member [10.22.146.112]:5701 - 05fc8bff-6314-4f94-8ee6-4004eef0d285 - connected
+2026-12-11T16:03:40.419562456Z [search] 	Member [10.22.146.114]:5701 - b2795be0-8deb-4198-9fb2-64a4ddf2afc3 - connected
+2026-12-11T16:03:40.419563656Z [search] 	Member [10.22.146.113]:5701 - eb9a86a7-60bf-429a-a5b4-909c55009892 - connected
+2026-12-11T16:03:40.419635458Z [search] }
+2026-12-11T16:03:40.419641458Z [search] 
+2026-12-11T16:03:44.229134936Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=422b93a31be03e87f46b9d15110a886b book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:03:46.540788148Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=b074200ce756db55b4f58908b2516827 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:03:50.607945941Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=33dd54ae934fc2b2180e57234a6f67d0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:03:52.872489905Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=ca1270cbcce94a1ac5af0fddddb983a6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:03:58.503490330Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=1afd344545f813dece72d9693d6299c9 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:02.390911918Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=ae4164f0cd1f0a372882ad363e0b002d book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:04.089115020Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=4cdb414ab55498b2b05b8dcf7d5161d2 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:05.221467568Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=8471efbb520e447983454f9e0ac53b9f book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:05.814447515Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=7a961b25b9c2277c33803b22eafcf3ca book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:04:06.375952643Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=412d631436b6794b430b3b0628b61e2b book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:08.046526043Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=9173d06f2f1f100e6583d084b80af7a3 book_id=- worker=n3-w1 node=n3 outcome=ok ms=4
+2026-12-11T16:04:08.592809733Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=a6f191a2721b401514646869789a6613 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:09.155537912Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=aeb75feb1a55eeb4e7685e2fde348544 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:11.418481902Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=2d26c9169243317ba34e9eaa06751a37 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:12.503028057Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=10b27dd1178af24b3a84f530f604ab43 book_id=- worker=n3-w1 node=n3 outcome=ok ms=8
+2026-12-11T16:04:13.632138940Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=92cf202efda38af51c581685c6fd116f book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:14.163607948Z [search] [JettyServerThreadPool-59] INFO task - task=search task_id=a239f5d1c24ebcdc7dc83c928e4a1fb8 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:15.264056648Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=606240a92d833f9edb1d2e2cc2786070 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:16.969971891Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=158ab9120ab7574dec7c090491449c8c book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:19.764621827Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=f0580c0f779e0cc0537fc03e1d8f4538 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:20.911497734Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=eb31e4235696176ed9c2fcae63fb2514 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:21.500208457Z [search] [JettyServerThreadPool-55] INFO task - task=search task_id=c851d0b140d20c2859cc6c7a3cdc6059 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:23.716649324Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=4a862e122d8e6f41093a3ebc09d03ded book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:24.828475451Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=3832c15999029e1597685f7282b090d0 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:26.457453199Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=ed19b7c714644eb83c0b14bed32799ce book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:28.117988689Z [search] [JettyServerThreadPool-56] INFO task - task=search task_id=30cf0beacfc23aaf44cfb04e10b86f5a book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:47.018264825Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=f59adc2beb5f7eb82f6fbb7a92c8bf62 book_id=- worker=n3-w1 node=n3 outcome=ok ms=16
+2026-12-11T16:04:47.074838872Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=e1d9ed1aa6797c7a101dc2c09131e07a book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:47.085655506Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=b678853dccea03af8dd5381b65e4d01d book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T16:04:47.153666606Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=b812d6ad9e31fa228c7900f332c3ba06 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:47.182707103Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=eadd60094b9577e6b04bcfbf115930a1 book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T16:04:47.221079488Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=820481168e5a7ef307daf2dc9b14476e book_id=- worker=n3-w1 node=n3 outcome=ok ms=6
+2026-12-11T16:04:47.229776857Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=82ee1326c951006d5e24a37392b54468 book_id=- worker=n3-w1 node=n3 outcome=ok ms=2
+2026-12-11T16:04:47.263102086Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=767690269698dd55ed6f1593e27dbf19 book_id=- worker=n3-w1 node=n3 outcome=ok ms=3
+2026-12-11T16:04:47.289314795Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=dc6426305078cfd7884799de729c7e4c book_id=- worker=n3-w1 node=n3 outcome=ok ms=5
+2026-12-11T16:04:47.333222651Z [search] [JettyServerThreadPool-60] INFO task - task=search task_id=855c107f80dd478b36b430dfabfd55c6 book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+2026-12-11T16:04:47.351692122Z [search] [JettyServerThreadPool-58] INFO task - task=search task_id=09853386d0d1139574f99109015b5b95 book_id=- worker=n3-w1 node=n3 outcome=ok ms=7
+### container ts-b-n3-w1-consul-1
+2026-12-11T15:56:41.587506287Z ==> Found address '172.18.0.2' for interface 'eth0', setting bind option...
+2026-12-11T15:56:41.676071671Z ==> Starting Consul agent...
+2026-12-11T15:56:41.676106872Z                Version: '1.20.6'
+2026-12-11T15:56:41.676108772Z             Build Date: '2025-04-24 19:49:42 +0000 UTC'
+2026-12-11T15:56:41.676110072Z                Node ID: 'd61e96d6-c2e7-8df8-b91c-da3434a0695a'
+2026-12-11T15:56:41.676111272Z              Node name: 'n3'
+2026-12-11T15:56:41.676112272Z             Datacenter: 'dc1' (Segment: '<all>')
+2026-12-11T15:56:41.676113472Z                 Server: true (Bootstrap: false)
+2026-12-11T15:56:41.676114572Z            Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: 8503, DNS: 8600)
+2026-12-11T15:56:41.676115672Z           Cluster Addr: 10.22.146.114 (LAN: 8301, WAN: 8302)
+2026-12-11T15:56:41.676116772Z      Gossip Encryption: false
+2026-12-11T15:56:41.676117772Z       Auto-Encrypt-TLS: false
+2026-12-11T15:56:41.676118872Z            ACL Enabled: false
+2026-12-11T15:56:41.676119973Z      Reporting Enabled: false
+2026-12-11T15:56:41.676120973Z     ACL Default Policy: allow
+2026-12-11T15:56:41.676122073Z              HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+2026-12-11T15:56:41.676123173Z               gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+2026-12-11T15:56:41.676124273Z       Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+2026-12-11T15:56:41.676125473Z 
+2026-12-11T15:56:41.676126473Z ==> Log data will now stream in as it occurs:
+2026-12-11T15:56:41.676127573Z 
+2026-12-11T15:56:41.676128973Z 2026-12-11T15:56:41.674Z [WARN]  agent: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:56:41.683518855Z 2026-12-11T15:56:41.683Z [WARN]  agent.auto_config: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T15:56:41.734289695Z 2026-12-11T15:56:41.725Z [INFO]  agent.server.raft: initial configuration: index=0 servers=[]
+2026-12-11T15:56:41.734315896Z 2026-12-11T15:56:41.725Z [INFO]  agent.server.raft: entering follower state: follower="Node at 10.22.146.114:8300 [Follower]" leader-address= leader-id=
+2026-12-11T15:56:41.734318996Z 2026-12-11T15:56:41.726Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n3.dc1 10.22.146.114
+2026-12-11T15:56:41.734320996Z 2026-12-11T15:56:41.726Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n3 10.22.146.114
+2026-12-11T15:56:41.734322696Z 2026-12-11T15:56:41.726Z [INFO]  agent.router: Initializing LAN area manager
+2026-12-11T15:56:41.734324296Z 2026-12-11T15:56:41.727Z [INFO]  agent.server.autopilot: reconciliation now disabled
+2026-12-11T15:56:41.734325996Z 2026-12-11T15:56:41.727Z [INFO]  agent.server: Adding LAN server: server="n3 (Addr: tcp/10.22.146.114:8300) (DC: dc1)"
+2026-12-11T15:56:41.734327796Z 2026-12-11T15:56:41.728Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n3.dc1 area=wan
+2026-12-11T15:56:41.743946964Z 2026-12-11T15:56:41.742Z [INFO]  agent.server.cert-manager: initialized server certificate management
+2026-12-11T15:56:41.744522186Z 2026-12-11T15:56:41.744Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=udp
+2026-12-11T15:56:41.744535886Z 2026-12-11T15:56:41.744Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=tcp
+2026-12-11T15:56:41.748805949Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/namespaceexportedservices
+2026-12-11T15:56:41.748844351Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/partitionexportedservices
+2026-12-11T15:56:41.748847651Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/recordlabel
+2026-12-11T15:56:41.748849851Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/festival
+2026-12-11T15:56:41.748851651Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/telemetrystate
+2026-12-11T15:56:41.748853351Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/executive
+2026-12-11T15:56:41.748854951Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/album
+2026-12-11T15:56:41.748856751Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/exportedservices
+2026-12-11T15:56:41.748858451Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/album
+2026-12-11T15:56:41.748860251Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/computedexportedservices
+2026-12-11T15:56:41.748861951Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/link
+2026-12-11T15:56:41.748863651Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/internal/v1/tombstone
+2026-12-11T15:56:41.748865352Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/artist
+2026-12-11T15:56:41.748867052Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/concept
+2026-12-11T15:56:41.748868652Z 2026-12-11T15:56:41.745Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/artist
+2026-12-11T15:56:41.748870352Z 2026-12-11T15:56:41.746Z [INFO]  agent: Starting server: address=[::]:8500 network=tcp protocol=http
+2026-12-11T15:56:41.748872152Z 2026-12-11T15:56:41.747Z [INFO]  agent: Started gRPC listeners: port_name=grpc_tls address=[::]:8503 network=tcp
+2026-12-11T15:56:41.748899553Z 2026-12-11T15:56:41.747Z [INFO]  agent: Retry join is supported for the following discovery methods: cluster=LAN discovery_methods="aliyun aws azure digitalocean gce hcp k8s linode mdns os packet scaleway softlayer tencentcloud triton vsphere"
+2026-12-11T15:56:41.748904253Z 2026-12-11T15:56:41.747Z [INFO]  agent: Joining cluster...: cluster=LAN
+2026-12-11T15:56:41.749165663Z 2026-12-11T15:56:41.747Z [INFO]  agent: (LAN) joining: lan_addresses=["10.22.146.112", "10.22.146.113"]
+2026-12-11T15:56:41.749169963Z 2026-12-11T15:56:41.747Z [INFO]  agent: started state syncer
+2026-12-11T15:56:41.749172063Z 2026-12-11T15:56:41.747Z [INFO]  agent: Consul agent running!
+2026-12-11T15:56:41.754038149Z 2026-12-11T15:56:41.751Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n1 10.22.146.112
+2026-12-11T15:56:41.754070950Z 2026-12-11T15:56:41.751Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T15:56:41.754073750Z 2026-12-11T15:56:41.751Z [INFO]  agent.server: Adding LAN server: server="n1 (Addr: tcp/10.22.146.112:8300) (DC: dc1)"
+2026-12-11T15:56:41.766793336Z 2026-12-11T15:56:41.766Z [INFO]  agent: (LAN) joined: number_of_nodes=2
+2026-12-11T15:56:41.766825438Z 2026-12-11T15:56:41.766Z [INFO]  agent: Join cluster completed. Synced with initial agents: cluster=LAN num_agents=2
+2026-12-11T15:56:41.791300373Z 2026-12-11T15:56:41.791Z [INFO]  agent.server: Found expected number of peers, attempting bootstrap: peers="10.22.146.114:8300,10.22.146.112:8300,10.22.146.113:8300"
+2026-12-11T15:56:41.803264030Z 2026-12-11T15:56:41.803Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:56:41.811132330Z 2026-12-11T15:56:41.810Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T15:56:41.811192733Z 2026-12-11T15:56:41.810Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n1.dc1 10.22.146.112
+2026-12-11T15:56:41.811196633Z 2026-12-11T15:56:41.810Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T15:56:41.811198633Z 2026-12-11T15:56:41.810Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n1.dc1 area=wan
+2026-12-11T15:56:46.093038509Z 2026-12-11T15:56:46.092Z [INFO]  agent.server: New leader elected: payload=n1
+2026-12-11T15:56:47.607590396Z 2026-12-11T15:56:47.607Z [INFO]  agent: Synced node info
+2026-12-11T15:56:47.618875430Z 2026-12-11T15:56:47.618Z [INFO]  agent: Synced service: service=crawler-n3-w1
+2026-12-11T15:56:47.636761117Z 2026-12-11T15:56:47.636Z [INFO]  agent: Synced service: service=search-n3-w1
+2026-12-11T15:56:47.646460589Z 2026-12-11T15:56:47.646Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:56:47.669017856Z 2026-12-11T15:56:47.668Z [INFO]  agent: Synced service: service=indexer-n3-w1
+2026-12-11T15:56:50.774394118Z 2026-12-11T15:56:50.774Z [INFO]  agent: Synced check: check=service:search-n3-w1
+2026-12-11T15:56:50.784420503Z 2026-12-11T15:56:50.784Z [INFO]  agent: Synced check: check=service:indexer-n3-w1
+2026-12-11T15:56:57.770957191Z 2026-12-11T15:56:57.770Z [INFO]  agent: Newer Consul version available: new_version=2.1.1 current_version=1.20.6
+2026-12-11T15:57:29.740265030Z 2026-12-11T15:57:29.739Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error making call: stream closed"
+2026-12-11T15:57:30.740379752Z 2026-12-11T15:57:30.740Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:31.725131983Z 2026-12-11T15:57:31.724Z [INFO]  agent.server.memberlist.lan: memberlist: Suspect n2 has failed, no acks received
+2026-12-11T15:57:32.739883449Z 2026-12-11T15:57:32.739Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:33.412801356Z 2026-12-11T15:57:33.412Z [INFO]  agent.server.memberlist.lan: memberlist: Marking n2 as failed, suspect timeout reached (0 peer confirmations)
+2026-12-11T15:57:33.412817256Z 2026-12-11T15:57:33.412Z [INFO]  agent.server.serf.lan: serf: EventMemberFailed: n2 10.22.146.113
+2026-12-11T15:57:33.412819156Z 2026-12-11T15:57:33.412Z [INFO]  agent.server: Removing LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:57:33.725962344Z 2026-12-11T15:57:33.725Z [INFO]  agent.server.memberlist.lan: memberlist: Suspect n2 has failed, no acks received
+2026-12-11T15:57:33.795095152Z 2026-12-11T15:57:33.794Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.2:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:57:33.795137655Z 2026-12-11T15:57:33.794Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:57:34.740817515Z 2026-12-11T15:57:34.740Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:36.740460520Z 2026-12-11T15:57:36.740Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:37.786776697Z 2026-12-11T15:57:37.786Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.2:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:57:37.786808599Z 2026-12-11T15:57:37.786Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: rpc error: lead thread didn't get connection"
+2026-12-11T15:57:38.740281652Z 2026-12-11T15:57:38.740Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:40.612590268Z 2026-12-11T15:57:40.612Z [INFO]  agent.server.serf.lan: serf: EventMemberLeave (forced): n2 10.22.146.113
+2026-12-11T15:57:40.612612970Z 2026-12-11T15:57:40.612Z [INFO]  agent.server: Removing LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:57:40.740612002Z 2026-12-11T15:57:40.740Z [WARN]  agent: error getting server health from server: server=n2 error="context deadline exceeded"
+2026-12-11T15:57:41.724915856Z 2026-12-11T15:57:41.724Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:57:41.792590785Z 2026-12-11T15:57:41.792Z [WARN]  agent: error getting server health from server: server=n2 error="rpc error getting client: failed to get conn: dial tcp 172.18.0.2:0->10.22.146.113:8300: connect: connection refused"
+2026-12-11T15:57:46.024875233Z 2026-12-11T15:57:46.024Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="510.73µs" leaderChecksum=7a3ed31656f23900 rangeEnd=53 rangeStart=1 readChecksum=7a3ed31656f23900
+2026-12-11T15:57:51.723816558Z 2026-12-11T15:57:51.723Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:58:01.723437143Z 2026-12-11T15:58:01.723Z [INFO]  agent.server.memberlist.wan: memberlist: Suspect n2.dc1 has failed, no acks received
+2026-12-11T15:58:05.912077146Z 2026-12-11T15:58:05.911Z [INFO]  agent.server.serf.wan: serf: EventMemberLeave: n2.dc1 10.22.146.113
+2026-12-11T15:58:05.912095050Z 2026-12-11T15:58:05.911Z [INFO]  agent.server: Handled event for server in area: event=member-leave server=n2.dc1 area=wan
+2026-12-11T15:58:38.252906147Z 2026-12-11T15:58:38.252Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T15:58:38.252923947Z 2026-12-11T15:58:38.252Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T15:58:38.727393234Z 2026-12-11T15:58:38.727Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T15:58:38.727435835Z 2026-12-11T15:58:38.727Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T15:58:42.636142396Z 2026-12-11T15:58:42.635Z [WARN]  agent: Check is now critical: check=service:crawler-n3-w1
+2026-12-11T15:58:42.648503411Z 2026-12-11T15:58:42.648Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:58:44.665646376Z 2026-12-11T15:58:44.665Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T15:58:46.023855828Z 2026-12-11T15:58:46.023Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="192.505µs" leaderChecksum=aba014ab99894ab1 rangeEnd=76 rangeStart=53 readChecksum=aba014ab99894ab1
+2026-12-11T15:59:46.039645432Z 2026-12-11T15:59:46.039Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="167.004µs" leaderChecksum=75d7c1cc49e62208 rangeEnd=85 rangeStart=76 readChecksum=75d7c1cc49e62208
+2026-12-11T16:00:46.022035169Z 2026-12-11T16:00:46.021Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="131.504µs" leaderChecksum=4a35022ce39ccf78 rangeEnd=92 rangeStart=85 readChecksum=4a35022ce39ccf78
+2026-12-11T16:01:46.018582199Z 2026-12-11T16:01:46.018Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="77.203µs" leaderChecksum=6b029b57d06df735 rangeEnd=100 rangeStart=92 readChecksum=6b029b57d06df735
+2026-12-11T16:03:27.273877062Z ==> Found address '172.18.0.2' for interface 'eth0', setting bind option...
+2026-12-11T16:03:27.336568552Z ==> Starting Consul agent...
+2026-12-11T16:03:27.336582752Z                Version: '1.20.6'
+2026-12-11T16:03:27.336585252Z             Build Date: '2025-04-24 19:49:42 +0000 UTC'
+2026-12-11T16:03:27.336587152Z                Node ID: 'd61e96d6-c2e7-8df8-b91c-da3434a0695a'
+2026-12-11T16:03:27.336588952Z              Node name: 'n3'
+2026-12-11T16:03:27.336590653Z             Datacenter: 'dc1' (Segment: '<all>')
+2026-12-11T16:03:27.336599853Z                 Server: true (Bootstrap: false)
+2026-12-11T16:03:27.336601353Z            Client Addr: [0.0.0.0] (HTTP: 8500, HTTPS: -1, gRPC: -1, gRPC-TLS: 8503, DNS: 8600)
+2026-12-11T16:03:27.336602553Z           Cluster Addr: 10.22.146.114 (LAN: 8301, WAN: 8302)
+2026-12-11T16:03:27.336603653Z      Gossip Encryption: false
+2026-12-11T16:03:27.336604753Z       Auto-Encrypt-TLS: false
+2026-12-11T16:03:27.336605753Z            ACL Enabled: false
+2026-12-11T16:03:27.336606853Z      Reporting Enabled: false
+2026-12-11T16:03:27.336607853Z     ACL Default Policy: allow
+2026-12-11T16:03:27.336608953Z              HTTPS TLS: Verify Incoming: false, Verify Outgoing: false, Min Version: TLSv1_2
+2026-12-11T16:03:27.336610153Z               gRPC TLS: Verify Incoming: false, Min Version: TLSv1_2
+2026-12-11T16:03:27.336611353Z       Internal RPC TLS: Verify Incoming: false, Verify Outgoing: false (Verify Hostname: false), Min Version: TLSv1_2
+2026-12-11T16:03:27.336612553Z 
+2026-12-11T16:03:27.336613553Z ==> Log data will now stream in as it occurs:
+2026-12-11T16:03:27.336614753Z 
+2026-12-11T16:03:27.336615753Z 2026-12-11T16:03:27.335Z [WARN]  agent: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T16:03:27.339867651Z 2026-12-11T16:03:27.339Z [WARN]  agent.auto_config: bootstrap_expect > 0: expecting 3 servers
+2026-12-11T16:03:27.347911794Z 2026-12-11T16:03:27.347Z [INFO]  agent.server.raft: initial configuration: index=77 servers="[{Suffrage:Voter ID:6b196512-c2f2-edf7-76cd-cc943a334025 Address:10.22.146.112:8300} {Suffrage:Voter ID:d61e96d6-c2e7-8df8-b91c-da3434a0695a Address:10.22.146.114:8300} {Suffrage:Voter ID:696aba92-fef0-e724-d02f-9d631c7c5a0f Address:10.22.146.113:8300}]"
+2026-12-11T16:03:27.348039098Z 2026-12-11T16:03:27.347Z [INFO]  agent.server.raft: entering follower state: follower="Node at 10.22.146.114:8300 [Follower]" leader-address= leader-id=
+2026-12-11T16:03:27.348345307Z 2026-12-11T16:03:27.348Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n3.dc1 10.22.146.114
+2026-12-11T16:03:27.348641216Z 2026-12-11T16:03:27.348Z [INFO]  agent.server.serf.wan: serf: Attempting re-join to previously known node: n2.dc1: 10.22.146.113:8302
+2026-12-11T16:03:27.348647516Z 2026-12-11T16:03:27.348Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n3 10.22.146.114
+2026-12-11T16:03:27.348649216Z 2026-12-11T16:03:27.348Z [INFO]  agent.router: Initializing LAN area manager
+2026-12-11T16:03:27.348650416Z 2026-12-11T16:03:27.348Z [INFO]  agent.server.serf.lan: serf: Attempting re-join to previously known node: n2: 10.22.146.113:8301
+2026-12-11T16:03:27.348865123Z 2026-12-11T16:03:27.348Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n3.dc1 area=wan
+2026-12-11T16:03:27.348872223Z 2026-12-11T16:03:27.348Z [INFO]  agent.server: Adding LAN server: server="n3 (Addr: tcp/10.22.146.114:8300) (DC: dc1)"
+2026-12-11T16:03:27.348909724Z 2026-12-11T16:03:27.348Z [INFO]  agent.server: Raft data found, disabling bootstrap mode
+2026-12-11T16:03:27.348949725Z 2026-12-11T16:03:27.348Z [INFO]  agent.server.autopilot: reconciliation now disabled
+2026-12-11T16:03:27.351983417Z 2026-12-11T16:03:27.351Z [INFO]  agent.server.cert-manager: initialized server certificate management
+2026-12-11T16:03:27.353908075Z 2026-12-11T16:03:27.353Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=udp
+2026-12-11T16:03:27.353917475Z 2026-12-11T16:03:27.353Z [INFO]  agent: Started DNS server: address=0.0.0.0:8600 network=tcp
+2026-12-11T16:03:27.354482092Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/exportedservices
+2026-12-11T16:03:27.354494492Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/partitionexportedservices
+2026-12-11T16:03:27.354507793Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/recordlabel
+2026-12-11T16:03:27.354511093Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/concept
+2026-12-11T16:03:27.354512393Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/namespaceexportedservices
+2026-12-11T16:03:27.354513593Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/internal/v1/tombstone
+2026-12-11T16:03:27.354514793Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/executive
+2026-12-11T16:03:27.354515893Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/album
+2026-12-11T16:03:27.354516993Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/festival
+2026-12-11T16:03:27.354518193Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/artist
+2026-12-11T16:03:27.354519393Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v1/album
+2026-12-11T16:03:27.354522493Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/link
+2026-12-11T16:03:27.354523793Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/hcp/v2/telemetrystate
+2026-12-11T16:03:27.354531493Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/demo/v2/artist
+2026-12-11T16:03:27.354537894Z 2026-12-11T16:03:27.354Z [INFO]  agent.http: Registered resource endpoint: endpoint=/api/multicluster/v2/computedexportedservices
+2026-12-11T16:03:27.354686798Z 2026-12-11T16:03:27.354Z [INFO]  agent: Starting server: address=[::]:8500 network=tcp protocol=http
+2026-12-11T16:03:27.354815402Z 2026-12-11T16:03:27.354Z [INFO]  agent: Started gRPC listeners: port_name=grpc_tls address=[::]:8503 network=tcp
+2026-12-11T16:03:27.354914705Z 2026-12-11T16:03:27.354Z [INFO]  agent: Retry join is supported for the following discovery methods: cluster=LAN discovery_methods="aliyun aws azure digitalocean gce hcp k8s linode mdns os packet scaleway softlayer tencentcloud triton vsphere"
+2026-12-11T16:03:27.354922205Z 2026-12-11T16:03:27.354Z [INFO]  agent: Joining cluster...: cluster=LAN
+2026-12-11T16:03:27.354933206Z 2026-12-11T16:03:27.354Z [INFO]  agent: (LAN) joining: lan_addresses=["10.22.146.112", "10.22.146.113"]
+2026-12-11T16:03:27.355105811Z 2026-12-11T16:03:27.354Z [INFO]  agent: started state syncer
+2026-12-11T16:03:27.355113211Z 2026-12-11T16:03:27.355Z [INFO]  agent: Consul agent running!
+2026-12-11T16:03:27.358562415Z 2026-12-11T16:03:27.358Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n1 10.22.146.112
+2026-12-11T16:03:27.358780222Z 2026-12-11T16:03:27.358Z [INFO]  agent.server: Adding LAN server: server="n1 (Addr: tcp/10.22.146.112:8300) (DC: dc1)"
+2026-12-11T16:03:27.366174344Z 2026-12-11T16:03:27.366Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n1.dc1 10.22.146.112
+2026-12-11T16:03:27.366202745Z 2026-12-11T16:03:27.366Z [WARN]  agent.server.memberlist.wan: memberlist: Refuting a suspect message (from: n3.dc1)
+2026-12-11T16:03:27.366273647Z 2026-12-11T16:03:27.366Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n1.dc1 area=wan
+2026-12-11T16:03:27.944032666Z 2026-12-11T16:03:27.943Z [WARN]  agent: Check is now critical: check=service:crawler-n3-w1
+2026-12-11T16:03:28.002874740Z 2026-12-11T16:03:28.002Z [WARN]  agent: Check is now critical: check=service:search-n3-w1
+2026-12-11T16:03:28.248886958Z 2026-12-11T16:03:28.248Z [INFO]  agent.server.serf.wan: serf: EventMemberJoin: n2.dc1 10.22.146.113
+2026-12-11T16:03:28.248937459Z 2026-12-11T16:03:28.248Z [INFO]  agent.server.serf.lan: serf: EventMemberJoin: n2 10.22.146.113
+2026-12-11T16:03:28.248941459Z 2026-12-11T16:03:28.248Z [INFO]  agent.server: Handled event for server in area: event=member-join server=n2.dc1 area=wan
+2026-12-11T16:03:28.248943359Z 2026-12-11T16:03:28.248Z [INFO]  agent.server: Adding LAN server: server="n2 (Addr: tcp/10.22.146.113:8300) (DC: dc1)"
+2026-12-11T16:03:28.284621935Z 2026-12-11T16:03:28.284Z [INFO]  agent: Synced node info
+2026-12-11T16:03:28.306284688Z 2026-12-11T16:03:28.303Z [INFO]  agent: Synced check: check=service:search-n3-w1
+2026-12-11T16:03:28.322322572Z 2026-12-11T16:03:28.322Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T16:03:28.332429976Z 2026-12-11T16:03:28.332Z [INFO]  agent: Synced check: check=service:indexer-n3-w1
+2026-12-11T16:03:28.373552516Z 2026-12-11T16:03:28.373Z [INFO]  agent.server.serf.lan: serf: Re-joined to previously known node: n2: 10.22.146.113:8301
+2026-12-11T16:03:28.374566147Z 2026-12-11T16:03:28.374Z [INFO]  agent.server.serf.wan: serf: Re-joined to previously known node: n2.dc1: 10.22.146.113:8302
+2026-12-11T16:03:28.387765845Z 2026-12-11T16:03:28.387Z [INFO]  agent: (LAN) joined: number_of_nodes=2
+2026-12-11T16:03:28.387811446Z 2026-12-11T16:03:28.387Z [INFO]  agent: Join cluster completed. Synced with initial agents: cluster=LAN num_agents=2
+2026-12-11T16:03:29.347819789Z 2026-12-11T16:03:29.343Z [WARN]  agent: Check is now critical: check=service:indexer-n3-w1
+2026-12-11T16:03:29.999221829Z 2026-12-11T16:03:29.998Z [INFO]  agent: Synced check: check=service:crawler-n3-w1
+2026-12-11T16:03:30.429728308Z 2026-12-11T16:03:30.429Z [INFO]  agent: Synced check: check=service:search-n3-w1
+2026-12-11T16:03:30.525380892Z 2026-12-11T16:03:30.525Z [INFO]  agent: Synced check: check=service:indexer-n3-w1
+2026-12-11T16:03:30.615838635Z 2026-12-11T16:03:30.615Z [WARN]  agent: Check is now critical: check=service:indexer-n3-w1
+2026-12-11T16:03:32.631560543Z 2026-12-11T16:03:32.631Z [INFO]  agent: Synced check: check=service:indexer-n3-w1
+2026-12-11T16:03:39.361356728Z 2026-12-11T16:03:39.361Z [INFO]  agent: Newer Consul version available: new_version=2.1.1 current_version=1.20.6
+2026-12-11T16:04:28.267418987Z 2026-12-11T16:04:28.267Z [INFO]  agent.server.raft.logstore.verifier: verification checksum OK: elapsed="321.109µs" leaderChecksum=c0cbc5f0d6e356b7 rangeEnd=133 rangeStart=100 readChecksum=c0cbc5f0d6e356b7

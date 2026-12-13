@@ -1,0 +1,7 @@
+broker,queue,messages
+n1,crawl.requests,0
+n1,books.downloaded,0
+n1,ActiveMQ.DLQ,0
+n2,crawl.requests,0
+n2,books.downloaded,0
+n2,ActiveMQ.DLQ,0

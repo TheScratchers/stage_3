@@ -1,0 +1,21 @@
+status,sha256,as_expected,name
+200,296d0f4a889e16be94e818772a9b2c908f451381265938d02ce2ad353d286f6a,true,corpus word 'time': exact book_ids in result order (20 books)
+200,b7b7ce577d3446e2046d22209b2e1d832d1f409cd43e4e65a8b8a1e6ecbdc5b6,true,corpus word 'love': exact book_ids in result order (20 books)
+200,e09fefc49da28ec7a344796f007e524f41da52be589899b60e2d6d27fae94978,true,corpus word 'heart': exact book_ids in result order (19 books)
+200,e234744e8235f34584e21ecb6e9ad04ce94f72b13735f9d86f7059f09ed8f7d8,true,corpus word 'nothing': exact book_ids in result order (20 books)
+200,d5ecc55b7152638aecc28050ff42c36aef8506d76cd80278ae1929fddf9d63ef,true,corpus word 'death': exact book_ids in result order (20 books)
+200,3577b5b142fbcb2ff607ae4d7ed62ebb7f2f451b858e15f9615bbe460e6c121b,true,corpus word 'truth': exact book_ids in result order (19 books)
+200,97f8653557024d185f4002663128b23a64e2f63d6272ad369aa66c89a913865e,true,corpus word 'fortune': exact book_ids in result order (18 books)
+200,25ded2a4ebf53fda733a3ceedbd0f801107ccfb0f7272faf7494843d308ecd74,true,corpus word 'monster': exact book_ids in result order (14 books)
+200,5f99ce9806e7a9045b73d756e5da9001e236249063eaf3a80b5b39b4f40025cf,true,corpus word 'wonderland': exact book_ids in result order (1 books)
+200,bfb8e8acb945a746f6507f1e8c8b16001d884e9ce6c70ceed50d79bff83438a4,true,corpus word 'darcy': exact book_ids in result order (1 books)
+200,e30cdf72c6abf5ad24c791b389971c881d536707ef3cf66f119ad79b7bafd8de,false,openapi example: keyword (GET /search?q=monster&limit=3)
+200,6681e3b70105a947041b2785716af8c2e3e18aff2565b867bda8d32ad02cfe1e,true,openapi example: one filter (GET /search?q=adventure&author=twain)
+200,021c98b3d20ac910153609ecb8f6d79f70bb4e3003e363a4215637ad27550d57,true,openapi example: combined filters (GET /search?q=darcy&language=EN&year=1998)
+200,f347a76ec9a3e372b4f15e29abbec2290b617f09b5b6db382d07045f3a0753b7,true,openapi example: pagination (GET /search?q=adventure&offset=2&limit=2)
+200,33982c4fb75d7fea7d46e9e585b97713f66a639cb38410a6fd92ad212afa1497,true,openapi example: no matches (GET /search?q=zxqv)
+200,087bbd65df667a6669f534d677a3bc2dd2f8c1ff96f5ec039dad544bd5bf513e,true,corpus AND query 'love death' (20 books)
+200,ac1d2a24f99d1079b82b22ac61264d6e533840b7e68cfcb478ff180da0da4eda,true,corpus filter: author=dickens returns his three books
+200,efe6190acc1fa85b3df9a4b1874448451147ef32e7b66a66172285bd085aec8b,true,corpus filter: year=2004 (3 books)
+200,a3dea2851af9efa09cb5488b4f32d738459fe000949db2f3d26a5f346f626c09,true,book details of 1342
+200,ea55a53a62da7e7c6da4db22aaf7aa3ffd7c05893f2a8279616b12d1523d40dd,true,filter values of the corpus
