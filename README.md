@@ -285,7 +285,7 @@ events, integrity checks) are in `benchmarks/results/<run id>/`.
 | `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r{1,2,3}` | One computer: paired benchmark of the two designs with one, two and three workers, three rounds | `benchmark.md`, results |
 | `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 5.4.1 |
 
-The growing-index runs will be added to this table when they are recorded.
+The growing-index experiment (report section 6) was not run, so it has no run ids.
 
 ## Technology versions
 

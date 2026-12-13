@@ -59,33 +59,22 @@ as the base grows.
 then B). The run has an id, `<yyyyMMdd-HHmm>_design-<a|b>_3nodes-growing_r<n>`, and its directory in
 `benchmarks/results/` holds the command, the book lists, the raw files and `growing.csv`, with one row
 per size. Each size needs its own empty cluster, so one repetition takes eight restarts of the three
-computers; the lab session allowed one. With a single repetition the tables report that run, and a
-difference between sizes or designs smaller than the run-to-run variation of the comparative
-benchmark is not treated as significant.
+computers. The plan was one repetition in the lab; with a single repetition the tables would report
+that run, and a difference between sizes or designs smaller than the run-to-run variation of the
+comparative benchmark would not be treated as significant.
 
 ### 6.3 Results
 
-Run ids: TO FILL. Query equivalence at every size: TO FILL.
+**This experiment was not run.** It needs the three lab computers (`3nodes`) and eight restarts of
+them per repetition, and the lab sessions planned for it could not be held before the delivery. A run on
+one computer (`1node-3w`) was prepared but not started: `run-growing.sh` had never been tried with
+`LOCAL_NODES=1`, and there was no time left to rehearse it and run it. No result is reported, and the
+report draws no conclusion about how either design behaves as the index grows.
 
-Cost of adding the batch of 20 books:
-
-| Base (books) | A: indexing (s) | A: visible (s) | B: indexing (s) | B: visible (s) |
-|---|---|---|---|---|
-| 20 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 100 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 200 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 280 | TO FILL | TO FILL | TO FILL | TO FILL |
-
-Cost of the same queries with 8 clients (the results with 1 client are in `growing.csv`):
-
-| Base (books) | A: requests/s | A: p95 (ms) | B: requests/s | B: p95 (ms) |
-|---|---|---|---|---|
-| 20 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 100 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 200 | TO FILL | TO FILL | TO FILL | TO FILL |
-| 280 | TO FILL | TO FILL | TO FILL | TO FILL |
-
-Figure: visibility time of the batch and p95 latency against the size of the base, A and B. TO FILL.
+The method above, `benchmarks/cluster/run-growing.sh` and the query set are kept so that the
+experiment can be run as described. What the other sections show is related but not a substitute:
+the comparative benchmark (section 5) measures both designs on a fixed index of 300 books, and its
+freshness test measures how long one update takes to become visible in each design.
 
 ### 6.4 Limits of the method
 
@@ -99,6 +88,6 @@ Figure: visibility time of the batch and p95 latency against the size of the bas
   separately to show whether it changes between sizes.
 - A larger base also leaves the JVMs warmer when the batch arrives, which can hide part of the cost
   of a larger index. Starting at 20 books reduces this effect but does not remove it.
-- 300 books are a small index, which fits in memory in both designs. The results show a trend up to
+- 300 books are a small index, which fits in memory in both designs. The results would show a trend up to
   that size and should not be extrapolated to a much larger one.
 - The load client runs on n1, next to a worker, as in the comparative benchmark.
