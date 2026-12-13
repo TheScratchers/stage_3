@@ -1,0 +1,7 @@
+host: HP-Amado
+MINGW64_NT-10.0-26300 HP-Amado 3.4.10-87d57229.x86_64 2024-02-14 20:17 UTC x86_64 Msys
+cpus: 16
+openjdk version "21.0.12.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)
+git: bec6ca5
