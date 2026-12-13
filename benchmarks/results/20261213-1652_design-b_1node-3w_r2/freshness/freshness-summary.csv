@@ -1,0 +1,5 @@
+instance,books,not_seen,p50_ms,p95_ms,max_ms
+http://localhost:7003,20,0,2,4,4
+http://localhost:7013,20,0,2,4,4
+http://localhost:7023,20,0,2,4,4
+all,20,0,2,4,4

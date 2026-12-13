@@ -1,0 +1,10 @@
+java -jar benchmarks/load-client/target/load-client.jar --targets http://localhost/api --clients 1,2,4,8,16,32 --warmup 10 --duration 30 --out benchmarks/results/20261213-1637_design-a_1node_r2/load-rest
+
+started_utc: 2026-12-13T16:37:58.584478900Z
+targets: http://localhost/api
+clients: [1, 2, 4, 8, 16, 32]
+warmup_s: 10
+duration_s: 30
+path: /search?q={q}
+queries: samples\words.txt [time, love, heart, nothing, death, truth, fortune, monster, wonderland, darcy]
+model: closed loop, one thread and one HTTP/1.1 connection per client, no think time
