@@ -10,7 +10,7 @@
 | Pablo Martinez Suarez | Crawl distribution, datalake replication, broker failover, fault tests |
 | Amado Artiles Rodríguez | Index designs A and B, comparative benchmark |
 
-Repository: <https://github.com/TheScratchers/stage_3> · Release: (TO FILL: tag) · Video: <https://youtu.be/6bovngBhcSk>
+Repository: <https://github.com/TheScratchers/stage_3> · Release: [`v3.0`](https://github.com/TheScratchers/stage_3/releases/tag/v3.0) · Video: <https://youtu.be/6bovngBhcSk>
 
 Date: 13 December 2026
 

@@ -1,4 +1,4 @@
-## Objectives
+## 1. Objectives
 
 Stage 2 left a service-oriented system that runs on one computer: a crawler, an indexer and a
 search service that exchange events through a broker. Stage 3 asks what changes when that system

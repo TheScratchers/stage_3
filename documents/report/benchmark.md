@@ -1,6 +1,6 @@
-## Comparative benchmark of the index designs
+## 5. Comparative benchmark of the index designs
 
-### Method
+### 5.1 Method
 
 The question is which index design serves this search engine better on a small cluster: Design A,
 where every search instance keeps a local SQLite copy that pulls the changes of the indexers, or
@@ -70,7 +70,7 @@ every measure (`benchmarks/results/summary-single-computer-20261213.md`, with th
 of each run in `benchmarks/results/` holds the exact command and settings, the host description and
 every raw file.
 
-### Limits of the method
+### 5.2 Limits of the method
 
 - The load client, the mirror and the infrastructure share the CPUs with the workers. At 16 and 32
   clients the computer is close to 100% CPU in almost every run, so those levels compare the cost of a
@@ -89,7 +89,7 @@ every raw file.
   statistical test. The report gives ranges, not confidence intervals, and small differences are not
   treated as significant.
 
-### Results
+### 5.3 Results
 
 | Config | Round | Design A | Design B |
 |---|---|---|---|
@@ -115,7 +115,7 @@ followed, all three instances served every update. Design B answered the same in
 figures of these two pairs are kept, because the load at rest started tens of seconds later, but those
 two pairs are not a strict comparison on the same index state.
 
-#### Medians of the three rounds
+#### 5.3.1 Medians of the three rounds
 
 **`1node` (baseline)**, median and range of the three rounds:
 
@@ -177,7 +177,7 @@ two pairs are not a strict comparison on the same index state.
 | Memory of the workers, peak sum | MB | 3415 [3307-3545] | 5428 [5365-5495] | 1.57x |
 | Memory of all containers, peak sum | MB | 3834 [3728-3961] | 5839 [5802-5911] | 1.51x |
 
-#### Round r1 in detail
+#### 5.3.2 Round r1 in detail
 
 The tables below are the first round, A then B in every pair. The medians above agree with them on every
 conclusion except the order effect on ingestion, discussed in the first list.
@@ -285,7 +285,7 @@ The monitor does not measure disk use, so the disk cost of the copies of A is no
 
 Recovery is measured in the fault tests (`faults.md`).
 
-### Decision
+### 5.4 Decision
 
 For the tested workload, a corpus that fits on every node, many more queries than updates, and
 updates that may take a fraction of a second to appear, **we would choose Design A**:
@@ -299,7 +299,7 @@ updates that may take a fraction of a second to appear, **we would choose Design
 | CPU | A with two and three workers | Similar with one worker; B used 1.8 times more with two and three (r1) |
 | Indexing rate | Inconclusive | Median B/A from 1.03 to 1.51; with B first (r2, one worker) the gap disappeared |
 | Loss of two of the three nodes | A | Index complete in A; 10 of 20 books searchable in B (`faults.md`, scenario 9) |
-| Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 5.4.1) |
+| Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 4.4.1) |
 
 Design B would be the choice if an update had to be visible as soon as it is confirmed, or if the index
 did not fit on every node.
