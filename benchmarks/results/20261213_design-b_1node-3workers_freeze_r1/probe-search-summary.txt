@@ -1,0 +1,3 @@
+url=http://localhost/api/search?q=whale
+requests=144 failures=12
+longest_outage_ms=28713 starting_at_epoch_ms=1797173878628

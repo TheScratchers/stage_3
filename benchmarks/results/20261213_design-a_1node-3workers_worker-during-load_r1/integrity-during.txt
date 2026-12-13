@@ -1,0 +1,26 @@
+books 20
+ok 16
+under_replicated 0
+inaccessible 4
+corrupt 0
+lost 0
+searchable 18
+searches_ok 20/20 (answered)
+searches_as_corpus 6/20
+unreachable_crawlers localhost:7011
+DIFFERS FROM CORPUS corpus word 'time': exact book_ids in result order (20 books): $.total: expected 20 but was 18
+DIFFERS FROM CORPUS corpus word 'love': exact book_ids in result order (20 books): $.total: expected 20 but was 18
+DIFFERS FROM CORPUS corpus word 'heart': exact book_ids in result order (19 books): $.total: expected 19 but was 17
+DIFFERS FROM CORPUS corpus word 'nothing': exact book_ids in result order (20 books): $.total: expected 20 but was 18
+DIFFERS FROM CORPUS corpus word 'death': exact book_ids in result order (20 books): $.total: expected 20 but was 18
+DIFFERS FROM CORPUS corpus word 'truth': exact book_ids in result order (19 books): $.total: expected 19 but was 17
+DIFFERS FROM CORPUS corpus word 'fortune': exact book_ids in result order (18 books): $.total: expected 18 but was 16
+DIFFERS FROM CORPUS corpus word 'monster': exact book_ids in result order (14 books): $.total: expected 14 but was 12
+DIFFERS FROM CORPUS openapi example: keyword (GET /search?q=monster&limit=3): $.total: expected 14 but was 12
+DIFFERS FROM CORPUS openapi example: one filter (GET /search?q=adventure&author=twain): $.total: expected 2 but was 1
+DIFFERS FROM CORPUS openapi example: pagination (GET /search?q=adventure&offset=2&limit=2): $.total: expected 16 but was 14
+DIFFERS FROM CORPUS corpus AND query 'love death' (20 books): $.total: expected 20 but was 18
+DIFFERS FROM CORPUS corpus filter: year=2004 (3 books): $.total: expected 3 but was 2
+DIFFERS FROM CORPUS filter values of the corpus: $.total_books: expected 20 but was 18
+NOT INTACT
+dead_letters 2

@@ -1,0 +1,11 @@
+task,node,worker,outcome,count
+index,n1,n1-w1,ok,8
+index,n1,n1-w2,ok,6
+index,n1,n1-w3,ok,6
+ingest,n1,n1-w1,ok,7
+ingest,n1,n1-w2,ok,7
+ingest,n1,n1-w3,ok,6
+search,n1,n1-w1,ok,371
+search,n1,n1-w2,ok,294
+search,n1,n1-w3,failed,1
+search,n1,n1-w3,ok,382

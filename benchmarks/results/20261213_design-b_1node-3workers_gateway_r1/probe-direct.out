@@ -1,0 +1,4 @@
+Probing http://localhost:7003/search?q=whale every 0.2s -> benchmarks/results/20261213_design-b_1node-3workers_gateway_r1/probe-direct-w1.csv (Ctrl+C to stop)
+url=http://localhost:7003/search?q=whale
+requests=199 failures=0
+longest_outage_ms=0 starting_at_epoch_ms=0

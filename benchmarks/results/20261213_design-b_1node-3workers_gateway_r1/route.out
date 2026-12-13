@@ -1,0 +1,2 @@
+Probing http://localhost/api/search?q=whale every 50 ms -> benchmarks\results\20261213_design-b_1node-3workers_gateway_r1\route-search.csv (Ctrl+C to stop)
+requests=1549 failures=587

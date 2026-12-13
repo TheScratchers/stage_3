@@ -1,0 +1,3 @@
+event_epoch_ms,action,node,host,kind,propagation_ms,non_2xx_requests
+1797172975257,freeze,n1,172.17.0.1,leave,31094,0
+1797173006362,recover,n1,172.17.0.1,join,42,0
