@@ -1,0 +1,3 @@
+clients,client_cpu_percent,host_cpu_percent,host_cores,client_heap_max_mb
+1,33.5,17.6,16,146.6
+8,58.0,50.9,16,146.7

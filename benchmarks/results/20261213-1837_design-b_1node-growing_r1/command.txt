@@ -1,0 +1,12 @@
+./benchmarks/cluster/run-growing.sh 1node 1   (design b, order: a b)
+BOOKS=samples/bench-books.txt BATCH=20 SIZES=20,100,200,280 MIRROR_URL=http://localhost:8080 GATEWAY_URL=http://localhost:7003
+SEARCH_CLIENTS=1,8 WARMUP_S=10 DURATION_S=30
+
+=== Design B, 1node, run 20261213-1837_design-b_1node-growing_r1
+On every node, from the repository root (nodes must be empty: see the node-down commands):
+  n1: CLUSTER_NODES="n1" DATALAKE_REPLICAS=1 GUTENBERG_BASE_URL=http://localhost:8080 TASK_LOG_SEARCH=false WORKERS_PER_NODE=1 ./devops/deployment/node-up.sh b n1 1
+  n1: ./devops/monitor/monitor-up.sh n1 20261213-1837_design-b_1node-growing_r1
+size 20: crawlers=http://localhost:7001 indexers=http://localhost:7002 searches=http://localhost:7003
+size 100: crawlers=http://localhost:7001 indexers=http://localhost:7002 searches=http://localhost:7003
+size 200: crawlers=http://localhost:7001 indexers=http://localhost:7002 searches=http://localhost:7003
+size 280: crawlers=http://localhost:7001 indexers=http://localhost:7002 searches=http://localhost:7003

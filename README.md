@@ -283,9 +283,8 @@ events, integrity checks) are in `benchmarks/results/<run id>/`.
 | `20261213_design-{a,b}_1node-3workers_worker-during-load_r1`, `_r2` | One computer: a worker killed while the crawl queue holds the corpus | `faults.md` scenarios 3 and 4, 4.4.1 |
 | `20261213_design-{a,b}_1node-3workers_gateway_r1` | One computer: the gateway killed for 30 s | `faults.md` scenario 8, 4.4.1 |
 | `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r{1,2,3}` | One computer: paired benchmark of the two designs with one, two and three workers, three rounds | `benchmark.md`, results |
+| `20261213-1827_design-a_1node-growing_r1`, `20261213-1837_design-b_1node-growing_r1` | One laptop, without Docker: the same 20 books and queries on indexes of 20 to 280 books | `growing-index.md`, results (`notes.md` of each run has the commands) |
 | `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 4.4.1 |
-
-The growing-index experiment (report section 6) was not run, so it has no run ids.
 
 ## Technology versions
 
