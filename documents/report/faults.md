@@ -1,6 +1,6 @@
-## 5. Fault tolerance
+## 4. Fault tolerance
 
-### 5.1 Method
+### 4.1 Method
 
 Faults are injected on purpose on the lab cluster with the tools of `devops/chaos/`, while a client
 keeps querying through the gateway:
@@ -9,7 +9,7 @@ keeps querying through the gateway:
   node and appends the event, with its time in milliseconds, to `chaos-events.csv`;
 - `probe.sh` sends `GET /api/search` every 0.2 s and records every answer, its status and its
   latency, plus a summary with the failures and the longest outage;
-- `drain.sh` empties the failover broker after a failback (section 4.4);
+- `drain.sh` empties the failover broker after a failback (section 3.4);
 - the task log lines (`task=ingest|index|search … worker=… node=… outcome=…`) and the node monitor
   show which node did each task and what each node used. `devops/evidence/` turns them into the
   node-by-task matrix (`collect-logs`, `TaskMatrix.java`);
@@ -23,29 +23,29 @@ keeps querying through the gateway:
 Every run has an id, and its files are in `benchmarks/results/<run id>/`. Availability (what the
 client sees) and integrity (whether data was lost or duplicated) are reported separately.
 
-### 5.2 Scenarios
+### 4.2 Scenarios
 
 | # | Fault | Expected behaviour | Client failures / longest outage | Integrity | Run id |
 |---|---|---|---|---|---|
 | 1 | Crash of a search worker | Consul marks it critical, the gateway stops routing to it and retries the request in flight on another instance | A: 0 non-2xx in 1,119 routed requests. B: 1 `500` (from `n3`, at the moment of the crash) in 844 | Not checked (search only) | `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` |
 | 2 | Freeze of a search worker | The process still accepts connections but answers nothing: a request sent to it waits for the gateway's 10 s read timeout before it is retried on another instance, until Consul's check (every 2 s, 1 s timeout) marks it critical and the gateway stops routing to it | 1 computer. A: 0 of 207 failed; one request waited 10 s and was retried. **B: 12 of 144 failed, outage 28.7 s** (see 5.4.1) | A and B: no data change (search-only fault) | `20261213_design-a_1node-3workers_freeze_r1`, `20261213_design-b_1node-3workers_freeze_r1` |
-| 3 | Crash of a crawler during a crawl | Its open transaction is dropped and the request is redelivered to the crawler that inherits the group; no book is lost | Lab: covered by scenario 6 (the crawler of `n2` dies with its node during a synchronous load), 0 failures. 1 computer (worker killed while the crawl queue held the corpus): A and B 0 client failures (B r1: one HTTP 500) | Lab: INTACT. 1 computer: **A r1: 2 books never downloaded, their redelivered requests poison-acked into the DLQ** (5.4.1); A r2, B r1, B r2 INTACT | Lab: see scenario 6. 1 computer: `20261213_design-{a,b}_1node-3workers_worker-during-load_r{1,2}` |
+| 3 | Crash of a crawler during a crawl | Its open transaction is dropped and the request is redelivered to the crawler that inherits the group; no book is lost | Lab: covered by scenario 6 (the crawler of `n2` dies with its node during a synchronous load), 0 failures. 1 computer (worker killed while the crawl queue held the corpus): A and B 0 client failures (B r1: one HTTP 500) | Lab: INTACT. 1 computer: **A r1: 2 books never downloaded, their redelivered requests poison-acked into the DLQ** (4.4.1); A r2, B r1, B r2 INTACT | Lab: see scenario 6. 1 computer: `20261213_design-{a,b}_1node-3workers_worker-during-load_r{1,2}` |
 | 4 | Crash of an indexer during indexing | The unacknowledged `BookDownloaded` is redelivered to another indexer | Lab: covered by scenario 6 (the indexer of `n2` dies with its node); the load ended with 20 books indexed and 0 failed. 1 computer: **not exercised**, no index update was in flight on the crashed worker | Lab: INTACT | Lab: see scenario 6. 1 computer: same runs as 3 |
-| 5 | Crash of the `n1` broker and recovery | Clients move to `n2` and back; `drain.sh` moves what was left on `n2` | **Not executed** (5.4.2) | — | — |
+| 5 | Crash of the `n1` broker and recovery | Clients move to `n2` and back; `drain.sh` moves what was left on `n2` | **Not executed** (4.4.2) | — | — |
 | 6 | Loss of a whole node (`n2`) during a load | Search keeps answering from the other nodes; every book still has a readable replica | A: 0 / 327 and 0 / 283 (r2), no outage. B: 0 / 260, no outage | A and B: `after` INTACT, 20 books, 0 lost, 0 dead letters; load ended with 20 indexed, 0 failed | `20261211_design-a_3nodes_node-during-load_r1`, `_r2`, `20261211_design-b_3nodes_node-during-load_r1` |
-| 7 | Loss of one Consul server | Quorum holds; routing keeps changing | Not run on its own (5.4.2). In the lab, the Consul server of `n2` went down with its node in scenario 6 and routing kept changing (0 client failures); in scenario 9 two servers were lost at once | See scenarios 6 and 9 | Lab: see scenarios 6 and 9 |
+| 7 | Loss of one Consul server | Quorum holds; routing keeps changing | Not run on its own (4.4.2). In the lab, the Consul server of `n2` went down with its node in scenario 6 and routing kept changing (0 client failures); in scenario 9 two servers were lost at once | See scenarios 6 and 9 | Lab: see scenarios 6 and 9 |
 | 8 | Crash of the gateway | The public API is down until it returns; the workers are unaffected | 1 computer. A: outage 30.0 s (15 of 143 failed), B: 31.2 s (13 of 136); direct probe to a worker 0 failures in both | INTACT before and after in both | `20261213_design-a_1node-3workers_gateway_r1`, `20261213_design-b_1node-3workers_gateway_r1` |
 | 9 | Loss of two nodes at once (`n2` and `n3`, limit test) | Search keeps answering from `n1` while it holds the data; books held only on the lost nodes are unreadable until they return | A: 5 / 231, longest outage 2.6 s. B: 8 / 214, longest outage 10.2 s | A: `after` INTACT, same answers as the baseline. B: 0 books lost from the datalake, but only 10 of 20 books searchable and 4 of 20 searches as the baseline, also after recovery | `20261211_design-a_3nodes_two-nodes_r1`, `20261211_design-b_3nodes_two-nodes_r1` |
 
 The probe failures of the lab scenarios come from `probe-search-summary.txt` (`GET /api/search?q=whale`
 every 0.2 s through the gateway on `n1`); scenario 1 counts the answers of `route-search.csv`.
-Scenarios 2, 3/4 and 8 were also run on one computer after the lab session ended (section 5.4.1); those
-runs show the mechanisms, not tolerance to the loss of a machine. Scenario 5 was not run (5.4.2).
+Scenarios 2, 3/4 and 8 were also run on one computer after the lab session ended (section 4.4.1); those
+runs show the mechanisms, not tolerance to the loss of a machine. Scenario 5 was not run (4.4.2).
 
 Scenario 8 is the known single point of failure (cluster contract, section 11). It is measured and
 reported, not hidden.
 
-### 5.3 Integrity checks
+### 4.3 Integrity checks
 
 `devops/chaos/verify.sh` runs before the fault (`before`), while it lasts (`during`) and after the
 recovery (`after`), and writes `integrity-<label>.csv` and `.txt` in the run directory. It checks:
@@ -63,7 +63,7 @@ recovery (`after`), and writes `integrity-<label>.csv` and `.txt` in the run dir
 The task log is checked apart: one `ok` line per book for `ingest` and `index`. Retries appear as
 `failed` followed by `ok`; `duplicate` marks a re-announcement, not a second download.
 
-### 5.4 Results
+### 4.4 Results
 
 All runs are from the lab session of 2026-12-11 on three class computers (`n1` to `n3`, 8 CPUs and
 16 GB each, Docker 29.4.1; `benchmarks/results/hosts/`), with one worker per node and the 20-book
@@ -105,7 +105,7 @@ back. This agrees with the configuration: every Hazelcast partition has one sync
 `n2` and `n3` is lost when both fail at once, and the returning members start empty. The longest
 outage (10.2 s) is close to the gateway's read timeout of 10 s, which suggests a request already sent
 to a stopped node waited for it before being retried. Restoring the index needs a re-index from the datalake, which still holds every book.
-#### 5.4.1 Single-computer runs (scenarios 2, 3/4 and 8)
+#### 4.4.1 Single-computer runs (scenarios 2, 3/4 and 8)
 
 We lost lab time before these scenarios were run, so they were run on **one computer**
 (`benchmarks/results/hosts/host-single-20261213.txt`, 24 logical CPUs, 32 GB RAM). Each design ran as node
@@ -157,7 +157,7 @@ gateway was changed to retry a `500` on another instance too (`proxy_next_upstre
 `devops/builds/gateway/nginx.conf.ctmpl`). The change was checked with a stand-alone Nginx, but the fault
 runs were not repeated with it.
 
-#### 5.4.2 Scenarios not executed on their own: 5 (broker failover) and 7 (loss of a Consul server)
+#### 4.4.2 Scenarios not executed on their own: 5 (broker failover) and 7 (loss of a Consul server)
 
 They need more than one computer, and the lab session in which they were planned was lost.
 
@@ -171,7 +171,7 @@ Scenario 5 has not been run, and the report makes no claim about it. Scenario 7 
 own, but the lab node losses took Consul servers down with them: one in scenario 6, where routing kept
 changing with no client failure, and two in scenario 9.
 
-### 5.5 Known limits
+### 4.5 Known limits
 
 - The gateway on `n1` is a single instance (scenario 8).
 - With two Consul servers lost, routing stops changing until quorum returns, but Nginx keeps its
@@ -180,5 +180,5 @@ changing with no client failure, and two in scenario 9.
 - In design B, losing two Hazelcast members at once loses the index partitions held only by them
   (scenario 9); a backup count of 2 would survive it at the cost of a third copy in memory.
 - Design B: a frozen (not crashed) indexer stops search on every instance until it answers again or Hazelcast's
-  heartbeat timeout (default 60 s) removes it (5.4.1).
-- A crawl request redelivered after its crawler died was poison-acked into the DLQ once (5.4.1); its cause is still open.
+  heartbeat timeout (default 60 s) removes it (4.4.1).
+- A crawl request redelivered after its crawler died was poison-acked into the DLQ once (4.4.1); its cause is still open.

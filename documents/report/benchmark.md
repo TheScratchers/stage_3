@@ -1,6 +1,6 @@
-## Comparative benchmark of the index designs
+## 5. Comparative benchmark of the index designs
 
-### Method
+### 5.1 Method
 
 The question is which index design serves this search engine better on a small cluster: Design A,
 where every search instance keeps a local SQLite copy that pulls the changes of the indexers, or
@@ -69,7 +69,7 @@ an effect of the design. `benchmarks/cluster/run-single-computer.sh` runs the th
 of each run in `benchmarks/results/` holds the exact command and settings, the host description and
 every raw file.
 
-### Limits of the method
+### 5.2 Limits of the method
 
 - The load client, the mirror and the infrastructure share the CPUs with the workers. At 16 and 32
   clients the computer is close to 100% CPU in almost every run, so those levels compare the cost of a
@@ -86,7 +86,7 @@ every raw file.
 - The study has a baseline and two scaling configurations, one fewer than the minimum of three it was
   planned with, and one repetition of each. Small differences between designs or configurations are not significant.
 
-### Results
+### 5.3 Results
 
 | Config | Design A | Design B |
 |---|---|---|
@@ -198,7 +198,7 @@ The monitor does not measure disk use, so the disk cost of the copies of A is no
 
 Recovery is measured in the fault tests (`faults.md`).
 
-### Decision
+### 5.4 Decision
 
 For the tested workload, a corpus that fits on every node, many more queries than updates, and
 updates that may take a fraction of a second to appear, **we would choose Design A**:
@@ -212,7 +212,7 @@ updates that may take a fraction of a second to appear, **we would choose Design
 | CPU | A with two and three workers | Similar with one worker; B used 1.8 times more with two and three |
 | Indexing rate | Inconclusive | B/A from 1.58 to 0.83, with ingestion as the limit in A |
 | Loss of two of the three nodes | A | Index complete in A; 10 of 20 books searchable in B (`faults.md`, scenario 9) |
-| Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 5.4.1) |
+| Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 4.4.1) |
 
 Design B would be the choice if an update had to be visible as soon as it is confirmed, or if the index
 did not fit on every node.

@@ -23,7 +23,8 @@ endpoint is specified in [`documents/openapi.yaml`](documents/openapi.yaml) (Ope
   through the 3 crawlers · 1:24 node-by-task matrix · 1:48 node `n2` lost during a load · 3:07
   `verify.sh after`: INTACT · 3:53 Consul and the gateway probe after recovery · 4:21 two nodes lost,
   then Design B started and loaded · 5:25 results and the chosen design
-- **Report sources:** [`documents/report/`](documents/report/) · raw results of every run:
+- **Report sources:** [`documents/report/`](documents/report/), built into one PDF with
+  `python documents/report/build_report.py` (needs `pip install markdown` and Chrome or Edge) · raw results of every run:
   [`benchmarks/results/`](benchmarks/results/) (see [Run ids and the report](#run-ids-and-the-report))
 
 ## Repository layout
@@ -278,9 +279,9 @@ events, integrity checks) are in `benchmarks/results/<run id>/`.
 | `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` | A new search instance joins and leaves | `deployment.md` propagation table (`_join_r1` of design A is discarded, see its `notes.md`) |
 | `20261211_design-a_3nodes_node-during-load_r1`, `_r2`, `20261211_design-b_3nodes_node-during-load_r1` | Node `n2` lost during a load | `faults.md` scenario 6 |
 | `20261211_design-a_3nodes_two-nodes_r1`, `20261211_design-b_3nodes_two-nodes_r1` | Nodes `n2` and `n3` lost at once | `faults.md` scenario 9 |
-| `20261213_design-{a,b}_1node-3workers_freeze_r1` | One computer: a search worker frozen for 30 s | `faults.md` scenario 2 and 5.4.1; `deployment.md` propagation table |
-| `20261213_design-{a,b}_1node-3workers_worker-during-load_r1`, `_r2` | One computer: a worker killed while the crawl queue holds the corpus | `faults.md` scenarios 3 and 4, 5.4.1 |
-| `20261213_design-{a,b}_1node-3workers_gateway_r1` | One computer: the gateway killed for 30 s | `faults.md` scenario 8, 5.4.1 |
+| `20261213_design-{a,b}_1node-3workers_freeze_r1` | One computer: a search worker frozen for 30 s | `faults.md` scenario 2 and 4.4.1; `deployment.md` propagation table |
+| `20261213_design-{a,b}_1node-3workers_worker-during-load_r1`, `_r2` | One computer: a worker killed while the crawl queue holds the corpus | `faults.md` scenarios 3 and 4, 4.4.1 |
+| `20261213_design-{a,b}_1node-3workers_gateway_r1` | One computer: the gateway killed for 30 s | `faults.md` scenario 8, 4.4.1 |
 | `20261213-*_design-{a,b}_{1node,1node-2w,1node-3w}_r1` | One computer: paired benchmark of the two designs with one, two and three workers | `benchmark.md`, results |
 | `hosts/` | Hardware and software of the three lab computers and of the computer of the single-computer runs | `deployment.md`, physical hosts; `faults.md` 5.4.1 |
 
