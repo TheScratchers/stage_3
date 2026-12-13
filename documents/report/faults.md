@@ -151,7 +151,11 @@ of section 7.1, with one occurrence. Its cause in the client configuration is st
 **Indexer takeover (scenario 4)** was not observed: in no run did the crashed worker hold an index update.
 
 **HTTP 500 at a crash in design B (B r1).** The search of w3 answered one request with 500 at the moment
-the member of w2 died. Nginx retries only `error timeout http_502 http_503`, so the client received it.
+the member of w2 died. At the time of the runs Nginx retried only `error timeout http_502 http_503`, so
+the client received it; the same happened once in the lab (scenario 1, design B). After the runs the
+gateway was changed to retry a `500` on another instance too (`proxy_next_upstream ... http_500`,
+`devops/builds/gateway/nginx.conf.ctmpl`). The change was checked with a stand-alone Nginx, but the fault
+runs were not repeated with it.
 
 #### 5.4.2 Scenarios not executed on their own: 5 (broker failover) and 7 (loss of a Consul server)
 
