@@ -34,12 +34,14 @@
 #   FRESHNESS_BOOKS  books updated for freshness                  (default samples/books.txt)
 #   CRAWLERS, INDEXERS, SEARCHES  comma-separated URLs instead of Consul (local rehearsal)
 #   NO_PROMPT=1      do not wait for Enter (cluster already up)
+#   LOCAL_NODES=1    single computer: run the node-up / node-down / monitor commands here instead of
+#                    printing them and waiting (configurations 1node, 1node-2w, 1node-3w)
 # Options: --only a|b runs one design; --quick uses the 20 sample books and short load levels.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 . benchmarks/cluster/bench-lib.sh
 
-usage() { echo "Usage: $0 <1node|2nodes|3nodes|3nodes-2w> <repetition> [--only a|b] [--quick]" >&2; exit 2; }
+usage() { echo "Usage: $0 <1node|2nodes|3nodes|3nodes-2w|1node-2w|1node-3w> <repetition> [--only a|b] [--quick]" >&2; exit 2; }
 [ $# -ge 2 ] || usage
 args="$*"
 set_config "$1" || usage
