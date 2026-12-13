@@ -110,10 +110,12 @@ No search request failed in any of the 18 runs. B/A is the ratio of the two desi
 `total_books` of the filters in `equivalence-a.tsv`). The capture ran just after the indexers had
 committed the 300 books, and the search instance that answered had not yet pulled the last one or two
 changes from the other two indexers. That is the publication rule of Design A: a copy stays ready while
-it lags less than `INDEX_MAX_LAG_SECONDS` (10 s). The copies did catch up: in the freshness test that
-followed, all three instances served every update. Design B answered the same in all 9 runs. The speed
-figures of these two pairs are kept, because the load at rest started tens of seconds later, but those
-two pairs are not a strict comparison on the same index state.
+it lags less than `INDEX_MAX_LAG_SECONDS` (10 s), and `run-pair.sh` captures the answers without waiting
+for the copies (`run-growing.sh` does wait, with `--searches`). The copies did catch up: in the load at
+rest that followed, A and B returned the same totals for the 10 queries (`total` column of
+`load-rest/raw.csv.gz` in both pairs). Design B answered the same in all 9 runs. The speed figures of
+these two pairs are kept, but the load at rest started after only its 10 s warm-up, so those two pairs
+are not a strict comparison on the same index state.
 
 #### 5.3.1 Medians of the three rounds
 
@@ -200,9 +202,10 @@ conclusion except the order effect on ingestion, discussed in the first list.
 - Ingestion was expected to be the same in both designs, because the crawlers, the datalake and the
   broker are the same. It was faster in B in the three pairs. The search load of the first 30 s does not
   explain it: with one worker, A stored its last 77 books after that load had ended, and still took
-  about 14 s; the last 77 books of B took about 5 s. Round r2 ran B first: with one worker the gap
-  disappeared (B 7.9, A 7.7 books/s indexed), so in `1node` the order of the pair, for instance the disk
-  cache of the mirror, explains most of it. With two and three workers B ingested faster in every round
+  about 14 s; the last 77 books of B took about 5 s. Round r2 ran B first, and with one worker the gap
+  narrowed (B 7.9, A 7.7 books/s indexed): the order of the pair, for instance the disk cache of the
+  mirror, has an effect. It does not explain all of it: in the same position B is still ahead (first:
+  B 7.9 against A 6.8 and 7.0 books/s; second: B 10.6 and 10.8 against A 7.7). With two and three workers B ingested faster in every round
   whichever ran first, while its indexing stayed between 10.5 and 11.6 books/s, and A varied between
   7.5 and 13.1 books/s. **The comparison of ingestion and indexing rates is inconclusive.**
 
@@ -253,7 +256,7 @@ conclusion except the order effect on ingestion, discussed in the first list.
 
 With more workers the p95 latency of B grew from 12.3 to 72.2 ms, while in A it grew from 2.6 to 5.3 ms.
 A likely reason is that in B the members that answer the queries are the indexers, which are writing the
-postings at the same time, while in A the search instances have their own copy. In every run except A with one worker indexing
+postings at the same time, while in A the search instances have their own copy. In every r1 run except A with one worker, indexing
 ended between 0.6 and 7.1 s before the window did, so a part of it measures an index at rest.
 
 **Freshness**, until the last search instance served the update (20 updates):
