@@ -62,7 +62,7 @@ No node owns a fixed set of books. Crawl requests and `BookDownloaded` messages 
 crawler or indexer of any node (competing consumers), and searches are spread by the gateway.
 Every task writes one log line with its id, worker and node, and `devops/evidence/TaskMatrix.java`
 counts them. The matrices of the reference runs (`task-matrix.csv`) show every role working on every
-node:
+node (video 1:24):
 
 | Task | Outcome | Design A `n1` | `n2` | `n3` | Design B `n1` | `n2` | `n3` |
 |---|---|---|---|---|---|---|---|
