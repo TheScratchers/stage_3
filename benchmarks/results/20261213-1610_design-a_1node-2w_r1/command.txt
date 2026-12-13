@@ -1,0 +1,14 @@
+./benchmarks/cluster/run-pair.sh 1node-2w 1   (design a, order: a b)
+BOOKS=samples/bench-books.txt MIRROR_URL=http://host.docker.internal:8080 GATEWAY_URL=http://localhost/api
+SEARCH_CLIENTS=1,2,4,8,16,32 WARMUP_S=10 DURATION_S=30
+INDEXING_CLIENTS=8 INDEXING_LOAD_S=30 FRESHNESS_BOOKS=samples/books.txt
+crawlers=http://localhost:7001,http://localhost:7011
+indexers=http://localhost:7002,http://localhost:7012
+searches=http://localhost:7003,http://localhost:7013
+
+=== Design A, 1node-2w, run 20261213-1610_design-a_1node-2w_r1
+On every node, from the repository root (nodes must be empty: see the node-down commands):
+  n1: CLUSTER_NODES="n1" DATALAKE_REPLICAS=1 GUTENBERG_BASE_URL=http://host.docker.internal:8080 TASK_LOG_SEARCH=false WORKERS_PER_NODE=2 ./devops/deployment/node-up.sh a n1 1
+  n1: CLUSTER_NODES="n1" DATALAKE_REPLICAS=1 GUTENBERG_BASE_URL=http://host.docker.internal:8080 TASK_LOG_SEARCH=false WORKERS_PER_NODE=2 ./devops/deployment/node-up.sh a n1 2
+  n1: ./devops/monitor/monitor-up.sh n1 20261213-1610_design-a_1node-2w_r1
+WARNING: indexing took 29.366s, less than INDEXING_LOAD_S=30s: part of load-indexing ran on an index at rest

@@ -1,0 +1,9 @@
+run: 20261213-1603_design-b_1node_r1
+node: n1
+started_utc: 2026-12-13T16:03:59.033281976Z
+interval_s: 1.0
+commit: 175b9a0
+logical_processors: 24
+memory_total_mb: 15914
+kernel: Linux version 6.18.58.1-microsoft-standard-WSL2 (root@6869314ecc53) (gcc (GCC) 13.2.0, GNU ld (GNU Binutils) 2.41) #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026
+clock_ticks_per_second: 100
