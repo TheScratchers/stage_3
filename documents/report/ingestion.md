@@ -74,12 +74,18 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
 
 | Measurement | Value | Run id |
 |---|---|---|
-| Books ingested per minute, 1 crawler / 3 crawlers (queue, same corpus) | TO FILL | TO FILL |
-| Extra time per book for the second replica | TO FILL | TO FILL |
-| Datalake size per node with 2 replicas (books, MB) | TO FILL | TO FILL |
-| Broker failover: `n1` crash → clients on `n2` | TO FILL | TO FILL |
-| Broker failback: `n1` back → clients on `n1` | TO FILL | TO FILL |
-| Messages drained from `n2` after failback | TO FILL | TO FILL |
+| Books ingested per minute, 1 crawler / 3 crawlers (queue, same corpus) | One computer, 300 books, `DATALAKE_REPLICAS=1`, one to three workers: A 409 / 803 books/min, B 645 / 961 books/min (2 workers: A 617, B 1005). Not measured on three computers | `20261213-1558_design-a_1node_r1`, `-1620_design-a_1node-3w_r1`, `-1603_design-b_1node_r1`, `-1625_design-b_1node-3w_r1`, `-1610`/`-1615` (2 workers); `benchmark.md` |
+| Extra time per book for the second replica | Not measured: the benchmark ran on one computer with `DATALAKE_REPLICAS=1`, and the lab sessions planned for it could not be held | — |
+| Datalake size per node with 2 replicas (books, MB) | 20 books, 11.3 MB of text, 40 copies. `n1` 20 books (11.3 MB), `n2` 7 (4.4 MB), `n3` 13 (6.9 MB) in B; `n1` 20, `n2` 8 (4.8 MB), `n3` 12 (6.5 MB) in A | `20261211_design-b_3nodes_node-during-load_r1`, `20261211_design-a_3nodes_two-nodes_r1` (`integrity-after.csv`) |
+| Broker failover: `n1` crash → clients on `n2` | Not run: the broker scenario (5 in `faults.md`) was not executed on its own (5.4.2) | — |
+| Broker failback: `n1` back → clients on `n1` | Not run (as above) | — |
+| Messages drained from `n2` after failback | Not run (as above) | — |
+
+`n1` holds every book because the 20 books were posted to the crawler of `n1`, which keeps the first
+copy and sends the second to a peer; the second copies were spread over `n2` and `n3`. The rates of
+the first row come from the comparative benchmark on one computer: they show how ingestion grows with
+the number of crawlers on the same CPUs, not with the number of computers, and they differ between the
+designs for reasons that `benchmark.md` leaves open (A always ran first).
 
 ### 4.6 Known limits
 
@@ -88,4 +94,7 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
 - Peers are found in Consul. Without Consul no replica can be made, so a single machine runs with
   `DATALAKE_REPLICAS = 1`.
 - Messages persisted on a broker that is down wait until it returns; they are delayed, not lost.
-- (TO FILL after the lab runs: anything observed on the real cluster, with its run id.)
+- On the lab cluster, in `20261211_design-a_3nodes_node-during-load_r2`, one crawl request (book 844)
+  was answered `503 (broker unavailable)` during the run in which `n2` was lost; the load client retried it 3 s later
+  and it was ingested. No other request of the lab loads failed, and every load ended with 20 books
+  ingested and indexed.
