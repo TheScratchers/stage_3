@@ -18,6 +18,10 @@ The shared rules (data ownership, SQLite schema, events, tokenizer, corpus) are 
 discovery, tracing, run ids) in [`documents/cluster.md`](documents/cluster.md), and every HTTP
 endpoint is specified in [`documents/openapi.yaml`](documents/openapi.yaml) (OpenAPI 3.0).
 
+- **Demonstration video:** (link added when the video is uploaded)
+- **Report sources:** [`documents/report/`](documents/report/) · raw results of every run:
+  [`benchmarks/results/`](benchmarks/results/) (see [Run ids and the report](#run-ids-and-the-report))
+
 ## Repository layout
 
 ```text
@@ -66,9 +70,18 @@ technology-neutral exceptions (`StorageException`, `EventPublicationException`).
 
 ## Requirements
 
-- JDK 17 or newer (the code targets Java 17)
-- Maven 3.9 or newer
-- Docker with Compose v2, only for the cluster deployment
+| Tool | Version used | Needed for |
+|---|---|---|
+| JDK | Eclipse Temurin 21.0.12 (the code targets Java 17) | building and the plain-JVM scripts |
+| Maven | 3.9.16 (no wrapper) | building |
+| Docker with Compose v2 | 29.4.1 (Docker Desktop on Windows) | the cluster |
+| Git Bash (Windows) or bash | any recent | the `.sh` scripts; every script also has a `.ps1` version |
+
+Images used by the cluster, all pinned in `devops/builds/Dockerfile` and the Compose files:
+`eclipse-temurin:21-jre` (workers, broker, monitor), `hashicorp/consul:1.20`,
+`hashicorp/consul-template:0.39.1` and `nginx:1.27-alpine` (gateway). Hazelcast 5.7.0 is embedded in
+the indexer and search jars. The Java installed on the computers is not used by the cluster: the
+services run on the JRE of the images.
 
 ## Build and test
 
@@ -124,6 +137,48 @@ computer. Roles, process scaling and the multi-node steps are described in
 [`devops/deployment/README.md`](devops/deployment/README.md).
 The lab session (three computers, fault tests, integrity checks and what to record for the video)
 is described step by step in [`devops/chaos/RUNBOOK.md`](devops/chaos/RUNBOOK.md).
+
+### Deploy each design on the lab machines
+
+The reference runs used three lab computers (Windows, Docker Desktop), one node each:
+`n1` = 10.22.146.112, `n2` = 10.22.146.113, `n3` = 10.22.146.114. On **every** computer, from Git Bash
+in the repository root:
+
+```bash
+git pull origin main && mvn clean verify && ./devops/builds/build-images.sh
+sed -i 's/^N1_HOST=.*/N1_HOST=10.22.146.112/; s/^N2_HOST=.*/N2_HOST=10.22.146.113/; s/^N3_HOST=.*/N3_HOST=10.22.146.114/' devops/deployment/cluster.env
+w32tm /query /status                       # the clocks must be synchronised
+```
+
+Design A, first on `n1` (it runs the gateway and the primary broker), then on `n2` and `n3`:
+
+```bash
+./devops/deployment/node-up.sh a n1        # on n1;  ./devops/deployment/node-up.sh a n2 on n2, ... a n3 on n3
+SEARCH_URL=http://10.22.146.112/api CRAWLER_URL=http://10.22.146.113:7001 ./devops/deployment/load-corpus.sh
+curl "http://10.22.146.112/api/search?q=whale"     # X-Upstream-Addr tells which instance answered
+```
+
+Design B: stop design A and remove its data on the three computers, then start `b` in the same order:
+
+```bash
+REMOVE_DATA=1 ./devops/deployment/node-down.sh a n1   # n2 and n3 on their computers
+./devops/deployment/node-up.sh b n1                   # then b n2 and b n3
+```
+
+The Consul UI (`http://<any node>:8500/ui`) shows every instance and its readiness. The full lab
+session, with the fault tests and the evidence collected for every run, is in
+[`devops/chaos/RUNBOOK.md`](devops/chaos/RUNBOOK.md).
+
+### Configuration of the cluster tools
+
+| Tool | Setting | Where |
+|---|---|---|
+| Consul | 3 servers (`n1`–`n3`); every role registers with an HTTP check on `GET /ready` every 2 s (timeout 1 s) and registers again every 10 s if lost | `cluster.env`, `common/ConsulRegistration` |
+| Gateway (Nginx + consul-template) | upstream rendered from the passing search instances of the design; `random two least_conn`; 10 s read timeout; a failed request is retried on another instance; only `/api/search`, `/api/search/filters` and `/api/books/{id}` are public | `devops/builds/gateway/` |
+| ActiveMQ | brokers on `n1` (primary) and `n2` (failover), `failover:(tcp://n1:61616,tcp://n2:61616)?randomize=false&priorityBackup=true`; publishers time out after 3 s; 5 redeliveries, then `ActiveMQ.DLQ` | `cluster.env`, `common/BrokerUrls` |
+| Datalake | `DATALAKE_REPLICAS=2`: every book on two nodes before it is announced | Compose files |
+| Design A index | `INDEX_PEERS` built by `node-up` from `cluster.env`; `INDEX_MAX_LAG_SECONDS=10` | `design-a/compose.yaml` |
+| Design B index | Hazelcast members in the indexers on port 5701, `HAZELCAST_BACKUP_COUNT=1` synchronous backup, host-aware partition groups | `design-b/compose.yaml`, `common/HazelcastSettings` |
 
 Search API examples (full contract in [`documents/openapi.yaml`](documents/openapi.yaml)):
 
@@ -207,7 +262,24 @@ services they build (`ingestion-service` → `crawler-service`, `indexing-servic
 `devops/integration-test`), and so were their settings (`CRAWLER_PORT`, `INDEXER_PORT`,
 `INDEXER_WORKERS`, `INDEXER_REPLICAS`).
 
+## Run ids and the report
+
+Every run has an id, `<date>_<design>_<config>_r<n>`, and its raw files (logs, probe answers, chaos
+events, integrity checks) are in `benchmarks/results/<run id>/`.
+
+| Run id | Test | Reported in |
+|---|---|---|
+| `20261211_design-a_3nodes_r1`, `20261211_design-b_3nodes_r1` | Load of the corpus and node-by-task matrix | `deployment.md`, node-by-task matrix |
+| `20261211_design-a_3nodes_search_r1`, `20261211_design-b_3nodes_search_r1` | A search instance crashes and returns | `faults.md` scenario 1; `deployment.md` propagation table |
+| `20261211_design-a_3nodes_join_r2`, `20261211_design-b_3nodes_join_r1` | A new search instance joins and leaves | `deployment.md` propagation table (`_join_r1` of design A is discarded, see its `notes.md`) |
+| `20261211_design-a_3nodes_node-during-load_r1`, `_r2`, `20261211_design-b_3nodes_node-during-load_r1` | Node `n2` lost during a load | `faults.md` scenario 6 |
+| `20261211_design-a_3nodes_two-nodes_r1`, `20261211_design-b_3nodes_two-nodes_r1` | Nodes `n2` and `n3` lost at once | `faults.md` scenario 9 |
+| `hosts/` | Hardware and software of the three lab computers | `deployment.md`, physical hosts |
+
+The benchmark runs of the two designs will be added to this table when they are recorded.
+
 ## Technology versions
 
-Java 17 · Javalin 6.1.3 · Gson 2.11.0 · SLF4J 2.0.9 · sqlite-jdbc 3.47.1.0 · ActiveMQ 6.3.2 ·
-JMH 1.37 · JUnit 5.11.4 (all pinned in the parent `pom.xml`).
+Java 17 (built with JDK 21) · Javalin 6.1.3 · Gson 2.11.0 · SLF4J 2.0.9 · sqlite-jdbc 3.47.1.0 ·
+ActiveMQ 6.3.2 · Hazelcast 5.7.0 · JMH 1.37 · JUnit 5.11.4 (all pinned in the parent `pom.xml`) ·
+Consul 1.20 · consul-template 0.39.1 · Nginx 1.27.
