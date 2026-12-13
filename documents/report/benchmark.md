@@ -300,7 +300,7 @@ updates that may take a fraction of a second to appear, **we would choose Design
 | Freshness | B | Median p50 of 2 ms against 72 to 109 ms |
 | Memory and network | A | B 1.3 to 1.8 times the peak memory of the workers (medians); B sent 3 to 16 times more data (r1) |
 | CPU | A with two and three workers | Similar with one worker; B used 1.8 times more with two and three (r1) |
-| Indexing rate | Inconclusive | Median B/A from 1.03 to 1.51; with B first (r2, one worker) the gap disappeared |
+| Indexing rate | Inconclusive | Median B/A from 1.03 to 1.51; with B first (r2, one worker) the gap narrowed |
 | Loss of two of the three nodes | A | Index complete in A; 10 of 20 books searchable in B (`faults.md`, scenario 9) |
 | Search worker frozen for 30 s | A | No failed request in A; outage of 28.7 s in B (`faults.md`, 4.4.1) |
 

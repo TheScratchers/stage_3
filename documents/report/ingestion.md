@@ -33,7 +33,7 @@ A document is announced only after `DATALAKE_REPLICAS = 2` nodes hold it complet
    the `host:port` of every crawler that holds it.
 
 If not enough nodes can store the book, nothing is recorded or published: `POST /ingest` answers
-`503`, and a queued request is retried as in 4.1.
+`503`, and a queued request is retried as in 3.1.
 
 An indexer reads the book from its own disk when the files are on its node, and otherwise from the
 first location that answers `GET /documents/{book_id}/header` and `/body`. So any indexer can take
@@ -85,7 +85,7 @@ store. Every client uses the same URL, `failover:(tcp://n1:61616,tcp://n2:61616)
 copy and sends the second to a peer; the second copies were spread over `n2` and `n3`. The rates of
 the first row come from the comparative benchmark on one computer: they show how ingestion grows with
 the number of crawlers on the same CPUs, not with the number of computers, and they differ between the
-designs for reasons that `benchmark.md` leaves open (A always ran first).
+designs for reasons that section 5 leaves open; these rates are from round r1, in which A ran first.
 
 ### 3.6 Known limits
 

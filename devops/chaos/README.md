@@ -1,8 +1,5 @@
 # Fault injection tools
 
-Step by step for the lab session (setup, every fault test, what to keep and what to record for the
-video): [`RUNBOOK.md`](RUNBOOK.md).
-
 Scenarios that can also run on one computer (2, 3/4 and 8): [`single-computer/`](single-computer/README.md).
 
 Tools for the fault tests of `documents/cluster.md` (section 11). They act on the containers

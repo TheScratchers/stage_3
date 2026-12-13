@@ -12,7 +12,7 @@ Supporting infrastructure is placed by node and reported apart from the workers:
 | `n2` | Consul server, ActiveMQ broker (failover) | `n2-w1`: crawler, indexer, search |
 | `n3` | Consul server | `n3-w1`: crawler, indexer, search |
 
-Every service has at least two instances on different nodes in every measured configuration.
+In every lab run each service has at least two instances on different nodes; the single-computer runs, which are labelled as such, have all their instances on one computer.
 Machines and processes are counted separately: starting a second worker on the same node is
 reported as *process scaling*, never as adding a machine.
 

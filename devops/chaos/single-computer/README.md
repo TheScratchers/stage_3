@@ -1,6 +1,6 @@
 # Fault tests on a single computer
 
-The fault scenarios of `documents/report/faults.md` (5.2) that keep their meaning on one computer:
+The fault scenarios of `documents/report/faults.md` (4.2) that keep their meaning on one computer:
 2 (freeze of a search worker), 3/4 (crash of a worker during the load) and 8 (crash of the gateway).
 Results and their limits: `documents/report/faults.md`, 5.4.1.
 
